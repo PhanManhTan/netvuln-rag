@@ -69,6 +69,8 @@ def collect(config: dict) -> dict:
     product, prefix = target["product_id"], Path(config["prefix"])
     binary, args, pattern = binary_spec(product, prefix)
     software = {"product_id": product, "component": binary.name, "evidence": {"scope": "experiment_target"}, "configuration": {}}
+    if target.get("role"):
+        software["evidence"]["deployment_role"] = target["role"]
     errors = []
     try:
         code, output = capture([str(binary), *args])
@@ -83,14 +85,21 @@ def collect(config: dict) -> dict:
             software["evidence"]["source_sha256"] = build["source_sha256"]
         if config.get("pid_file"):
             pid = int(Path(config["pid_file"]).read_text().strip())
+        else:
+            active, _ = capture(["systemctl", "is-active", "--quiet", "netvuln-target.service"])
+            pid = 0
+            if active == 0:
+                code, main_pid = capture(["systemctl", "show", "--property=MainPID", "--value", "netvuln-target.service"])
+                if code:
+                    raise RuntimeError("Could not read the running service PID")
+                pid = int(main_pid)
+        software["running"] = False
+        if pid > 0:
             executable = Path(f"/proc/{pid}/exe").resolve(strict=True)
             software["running"] = executable == binary.resolve()
             process_status = Path(f"/proc/{pid}/status").read_text()
             uid = next(int(line.split()[1]) for line in process_status.splitlines() if line.startswith("Uid:"))
             software["evidence"].update(pid=pid, process_uid=uid)
-        else:
-            active, _ = capture(["systemctl", "is-active", "--quiet", "netvuln-target.service"])
-            software["running"] = active == 0
         software["configuration"] = configuration(product, prefix, Path(config.get("configuration_file", "/etc/netvuln/service.conf")))
     except (OSError, ValueError, subprocess.SubprocessError, RuntimeError) as exc:
         software["error"] = str(exc)

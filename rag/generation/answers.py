@@ -11,9 +11,10 @@ from rag.identifiers import find_cve_ids, normalize_dashes
 
 ANSWER_SCHEMA_VERSION = "1.0"
 VERDICTS = frozenset({"affected", "not_affected", "insufficient_evidence", "answered"})
+CITATION_PATTERN = re.compile(r"[\[【]\s*(S[0-9]+)\s*[\]】]", re.IGNORECASE)
 STRUCTURED_ANSWER_INSTRUCTION = """
 Return exactly one JSON object, without Markdown fences or surrounding text:
-{"verdict": "affected|not_affected|insufficient_evidence", "answer": "Vietnamese explanation with [S1] citations when sources are supplied", "asserted_cves": ["CVE-YYYY-NNNN"]}
+{"verdict": "affected|not_affected|insufficient_evidence", "answer": "Explanation with [S1] citations when sources are supplied", "asserted_cves": ["CVE-YYYY-NNNN"]}
 The verdict describes the conclusion for the question, not advice about another version.
 For a supported CVE list or description, use affected. Use not_affected only with
 explicit support for that conclusion for the requested scope; absence
@@ -25,6 +26,10 @@ excluding IDs merely repeated as unconfirmed questions. Preserve any supported
 partial assertions even when the overall verdict is insufficient_evidence. Every
 asserted ID must also appear in answer. Do not put unsupported claims in answer.
 """.strip()
+
+
+def find_citation_ids(answer: str) -> set[str]:
+    return {source_id.upper() for source_id in CITATION_PATTERN.findall(answer)}
 
 
 @dataclass(frozen=True)

@@ -8,8 +8,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import pwd
-import grp
 import re
 import subprocess
 import tarfile
@@ -118,8 +116,13 @@ def build_target(target: dict, manifest: dict, lock: dict, cache: Path, work: Pa
         commands.append(["./bootstrap.sh"])
         config_dir = str(prefix / "etc") if native_local else "/etc/netvuln/frr"
         state_dir = str(prefix / "var/run") if native_local else "/var/run/frr"
-        user = pwd.getpwuid(os.geteuid()).pw_name if native_local else "root"
-        group = grp.getgrgid(os.getegid()).gr_name if native_local else "root"
+        user = group = "root"
+        if native_local:
+            import grp
+            import pwd
+
+            user = pwd.getpwuid(os.geteuid()).pw_name
+            group = grp.getgrgid(os.getegid()).gr_name
         configure += [f"--sysconfdir={config_dir}", f"--localstatedir={state_dir}", f"--enable-user={user}", f"--enable-group={group}", "--disable-doc", "--disable-snmp", "--disable-zeromq"]
     elif product == "nginx":
         configure += ["--with-http_ssl_module", "--with-http_v2_module", "--with-stream", "--with-stream_ssl_module"]

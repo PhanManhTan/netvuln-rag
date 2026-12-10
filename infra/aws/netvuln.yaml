@@ -1,0 +1,1225 @@
+# Each EC2 represents a network role. Select its installed software in experiment.json.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'NetVuln lab infrastructure and management bootstrap'
+Parameters:
+  ArtifactsBucket:
+    Type: String
+    AllowedPattern: '[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]'
+  ArtifactsPrefix:
+    Type: String
+    AllowedPattern: '[a-zA-Z0-9][a-zA-Z0-9/_-]*'
+  BundleSha256:
+    Type: String
+    AllowedPattern: '[a-f0-9]{64}'
+  FleetId:
+    Type: String
+    AllowedPattern: '[a-zA-Z][a-zA-Z0-9-]{0,99}'
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: Canonical Ubuntu Server 22.04 x86_64 AMI for targets
+  ControlAmiId:
+    Type: AWS::EC2::Image::Id
+    Description: Canonical Ubuntu Server 24.04 x86_64 AMI for MGMT
+  TargetInstanceType:
+    Type: String
+    Default: t2.small
+    AllowedValues:
+    - t2.small
+    - t2.medium
+    - t2.large
+    - t3.small
+    - t3.medium
+    - t3.large
+    - t3.xlarge
+    - m6i.large
+    - m6i.xlarge
+  ManagementInstanceType:
+    Type: String
+    Default: t2.medium
+    AllowedValues:
+    - t2.small
+    - t2.medium
+    - t2.large
+    - t3.small
+    - t3.medium
+    - t3.large
+    - t3.xlarge
+    - m6i.large
+    - m6i.xlarge
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.10.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+    Properties: {}
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId:
+        Ref: Vpc
+      InternetGatewayId:
+        Ref: Gateway
+  WanSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId:
+        Ref: Vpc
+      CidrBlock: 10.10.0.0/24
+      AvailabilityZone:
+        Fn::Select:
+        - 0
+        - Fn::GetAZs: ''
+      MapPublicIpOnLaunch: false
+  WanRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: Vpc
+  WanAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId:
+        Ref: WanSubnet
+      RouteTableId:
+        Ref: WanRouteTable
+  WanDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: WanRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId:
+        Ref: Gateway
+    DependsOn: GatewayAttachment
+  RouterSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId:
+        Ref: Vpc
+      CidrBlock: 10.10.1.0/24
+      AvailabilityZone:
+        Fn::Select:
+        - 0
+        - Fn::GetAZs: ''
+      MapPublicIpOnLaunch: false
+  RouterRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: Vpc
+  RouterAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId:
+        Ref: RouterSubnet
+      RouteTableId:
+        Ref: RouterRouteTable
+  RouterDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: RouterRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId:
+        Ref: Nat
+  DmzSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId:
+        Ref: Vpc
+      CidrBlock: 10.10.10.0/24
+      AvailabilityZone:
+        Fn::Select:
+        - 0
+        - Fn::GetAZs: ''
+      MapPublicIpOnLaunch: false
+  DmzRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: Vpc
+  DmzAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId:
+        Ref: DmzSubnet
+      RouteTableId:
+        Ref: DmzRouteTable
+  DmzDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: DmzRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId:
+        Ref: Nat
+  InfraSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId:
+        Ref: Vpc
+      CidrBlock: 10.10.20.0/24
+      AvailabilityZone:
+        Fn::Select:
+        - 0
+        - Fn::GetAZs: ''
+      MapPublicIpOnLaunch: false
+  InfraRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: Vpc
+  InfraAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId:
+        Ref: InfraSubnet
+      RouteTableId:
+        Ref: InfraRouteTable
+  InfraDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: InfraRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId:
+        Ref: Nat
+  VpnSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId:
+        Ref: Vpc
+      CidrBlock: 10.10.30.0/24
+      AvailabilityZone:
+        Fn::Select:
+        - 0
+        - Fn::GetAZs: ''
+      MapPublicIpOnLaunch: false
+  VpnRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: Vpc
+  VpnAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId:
+        Ref: VpnSubnet
+      RouteTableId:
+        Ref: VpnRouteTable
+  VpnDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: VpnRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId:
+        Ref: Nat
+  ClientSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId:
+        Ref: Vpc
+      CidrBlock: 10.10.40.0/24
+      AvailabilityZone:
+        Fn::Select:
+        - 0
+        - Fn::GetAZs: ''
+      MapPublicIpOnLaunch: false
+  ClientRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: Vpc
+  ClientAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId:
+        Ref: ClientSubnet
+      RouteTableId:
+        Ref: ClientRouteTable
+  ClientDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: ClientRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId:
+        Ref: Nat
+  ManagementSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId:
+        Ref: Vpc
+      CidrBlock: 10.10.100.0/24
+      AvailabilityZone:
+        Fn::Select:
+        - 0
+        - Fn::GetAZs: ''
+      MapPublicIpOnLaunch: false
+  ManagementRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId:
+        Ref: Vpc
+  ManagementAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId:
+        Ref: ManagementSubnet
+      RouteTableId:
+        Ref: ManagementRouteTable
+  ManagementDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: ManagementRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId:
+        Ref: Nat
+  NatAddress:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+    DependsOn: GatewayAttachment
+  Nat:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId:
+        Fn::GetAtt:
+        - NatAddress
+        - AllocationId
+      SubnetId:
+        Ref: WanSubnet
+    DependsOn:
+    - WanDefaultRoute
+    - WanAssociation
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId:
+        Ref: Vpc
+      VpcEndpointType: Gateway
+      ServiceName:
+        Fn::Sub: com.amazonaws.${AWS::Region}.s3
+      RouteTableIds:
+      - Ref: RouterRouteTable
+      - Ref: DmzRouteTable
+      - Ref: InfraRouteTable
+      - Ref: VpnRouteTable
+      - Ref: ClientRouteTable
+      - Ref: ManagementRouteTable
+  ManagementGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: MGMT collector SSH and SSM
+      VpcId:
+        Ref: Vpc
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 22
+        ToPort: 22
+        CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+      - IpProtocol: '-1'
+        CidrIp: 0.0.0.0/0
+  ManagementRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service:
+            - ec2.amazonaws.com
+          Action:
+          - sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+      - PolicyName: ExperimentBootstrap
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz
+          - Effect: Allow
+            Action:
+            - cloudformation:SignalResource
+            Resource:
+              Ref: AWS::StackId
+          - Effect: Allow
+            Action:
+            - s3:PutObject
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/ssh-known-hosts
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/pki/*
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/runs/*
+  ManagementProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+      - Ref: ManagementRole
+  Management:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId:
+        Ref: ControlAmiId
+      InstanceType:
+        Ref: ManagementInstanceType
+      IamInstanceProfile:
+        Ref: ManagementProfile
+      SubnetId:
+        Ref: ManagementSubnet
+      PrivateIpAddress: 10.10.100.10
+      SecurityGroupIds:
+      - Ref: ManagementGroup
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+      - DeviceName: /dev/sda1
+        Ebs:
+          VolumeSize: 30
+          VolumeType: gp3
+          Encrypted: true
+          DeleteOnTermination: true
+      Tags:
+      - Key: NetVulnFleet
+        Value:
+          Ref: FleetId
+      - Key: NetVulnRole
+        Value: management
+      - Key: Name
+        Value:
+          Fn::Sub: ${FleetId}-MGMT
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -euo pipefail
+            umask 077
+            export DEBIAN_FRONTEND=noninteractive
+            export AWS_DEFAULT_REGION='${AWS::Region}'
+            signal_result() {
+              result=$?
+              trap - EXIT
+              if command -v aws >/dev/null; then
+                status=FAILURE
+                if [ "$result" -eq 0 ]; then status=SUCCESS; fi
+                aws cloudformation signal-resource --stack-name '${AWS::StackName}' --logical-resource-id Management --unique-id Management --status "$status" || exit 1
+              fi
+              exit "$result"
+            }
+            trap signal_result EXIT
+            apt-get update
+            apt-get install -y --no-install-recommends awscli ca-certificates python3 python3-venv
+            install -d -m 0755 /opt/netvuln /opt/netvuln/repo
+            mkdir -p /etc/netvuln
+            aws s3 cp 's3://${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz' /opt/netvuln/bundle.tar.gz --only-show-errors
+            printf '%s  %s\n' '${BundleSha256}' /opt/netvuln/bundle.tar.gz | sha256sum --check --strict
+            tar --extract --gzip --file /opt/netvuln/bundle.tar.gz --directory /opt/netvuln/repo --no-same-owner
+            find /opt/netvuln/repo -type d -exec chmod 0755 {} +
+            cat > /etc/netvuln/bootstrap.json <<'NETVULN_CONFIG'
+            {"kind": "management", "artifacts_bucket": "${ArtifactsBucket}", "artifacts_prefix": "${ArtifactsPrefix}", "region": "${AWS::Region}", "fleet_id": "${FleetId}"}
+            NETVULN_CONFIG
+            cd /opt/netvuln/repo
+            python3 -m infra.aws.bootstrap --config /etc/netvuln/bootstrap.json
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT120M
+    DependsOn:
+    - ManagementDefaultRoute
+    - ManagementAssociation
+    - S3Endpoint
+  RouterGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ROUTER service flows and management SSH
+      VpcId:
+        Ref: Vpc
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 22
+        ToPort: 22
+        CidrIp: 10.10.100.10/32
+        Description: Ansible management SSH only
+      - IpProtocol: tcp
+        FromPort: 80
+        ToPort: 80
+        CidrIp: 10.10.40.10/32
+        Description: client-web
+      - IpProtocol: tcp
+        FromPort: 1024
+        ToPort: 65535
+        CidrIp: 10.10.10.10/32
+        Description: client-web return traffic
+      - IpProtocol: tcp
+        FromPort: 53
+        ToPort: 53
+        CidrIp: 10.10.40.10/32
+        Description: client-dns-tcp
+      - IpProtocol: tcp
+        FromPort: 1024
+        ToPort: 65535
+        CidrIp: 10.10.20.10/32
+        Description: client-dns-tcp return traffic
+      - IpProtocol: udp
+        FromPort: 53
+        ToPort: 53
+        CidrIp: 10.10.40.10/32
+        Description: client-dns-udp
+      - IpProtocol: udp
+        FromPort: 1024
+        ToPort: 65535
+        CidrIp: 10.10.20.10/32
+        Description: client-dns-udp return traffic
+      - IpProtocol: udp
+        FromPort: 1194
+        ToPort: 1194
+        CidrIp: 10.10.40.10/32
+        Description: vpn-underlay
+      - IpProtocol: udp
+        FromPort: 1024
+        ToPort: 65535
+        CidrIp: 10.10.30.10/32
+        Description: vpn-underlay return traffic
+      SecurityGroupEgress:
+      - IpProtocol: '-1'
+        CidrIp: 0.0.0.0/0
+        Description: Bootstrap egress; destination ingress and router firewall enforce workload isolation
+  RouterRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service:
+            - ec2.amazonaws.com
+          Action:
+          - sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+      - PolicyName: ExperimentBootstrap
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/ssh-known-hosts
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/pki/ROUTER.tar.gz
+          - Effect: Allow
+            Action:
+            - cloudformation:SignalResource
+            Resource:
+              Ref: AWS::StackId
+  RouterProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+      - Ref: RouterRole
+  Router:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId:
+        Ref: AmiId
+      InstanceType:
+        Ref: TargetInstanceType
+      IamInstanceProfile:
+        Ref: RouterProfile
+      NetworkInterfaces:
+      - DeviceIndex: '0'
+        NetworkInterfaceId:
+          Ref: RouterEni
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+      - DeviceName: /dev/sda1
+        Ebs:
+          VolumeSize: 30
+          VolumeType: gp3
+          Encrypted: true
+          DeleteOnTermination: true
+      Tags:
+      - Key: NetVulnFleet
+        Value:
+          Ref: FleetId
+      - Key: NetVulnRole
+        Value: target
+      - Key: Name
+        Value: ROUTER
+      - Key: NetVulnDevice
+        Value: ROUTER
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -euo pipefail
+            umask 077
+            export DEBIAN_FRONTEND=noninteractive
+            export AWS_DEFAULT_REGION='${AWS::Region}'
+            signal_result() {
+              result=$?
+              trap - EXIT
+              if command -v aws >/dev/null; then
+                status=FAILURE
+                if [ "$result" -eq 0 ]; then status=SUCCESS; fi
+                aws cloudformation signal-resource --stack-name '${AWS::StackName}' --logical-resource-id Router --unique-id Router --status "$status" || exit 1
+              fi
+              exit "$result"
+            }
+            trap signal_result EXIT
+            apt-get update
+            apt-get install -y --no-install-recommends awscli ca-certificates python3 python3-venv
+            install -d -m 0755 /opt/netvuln /opt/netvuln/repo
+            mkdir -p /etc/netvuln
+            aws s3 cp 's3://${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz' /opt/netvuln/bundle.tar.gz --only-show-errors
+            printf '%s  %s\n' '${BundleSha256}' /opt/netvuln/bundle.tar.gz | sha256sum --check --strict
+            tar --extract --gzip --file /opt/netvuln/bundle.tar.gz --directory /opt/netvuln/repo --no-same-owner
+            find /opt/netvuln/repo -type d -exec chmod 0755 {} +
+            cat > /etc/netvuln/bootstrap.json <<'NETVULN_CONFIG'
+            {"kind": "target", "artifacts_bucket": "${ArtifactsBucket}", "artifacts_prefix": "${ArtifactsPrefix}", "region": "${AWS::Region}", "fleet_id": "${FleetId}", "device_id": "ROUTER"}
+            NETVULN_CONFIG
+            cd /opt/netvuln/repo
+            python3 -m infra.aws.bootstrap --config /etc/netvuln/bootstrap.json
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT120M
+    DependsOn:
+    - RouterDefaultRoute
+    - RouterAssociation
+    - Management
+  RouterEni:
+    Type: AWS::EC2::NetworkInterface
+    Properties:
+      SubnetId:
+        Ref: RouterSubnet
+      PrivateIpAddress: 10.10.1.10
+      GroupSet:
+      - Ref: RouterGroup
+      SourceDestCheck: false
+  WebGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: WEB service flows and management SSH
+      VpcId:
+        Ref: Vpc
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 22
+        ToPort: 22
+        CidrIp: 10.10.100.10/32
+        Description: Ansible management SSH only
+      - IpProtocol: tcp
+        FromPort: 80
+        ToPort: 80
+        CidrIp: 10.10.40.10/32
+        Description: client-web
+      SecurityGroupEgress:
+      - IpProtocol: '-1'
+        CidrIp: 0.0.0.0/0
+        Description: Bootstrap egress; destination ingress and router firewall enforce workload isolation
+  WebRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service:
+            - ec2.amazonaws.com
+          Action:
+          - sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+      - PolicyName: ExperimentBootstrap
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/ssh-known-hosts
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/pki/WEB.tar.gz
+          - Effect: Allow
+            Action:
+            - cloudformation:SignalResource
+            Resource:
+              Ref: AWS::StackId
+  WebProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+      - Ref: WebRole
+  Web:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId:
+        Ref: AmiId
+      InstanceType:
+        Ref: TargetInstanceType
+      IamInstanceProfile:
+        Ref: WebProfile
+      SubnetId:
+        Ref: DmzSubnet
+      PrivateIpAddress: 10.10.10.10
+      SecurityGroupIds:
+      - Ref: WebGroup
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+      - DeviceName: /dev/sda1
+        Ebs:
+          VolumeSize: 30
+          VolumeType: gp3
+          Encrypted: true
+          DeleteOnTermination: true
+      Tags:
+      - Key: NetVulnFleet
+        Value:
+          Ref: FleetId
+      - Key: NetVulnRole
+        Value: target
+      - Key: Name
+        Value: WEB
+      - Key: NetVulnDevice
+        Value: WEB
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -euo pipefail
+            umask 077
+            export DEBIAN_FRONTEND=noninteractive
+            export AWS_DEFAULT_REGION='${AWS::Region}'
+            signal_result() {
+              result=$?
+              trap - EXIT
+              if command -v aws >/dev/null; then
+                status=FAILURE
+                if [ "$result" -eq 0 ]; then status=SUCCESS; fi
+                aws cloudformation signal-resource --stack-name '${AWS::StackName}' --logical-resource-id Web --unique-id Web --status "$status" || exit 1
+              fi
+              exit "$result"
+            }
+            trap signal_result EXIT
+            apt-get update
+            apt-get install -y --no-install-recommends awscli ca-certificates python3 python3-venv
+            install -d -m 0755 /opt/netvuln /opt/netvuln/repo
+            mkdir -p /etc/netvuln
+            aws s3 cp 's3://${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz' /opt/netvuln/bundle.tar.gz --only-show-errors
+            printf '%s  %s\n' '${BundleSha256}' /opt/netvuln/bundle.tar.gz | sha256sum --check --strict
+            tar --extract --gzip --file /opt/netvuln/bundle.tar.gz --directory /opt/netvuln/repo --no-same-owner
+            find /opt/netvuln/repo -type d -exec chmod 0755 {} +
+            cat > /etc/netvuln/bootstrap.json <<'NETVULN_CONFIG'
+            {"kind": "target", "artifacts_bucket": "${ArtifactsBucket}", "artifacts_prefix": "${ArtifactsPrefix}", "region": "${AWS::Region}", "fleet_id": "${FleetId}", "device_id": "WEB"}
+            NETVULN_CONFIG
+            cd /opt/netvuln/repo
+            python3 -m infra.aws.bootstrap --config /etc/netvuln/bootstrap.json
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT120M
+    DependsOn:
+    - DmzDefaultRoute
+    - DmzAssociation
+    - Management
+  DnsGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: DNS service flows and management SSH
+      VpcId:
+        Ref: Vpc
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 22
+        ToPort: 22
+        CidrIp: 10.10.100.10/32
+        Description: Ansible management SSH only
+      - IpProtocol: tcp
+        FromPort: 53
+        ToPort: 53
+        CidrIp: 10.10.40.10/32
+        Description: client-dns-tcp
+      - IpProtocol: udp
+        FromPort: 53
+        ToPort: 53
+        CidrIp: 10.10.40.10/32
+        Description: client-dns-udp
+      SecurityGroupEgress:
+      - IpProtocol: '-1'
+        CidrIp: 0.0.0.0/0
+        Description: Bootstrap egress; destination ingress and router firewall enforce workload isolation
+  DnsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service:
+            - ec2.amazonaws.com
+          Action:
+          - sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+      - PolicyName: ExperimentBootstrap
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/ssh-known-hosts
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/pki/DNS.tar.gz
+          - Effect: Allow
+            Action:
+            - cloudformation:SignalResource
+            Resource:
+              Ref: AWS::StackId
+  DnsProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+      - Ref: DnsRole
+  Dns:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId:
+        Ref: AmiId
+      InstanceType:
+        Ref: TargetInstanceType
+      IamInstanceProfile:
+        Ref: DnsProfile
+      SubnetId:
+        Ref: InfraSubnet
+      PrivateIpAddress: 10.10.20.10
+      SecurityGroupIds:
+      - Ref: DnsGroup
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+      - DeviceName: /dev/sda1
+        Ebs:
+          VolumeSize: 30
+          VolumeType: gp3
+          Encrypted: true
+          DeleteOnTermination: true
+      Tags:
+      - Key: NetVulnFleet
+        Value:
+          Ref: FleetId
+      - Key: NetVulnRole
+        Value: target
+      - Key: Name
+        Value: DNS
+      - Key: NetVulnDevice
+        Value: DNS
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -euo pipefail
+            umask 077
+            export DEBIAN_FRONTEND=noninteractive
+            export AWS_DEFAULT_REGION='${AWS::Region}'
+            signal_result() {
+              result=$?
+              trap - EXIT
+              if command -v aws >/dev/null; then
+                status=FAILURE
+                if [ "$result" -eq 0 ]; then status=SUCCESS; fi
+                aws cloudformation signal-resource --stack-name '${AWS::StackName}' --logical-resource-id Dns --unique-id Dns --status "$status" || exit 1
+              fi
+              exit "$result"
+            }
+            trap signal_result EXIT
+            apt-get update
+            apt-get install -y --no-install-recommends awscli ca-certificates python3 python3-venv
+            install -d -m 0755 /opt/netvuln /opt/netvuln/repo
+            mkdir -p /etc/netvuln
+            aws s3 cp 's3://${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz' /opt/netvuln/bundle.tar.gz --only-show-errors
+            printf '%s  %s\n' '${BundleSha256}' /opt/netvuln/bundle.tar.gz | sha256sum --check --strict
+            tar --extract --gzip --file /opt/netvuln/bundle.tar.gz --directory /opt/netvuln/repo --no-same-owner
+            find /opt/netvuln/repo -type d -exec chmod 0755 {} +
+            cat > /etc/netvuln/bootstrap.json <<'NETVULN_CONFIG'
+            {"kind": "target", "artifacts_bucket": "${ArtifactsBucket}", "artifacts_prefix": "${ArtifactsPrefix}", "region": "${AWS::Region}", "fleet_id": "${FleetId}", "device_id": "DNS"}
+            NETVULN_CONFIG
+            cd /opt/netvuln/repo
+            python3 -m infra.aws.bootstrap --config /etc/netvuln/bootstrap.json
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT120M
+    DependsOn:
+    - InfraDefaultRoute
+    - InfraAssociation
+    - Management
+  VpnGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: VPN service flows and management SSH
+      VpcId:
+        Ref: Vpc
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 22
+        ToPort: 22
+        CidrIp: 10.10.100.10/32
+        Description: Ansible management SSH only
+      - IpProtocol: udp
+        FromPort: 1194
+        ToPort: 1194
+        CidrIp: 10.10.40.10/32
+        Description: vpn-underlay
+      SecurityGroupEgress:
+      - IpProtocol: '-1'
+        CidrIp: 0.0.0.0/0
+        Description: Bootstrap egress; destination ingress and router firewall enforce workload isolation
+  VpnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service:
+            - ec2.amazonaws.com
+          Action:
+          - sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+      - PolicyName: ExperimentBootstrap
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/ssh-known-hosts
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/pki/VPN.tar.gz
+          - Effect: Allow
+            Action:
+            - cloudformation:SignalResource
+            Resource:
+              Ref: AWS::StackId
+  VpnProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+      - Ref: VpnRole
+  Vpn:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId:
+        Ref: AmiId
+      InstanceType:
+        Ref: TargetInstanceType
+      IamInstanceProfile:
+        Ref: VpnProfile
+      SubnetId:
+        Ref: VpnSubnet
+      PrivateIpAddress: 10.10.30.10
+      SecurityGroupIds:
+      - Ref: VpnGroup
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+      - DeviceName: /dev/sda1
+        Ebs:
+          VolumeSize: 30
+          VolumeType: gp3
+          Encrypted: true
+          DeleteOnTermination: true
+      Tags:
+      - Key: NetVulnFleet
+        Value:
+          Ref: FleetId
+      - Key: NetVulnRole
+        Value: target
+      - Key: Name
+        Value: VPN
+      - Key: NetVulnDevice
+        Value: VPN
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -euo pipefail
+            umask 077
+            export DEBIAN_FRONTEND=noninteractive
+            export AWS_DEFAULT_REGION='${AWS::Region}'
+            signal_result() {
+              result=$?
+              trap - EXIT
+              if command -v aws >/dev/null; then
+                status=FAILURE
+                if [ "$result" -eq 0 ]; then status=SUCCESS; fi
+                aws cloudformation signal-resource --stack-name '${AWS::StackName}' --logical-resource-id Vpn --unique-id Vpn --status "$status" || exit 1
+              fi
+              exit "$result"
+            }
+            trap signal_result EXIT
+            apt-get update
+            apt-get install -y --no-install-recommends awscli ca-certificates python3 python3-venv
+            install -d -m 0755 /opt/netvuln /opt/netvuln/repo
+            mkdir -p /etc/netvuln
+            aws s3 cp 's3://${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz' /opt/netvuln/bundle.tar.gz --only-show-errors
+            printf '%s  %s\n' '${BundleSha256}' /opt/netvuln/bundle.tar.gz | sha256sum --check --strict
+            tar --extract --gzip --file /opt/netvuln/bundle.tar.gz --directory /opt/netvuln/repo --no-same-owner
+            find /opt/netvuln/repo -type d -exec chmod 0755 {} +
+            cat > /etc/netvuln/bootstrap.json <<'NETVULN_CONFIG'
+            {"kind": "target", "artifacts_bucket": "${ArtifactsBucket}", "artifacts_prefix": "${ArtifactsPrefix}", "region": "${AWS::Region}", "fleet_id": "${FleetId}", "device_id": "VPN"}
+            NETVULN_CONFIG
+            cd /opt/netvuln/repo
+            python3 -m infra.aws.bootstrap --config /etc/netvuln/bootstrap.json
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT120M
+    DependsOn:
+    - VpnDefaultRoute
+    - VpnAssociation
+    - Management
+  ClientGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: CLIENT service flows and management SSH
+      VpcId:
+        Ref: Vpc
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: 22
+        ToPort: 22
+        CidrIp: 10.10.100.10/32
+        Description: Ansible management SSH only
+      SecurityGroupEgress:
+      - IpProtocol: '-1'
+        CidrIp: 0.0.0.0/0
+        Description: Bootstrap egress; destination ingress and router firewall enforce workload isolation
+  ClientRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            Service:
+            - ec2.amazonaws.com
+          Action:
+          - sts:AssumeRole
+      ManagedPolicyArns:
+      - Fn::Sub: arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+      - PolicyName: ExperimentBootstrap
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+          - Effect: Allow
+            Action:
+            - s3:GetObject
+            Resource:
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/ssh-known-hosts
+            - Fn::Sub: arn:${AWS::Partition}:s3:::${ArtifactsBucket}/${ArtifactsPrefix}/pki/CLIENT.tar.gz
+          - Effect: Allow
+            Action:
+            - cloudformation:SignalResource
+            Resource:
+              Ref: AWS::StackId
+  ClientProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+      - Ref: ClientRole
+  Client:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId:
+        Ref: AmiId
+      InstanceType:
+        Ref: TargetInstanceType
+      IamInstanceProfile:
+        Ref: ClientProfile
+      SubnetId:
+        Ref: ClientSubnet
+      PrivateIpAddress: 10.10.40.10
+      SecurityGroupIds:
+      - Ref: ClientGroup
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+      - DeviceName: /dev/sda1
+        Ebs:
+          VolumeSize: 30
+          VolumeType: gp3
+          Encrypted: true
+          DeleteOnTermination: true
+      Tags:
+      - Key: NetVulnFleet
+        Value:
+          Ref: FleetId
+      - Key: NetVulnRole
+        Value: target
+      - Key: Name
+        Value: CLIENT
+      - Key: NetVulnDevice
+        Value: CLIENT
+      UserData:
+        Fn::Base64:
+          Fn::Sub: |
+            #!/bin/bash
+            set -euo pipefail
+            umask 077
+            export DEBIAN_FRONTEND=noninteractive
+            export AWS_DEFAULT_REGION='${AWS::Region}'
+            signal_result() {
+              result=$?
+              trap - EXIT
+              if command -v aws >/dev/null; then
+                status=FAILURE
+                if [ "$result" -eq 0 ]; then status=SUCCESS; fi
+                aws cloudformation signal-resource --stack-name '${AWS::StackName}' --logical-resource-id Client --unique-id Client --status "$status" || exit 1
+              fi
+              exit "$result"
+            }
+            trap signal_result EXIT
+            apt-get update
+            apt-get install -y --no-install-recommends awscli ca-certificates python3 python3-venv
+            install -d -m 0755 /opt/netvuln /opt/netvuln/repo
+            mkdir -p /etc/netvuln
+            aws s3 cp 's3://${ArtifactsBucket}/${ArtifactsPrefix}/bundle.tar.gz' /opt/netvuln/bundle.tar.gz --only-show-errors
+            printf '%s  %s\n' '${BundleSha256}' /opt/netvuln/bundle.tar.gz | sha256sum --check --strict
+            tar --extract --gzip --file /opt/netvuln/bundle.tar.gz --directory /opt/netvuln/repo --no-same-owner
+            find /opt/netvuln/repo -type d -exec chmod 0755 {} +
+            cat > /etc/netvuln/bootstrap.json <<'NETVULN_CONFIG'
+            {"kind": "target", "artifacts_bucket": "${ArtifactsBucket}", "artifacts_prefix": "${ArtifactsPrefix}", "region": "${AWS::Region}", "fleet_id": "${FleetId}", "device_id": "CLIENT"}
+            NETVULN_CONFIG
+            cd /opt/netvuln/repo
+            python3 -m infra.aws.bootstrap --config /etc/netvuln/bootstrap.json
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT120M
+    DependsOn:
+    - ClientDefaultRoute
+    - ClientAssociation
+    - Management
+  ClientToDmz:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: ClientRouteTable
+      DestinationCidrBlock: 10.10.10.0/24
+      NetworkInterfaceId:
+        Ref: RouterEni
+    DependsOn: Router
+  DmzToClient:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: DmzRouteTable
+      DestinationCidrBlock: 10.10.40.0/24
+      NetworkInterfaceId:
+        Ref: RouterEni
+    DependsOn: Router
+  ClientToInfra:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: ClientRouteTable
+      DestinationCidrBlock: 10.10.20.0/24
+      NetworkInterfaceId:
+        Ref: RouterEni
+    DependsOn: Router
+  InfraToClient:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: InfraRouteTable
+      DestinationCidrBlock: 10.10.40.0/24
+      NetworkInterfaceId:
+        Ref: RouterEni
+    DependsOn: Router
+  ClientToVpn:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: ClientRouteTable
+      DestinationCidrBlock: 10.10.30.0/24
+      NetworkInterfaceId:
+        Ref: RouterEni
+    DependsOn: Router
+  VpnToClient:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId:
+        Ref: VpnRouteTable
+      DestinationCidrBlock: 10.10.40.0/24
+      NetworkInterfaceId:
+        Ref: RouterEni
+    DependsOn: Router
+Outputs:
+  ManagementInstanceId:
+    Value:
+      Ref: Management
+  RouterInstanceId:
+    Value:
+      Ref: Router
+  WebInstanceId:
+    Value:
+      Ref: Web
+  DnsInstanceId:
+    Value:
+      Ref: Dns
+  VpnInstanceId:
+    Value:
+      Ref: Vpn
+  ClientInstanceId:
+    Value:
+      Ref: Client
+  VpcId:
+    Value:
+      Ref: Vpc
+  FactsPrefix:
+    Description: S3 destination for facts from an Ansible run started after stack creation
+    Value:
+      Fn::Sub: s3://${ArtifactsBucket}/${ArtifactsPrefix}/runs/ansible/
+  CollectionTransport:
+    Value: ansible_ssh_agentless
+  ExpectedTargets:
+    Value: '5'

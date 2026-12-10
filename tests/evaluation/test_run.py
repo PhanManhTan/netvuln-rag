@@ -110,6 +110,7 @@ def test_cli_persists_errors_but_scores_only_successful_pairs(monkeypatch, run_c
 
 def test_cli_compares_fixed_documents_and_counts_provider_tokens(monkeypatch, run_cli):
     other_cve = "CVE-2023-11111"
+    context_budget = run.get_settings().context_max_chars
     chunks_path = run_cli.parent / "processed" / "chunks.jsonl"
     chunks = [
         TextChunk(
@@ -120,7 +121,7 @@ def test_cli_compares_fixed_documents_and_counts_provider_tokens(monkeypatch, ru
         for marker, product, cve, body in (
             ("other", "openvpn", other_cve, "Other product evidence."),
             ("fixed", "openssh", other_cve, "Fixed product evidence."),
-            ("overflow", "openssh", CVE, "x" * run.DOCUMENT_CONTEXT_MAX_CHARS),
+            ("overflow", "openssh", CVE, "x" * context_budget),
         )
     ]
     chunks_path.write_text("\n".join(chunk.model_dump_json() for chunk in chunks), encoding="utf-8")
@@ -170,7 +171,7 @@ def test_cli_compares_fixed_documents_and_counts_provider_tokens(monkeypatch, ru
     assert prompts["fixed"][0] == prompts["fixed"][1]
     run_dir, = run_cli.iterdir()
     summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
-    assert summary["context_max_chars"] == run.DOCUMENT_CONTEXT_MAX_CHARS
+    assert summary["context_max_chars"] == context_budget
     assert summary["scored_questions"] == 2
     assert summary["document"]["cve_and_status_accuracy"] == 0.0
     assert summary["rag_minus_document"]["cve_and_status_accuracy"] == 1.0

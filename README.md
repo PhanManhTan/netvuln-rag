@@ -2,7 +2,7 @@
 
 NetVuln RAG answers CVE questions with citations for OpenSSH, OpenVPN Community, and Fortinet FortiOS. The current product catalog queries NVD for 16 software versions.
 
-The [AWS experiment deployment](infra/aws/README.md) combines CloudFormation with agentless Ansible to install sixteen fixed software versions, collect real device facts, and check service readiness and network isolation. Workload flows have individual security groups and router firewall rules; sharing a VPC does not grant unrestricted access. All sixteen source builds have been checked locally, and a [live OpenSSH pilot](infra/aws/audit/PILOT.md) has compared LLM and RAG using Ansible facts. AWS deployment, reviewed CVE ground truth and the full benchmark remain pending; the [implementation audit](infra/aws/audit/IMPLEMENTATION.md) records the boundaries. The [revised proposal](proposal/proposal.pdf) plans CVE/advisory collection for five stable releases of eight products plus older test builds, two installed versions per product, and 100 questions; the [question draft](proposal/question-plan.md) still requires review. General RAG inventory integration and Greenbone provisioning are subsequent stages. The earlier [Docker validation report](proposal/validation/REPORT.md) is historical evidence.
+The [AWS experiment deployment](infra/aws/README.md) uses one CloudFormation template for six EC2 instances and a NAT Gateway. After stack creation, run the collector on MGMT to configure targets with Ansible over SSH, verify service readiness and collect device facts. Ansible supports switching between pinned releases on the same hosts. The [OpenSSH pilot](infra/aws/audit/PILOT.md) used a local Ansible snapshot. The `/chat` endpoint can use collector inventory for device questions. The six-instance lab still needs live AWS validation and the full benchmark.
 
 ## Repository layout
 
@@ -79,7 +79,7 @@ python -m rag.generation.chatbot --text "Which CVEs affect OpenSSH 9.7p1?"
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-The API exposes `GET /health`, `POST /search`, and `POST /chat`. Open `http://127.0.0.1:8000/docs` for the request and response schemas.
+Send user questions to `POST /chat`. Open `http://127.0.0.1:8000/docs` for the request schema and [configure an inventory source](api/README.md#configure-inventory) for questions about managed devices.
 
 ## 4. Run the evaluation
 
@@ -114,6 +114,26 @@ To compare saved answers in the terminal, run `python -m evaluation.manual_check
 Run `python -m data_pipeline.prepare --all-products` from crawl through Qdrant upload. Add `--evaluate` to build questions and benchmark the same snapshot. [Full pipeline commands](data_pipeline/README.md#run-all-stages-in-order)
 
 ## Run the OpenSSH pilot on Kaggle
+
+To capture one device applicability response on Kaggle, configure `KAGGLE_KERNEL`, `KAGGLE_DATASET`, `KAGGLE_GITHUB_REPO`, `KAGGLE_GITHUB_COMMIT`, and `KAGGLE_SMOKE_QUESTION` in `.env`. Include the target, running component, and version in the smoke question. The notebook checks out that commit and uses the existing snapshot for `KAGGLE_SMOKE_PRODUCT`. Set `KAGGLE_SMOKE_PROMPTS_FILE` to use a different prompt file. The exported settings come from `LLM_PROVIDER`, its model, and the context and output limits in `.env`. Replace `owner` and the output path in the CLI examples with your configured values.
+
+```powershell
+python -m evaluation.kaggle_rag_smoke
+Push-Location artifacts/kaggle/rag-smoke/dataset
+kaggle datasets create -p .
+Pop-Location
+kaggle datasets status owner/netvuln-openssh-inputs
+kaggle kernels push -p artifacts/kaggle/rag-smoke/notebook --no-run
+```
+
+Once the dataset is ready, open the uploaded notebook in the Kaggle editor. For a cloud provider, attach its API key under **Add-ons → Secrets**, such as `GROQ_API_KEY` for Groq. Select **Save Version → Save & Run All** to write `rag-status.json` and `rag-response.json`.
+
+```powershell
+kaggle kernels status owner/netvuln-rag-smoke
+kaggle kernels output owner/netvuln-rag-smoke -p artifacts/kaggle/rag-smoke-output
+```
+
+### Full OpenSSH pilot
 
 1. Open a Kaggle Notebook with Internet enabled and use the CPU runtime for the Groq and Qdrant Cloud example. Bring in the source from the branch or snapshot you want to test, then run `python -m pip install -r requirements.txt` from the repository root. [Kaggle Notebook settings](https://www.kaggle.com/docs/notebooks)
 2. Set up the [Kaggle configuration cell](config/README.md#kaggle-notebook) to load credentials from Kaggle Secrets and put data and results under `/kaggle/working`.

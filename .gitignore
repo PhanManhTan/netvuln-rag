@@ -29,6 +29,8 @@ qdrant_storage/
 artifacts/evaluation/
 artifacts/index/
 artifacts/aws/
+artifacts/kaggle/
+remote_notebooks/
 
 .idea/
 .vscode/

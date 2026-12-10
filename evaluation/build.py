@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 from collections import Counter, defaultdict
 from itertools import cycle, islice
@@ -416,9 +417,12 @@ def main() -> int:
     runs = parser.add_mutually_exclusive_group()
     runs.add_argument("--run", default="latest", help="NVD run ID (with --product), or latest per product")
     runs.add_argument("--from-processed", action="store_true", help="Use the products and raw run IDs of the published snapshot")
-    parser.add_argument("--checks-per-version", type=int, help="Cap positive CVE/version checks per version")
-    parser.add_argument("--details-per-product", type=int, help="Cap CVE detail questions per product")
-    parser.add_argument("--semantic-per-product", type=int, help="Cap CWE lookup questions per product")
+    parser.add_argument("--checks-per-version", type=int, default=os.getenv("EVAL_CHECKS_PER_VERSION") or None,
+                        help="Cap positive CVE/version checks per version")
+    parser.add_argument("--details-per-product", type=int, default=os.getenv("EVAL_DETAILS_PER_PRODUCT") or None,
+                        help="Cap CVE detail questions per product")
+    parser.add_argument("--semantic-per-product", type=int, default=os.getenv("EVAL_SEMANTIC_PER_PRODUCT") or None,
+                        help="Cap CWE lookup questions per product")
     parser.add_argument("--output", type=Path, default=settings.evaluation_questions_file)
     parser.add_argument("--famous-list", type=Path, default=Path(__file__).with_name("famous_cves.json"))
     args = parser.parse_args()

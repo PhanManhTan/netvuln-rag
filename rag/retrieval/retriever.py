@@ -136,12 +136,20 @@ class Retriever:
             self._bm25 = BM25Index([chunk.text for chunk in self.chunks])
         return self._bm25
 
-    def search(self, question: str, top_k: int | None = None) -> SearchBundle:
-        query = parse_query(
+    def parse(self, question: str, *, use_default_product: bool = True) -> ParsedQuery:
+        return parse_query(
             question,
-            default_product=self.settings.default_product_id,
+            default_product=self.settings.default_product_id if use_default_product else None,
             catalog=self.catalog,
         )
+
+    def search(self, question: str, top_k: int | None = None) -> SearchBundle:
+        return self.search_parsed(self.parse(question), top_k)
+
+    def search_parsed(self, query: ParsedQuery, top_k: int | None = None, *, scope_to_product: bool = False) -> SearchBundle:
+        if scope_to_product and query.product_id and self._snapshot_paths is None:
+            paths = processed_snapshot_paths(self.settings, product_id=query.product_id)
+            return Retriever(self.settings, snapshot_paths=paths).search_parsed(query, top_k)
         limit = top_k if top_k is not None else self.settings.top_k
         if limit < 1:
             raise ValueError("top_k phải lớn hơn 0")

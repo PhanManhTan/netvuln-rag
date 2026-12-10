@@ -33,7 +33,7 @@ def summarize_builds(directory: Path) -> dict:
         results.append(row)
     return {"schema_version": 1, "created_at": datetime.now(timezone.utc).isoformat(),
             "scope": "source_compilation_and_binary_version_only", "manifest_sha256": sha256(ROOT / "experiment.json"),
-            "sources_lock_sha256": sha256(ROOT / "sources.lock.json"), "expected_targets": 16,
+            "sources_lock_sha256": sha256(ROOT / "sources.lock.json"), "expected_targets": len(manifest["targets"]),
             "passed_targets": sum(row["status"] == "passed" for row in results),
             "full_matrix_passed": all(row["status"] == "passed" for row in results),
             "aws_deployment": "pending", "cve_benchmark": "pending", "results": results}
@@ -42,12 +42,12 @@ def summarize_builds(directory: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-results", type=Path, default=Path("artifacts/aws/build-validation"))
-    parser.add_argument("--output", type=Path, default=ROOT / "audit/build-results.json")
+    parser.add_argument("--output", type=Path, default=Path("artifacts/aws/build-audit.json"))
     args = parser.parse_args()
     result = summarize_builds(args.build_results)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
-    print(f"Build/version checks: {result['passed_targets']}/16; AWS deployment and CVE evaluation pending")
+    print(f"Build/version checks: {result['passed_targets']}/{result['expected_targets']}; AWS deployment and CVE evaluation pending")
     return 0 if result["full_matrix_passed"] else 1
 
 

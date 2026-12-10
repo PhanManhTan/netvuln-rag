@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 import ssl
 
 from infra.aws.build import probe_binary
-from infra.aws.catalog import load_manifest, target_by_id
+from infra.aws.catalog import MANIFEST, load_manifest, target_by_id
 from infra.aws.network_policy import probe_isolation
 
 
@@ -32,63 +32,51 @@ def local_probe(config: dict, manifest: dict) -> dict:
         command(["systemctl", "is-active", "--quiet", "netvuln-target.service"])
         result["checks"]["service_active"] = True
         product = target["product_id"]
+        web = target_by_id(manifest, "WEB")
         if product in {"nginx", "apache", "haproxy"}:
-            expected = target["device_id"] if product == "apache" else "APACHE-" + target["device_id"][-1]
             body = command(["curl", "--fail", "--silent", "--show-error", "--max-time", "10", "http://127.0.0.1/index.html"])
-            if body != expected:
-                raise ValueError("HTTP request did not reach the expected application backend")
-            result["checks"]["http_backend"] = expected
+            if body != target["device_id"]:
+                raise ValueError("HTTP request did not return the expected web page")
+            result["checks"]["http_response"] = body
         elif product in {"bind", "dnsmasq"}:
-            expected = target_by_id(manifest, "APACHE-" + target["device_id"][-1])["ip"]
             answer = command(["dig", "+short", "+time=3", "+tries=1", "@127.0.0.1", "web.netvuln.test", "A"])
-            if answer != expected:
-                raise ValueError("DNS response did not match the configured zone")
+            if answer != web["ip"]:
+                raise ValueError("DNS response did not match the configured web host")
             result["checks"]["dns_answer"] = answer
         elif product == "openssh":
-            peer = target_by_id(manifest, target["peer"])
-            common = [str(prefix / "bin/ssh"), "-i", "/etc/netvuln/pki/probe_key", "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", "-o", "ConnectTimeout=10", "-o", "StrictHostKeyChecking=yes", "-o", "HostKeyAlgorithms=ssh-ed25519", "-o", "UserKnownHostsFile=/etc/netvuln/known_hosts"]
-            response = command([*common, f"netvulnprobe@{peer['ip']}", "printf netvuln-ssh-ok"])
+            response = command([
+                str(prefix / "bin/ssh"), "-i", "/etc/netvuln/pki/probe_key",
+                "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes", "-o", "ConnectTimeout=10",
+                "-o", "StrictHostKeyChecking=yes", "-o", "HostKeyAlgorithms=ssh-ed25519",
+                "-o", "UserKnownHostsFile=/etc/netvuln/known_hosts", "-p", "2222",
+                f"netvulnprobe@{target['ip']}", "printf netvuln-ssh-ok",
+            ])
             if response != "netvuln-ssh-ok":
-                raise ValueError("SSH client did not reach the registered server")
-            # Exercise the tested Portable sshd as well as the client binary.
-            response = command([*common, "-p", "2222", f"netvulnprobe@{target['ip']}", "printf netvuln-ssh-ok"])
-            if response != "netvuln-ssh-ok":
-                raise ValueError("Portable sshd functional check failed")
-            frontend = target_by_id(manifest, "HAPROXY-" + target["device_id"][-1])
-            backend = command(["curl", "--fail", "--silent", "--show-error", "--max-time", "10", f"http://{frontend['ip']}/index.html"])
-            if backend != peer["device_id"]:
-                raise ValueError("Routed client-to-service HTTP request failed")
-            result["checks"].update(ssh_client=True, portable_sshd=True, routed_http_backend=backend)
-            resolver = target_by_id(manifest, "DNSMASQ-" + target["device_id"][-1])
-            for protocol in ("+notcp", "+tcp"):
-                answer = command(["dig", "+short", "+time=3", "+tries=1", protocol, "@" + resolver["ip"], "web.netvuln.test", "A"])
-                if answer != peer["ip"]:
-                    raise ValueError("Client DNS request did not traverse its branch resolver")
-            result["checks"]["routed_dns_udp_and_tcp"] = True
+                raise ValueError("Portable SSH client/server functional check failed")
+            result["checks"]["portable_ssh"] = True
         elif product == "openvpn":
             interfaces = json.loads(command(["ip", "-j", "address", "show", "dev", "tun0"]))
             if not interfaces or not interfaces[0].get("addr_info"):
                 raise ValueError("VPN tunnel has no address")
-            if target["role"] == "vpn_client":
+            result["checks"]["tunnel_address"] = True
+            if target["role"] == "client":
                 command(["ping", "-n", "-c", "2", "-W", "3", "10.54.0.1"])
-            result["checks"].update(tunnel_address=True, vpn_role=target["role"])
-            if target["role"] == "vpn_client":
                 result["checks"]["tunnel_traffic"] = True
         elif product == "frr":
             if Path("/proc/sys/net/ipv4/ip_forward").read_text().strip() != "1":
                 raise ValueError("Router is not forwarding IPv4 traffic")
-            text = command([str(prefix / "bin/vtysh"), "-c", "show bgp ipv4 unicast summary json"])
-            summary = json.loads(text)
-            def established(value) -> bool:
-                if isinstance(value, dict):
-                    peers = value.get("peers", {})
-                    if isinstance(peers, dict) and peers.get(target_by_id(manifest, target["peer"])["ip"], {}).get("state") == "Established":
-                        return True
-                    return any(established(item) for item in value.values())
-                return False
-            if not established(summary):
-                raise ValueError("FRR BGP session is not established")
-            result["checks"].update(ipv4_forwarding=True, bgp_established=True)
+            result["checks"]["ipv4_forwarding"] = True
+
+        if target["role"] == "client":
+            resolver = target_by_id(manifest, "DNS")
+            for protocol in ("+notcp", "+tcp"):
+                answer = command(["dig", "+short", "+time=3", "+tries=1", protocol, "@" + resolver["ip"], "web.netvuln.test", "A"])
+                if answer != web["ip"]:
+                    raise ValueError("Client DNS request did not resolve the web host")
+            body = command(["curl", "--fail", "--silent", "--show-error", "--max-time", "10", f"http://{web['ip']}/index.html"])
+            if body != web["device_id"]:
+                raise ValueError("Client HTTP request did not reach the web host")
+            result["checks"].update(routed_dns_udp_and_tcp=True, routed_http_response=body)
         result["isolation"] = probe_isolation(target, manifest)
         if any(not row["passed"] for row in result["isolation"]):
             raise ValueError("A forbidden flow connected or filtering could not be established")
@@ -132,7 +120,7 @@ def fleet_probe(config: dict, manifest: dict) -> dict:
     while not snapshot["complete"] and time.monotonic() < deadline:
         time.sleep(10)
         snapshot = fetch_snapshot(config, manifest)
-    if not snapshot["complete"] or snapshot["expected_devices"] != 16:
+    if not snapshot["complete"] or snapshot["expected_devices"] != len(expected):
         raise ValueError("Collector coverage is incomplete or stale")
     invocation = ssm.send_command(InstanceIds=list(observed.values()), DocumentName="AWS-RunShellScript", TimeoutSeconds=600,
                                   Parameters={"commands": ["cd /opt/netvuln/repo && python3 -m infra.aws.probes --local --config /etc/netvuln/bootstrap.json"], "executionTimeout": ["600"]})
@@ -165,7 +153,7 @@ def fleet_probe(config: dict, manifest: dict) -> dict:
     return {"schema_version": 1, "scope": "aws_installation_collector_and_service_functionality_not_cve_accuracy",
             "captured_at": datetime.now(timezone.utc).isoformat(), "ssm_command_id": command_id,
             "collector_snapshot": snapshot, "targets": sorted(rows, key=lambda row: row["device_id"]),
-            "complete": len(rows) == 16 and all(row["status"] == "passed" for row in rows)}
+            "complete": len(rows) == len(expected) and all(row["status"] == "passed" for row in rows)}
 
 
 def main() -> int:
@@ -174,8 +162,9 @@ def main() -> int:
     mode.add_argument("--local", action="store_true")
     mode.add_argument("--fleet", action="store_true")
     parser.add_argument("--config", type=Path, default=Path("/etc/netvuln/bootstrap.json"))
+    parser.add_argument("--manifest", type=Path, default=MANIFEST)
     args = parser.parse_args()
-    config, manifest = json.loads(args.config.read_text()), load_manifest()
+    config, manifest = json.loads(args.config.read_text()), load_manifest(args.manifest)
     if args.local:
         deadline = time.monotonic() + 120
         result = local_probe(config, manifest)

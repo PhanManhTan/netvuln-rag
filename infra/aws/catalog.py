@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from ipaddress import ip_address, ip_network
 import json
 from pathlib import Path
@@ -14,6 +13,13 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "experiment.json"
 LOCK = ROOT / "sources.lock.json"
+DEVICE_ROLES = {
+    "ROUTER": ("router", "router", 0, {"frr"}),
+    "WEB": ("web_server", "dmz", 80, {"nginx", "apache", "haproxy"}),
+    "DNS": ("dns_server", "infra", 53, {"bind", "dnsmasq"}),
+    "VPN": ("vpn_server", "vpn", 1194, {"openvpn"}),
+    "CLIENT": ("client", "client", 0, {"openvpn", "openssh"}),
+}
 
 
 def load_manifest(path: Path = MANIFEST) -> dict[str, Any]:
@@ -21,16 +27,12 @@ def load_manifest(path: Path = MANIFEST) -> dict[str, Any]:
     if manifest.get("schema_version") != 1:
         raise ValueError("Unsupported experiment schema")
     targets = manifest["targets"]
-    if len(targets) != 16 or Counter(row["product_id"] for row in targets) != {
-        product: 2 for product in ("frr", "nginx", "apache", "bind", "openvpn", "openssh", "haproxy", "dnsmasq")
-    }:
-        raise ValueError("The full experiment requires eight products and exactly sixteen targets")
     for field in ("device_id", "ip"):
         if len({row[field] for row in targets}) != len(targets):
             raise ValueError(f"Duplicate target {field}")
-    if len({(row["product_id"], row["version"]) for row in targets}) != 16:
-        raise ValueError("Test versions must be distinct for each product")
     identities = {row["device_id"] for row in targets}
+    if identities != DEVICE_ROLES.keys():
+        raise ValueError("The lab requires a Router, Web, DNS, VPN Server and Client")
     source_ids = {row["source_id"] for row in manifest["sources"]}
     if len(source_ids) != len(manifest["sources"]):
         raise ValueError("Duplicate source identity")
@@ -44,16 +46,15 @@ def load_manifest(path: Path = MANIFEST) -> dict[str, Any]:
     if ip_address(network["collector_ip"]) not in subnets["management"]:
         raise ValueError("Collector IP must be in the management subnet")
     for row in targets:
-        if not re.fullmatch(r"[A-Z][A-Z0-9]*-[AB]", row["device_id"]):
-            raise ValueError("Invalid device identity")
+        role, subnet, port, products = DEVICE_ROLES[row["device_id"]]
+        if (row["role"], row["subnet"], row["port"]) != (role, subnet, port) or row["product_id"] not in products:
+            raise ValueError(f"Invalid role or software for {row['device_id']}")
         if not re.fullmatch(r"[0-9]+(?:\.[0-9A-Za-z]+)+", row["version"]):
             raise ValueError("Invalid test version")
         if ip_address(row["ip"]) not in subnets[row["subnet"]]:
             raise ValueError(f"Target {row['device_id']} IP is outside its subnet")
-        if row.get("peer") and row["peer"] not in identities:
-            raise ValueError("Unknown target peer")
-        if not 1 <= row["port"] <= 65535:
-            raise ValueError("Invalid target port")
+        if row.get("peer") != ("VPN" if row["device_id"] == "CLIENT" else None):
+            raise ValueError("Invalid VPN peer")
         if f"{row['product_id']}-{row['version']}" not in source_ids:
             raise ValueError("Missing source for target")
     for source in manifest["sources"]:

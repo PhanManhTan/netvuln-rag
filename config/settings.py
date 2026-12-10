@@ -176,6 +176,19 @@ class Settings:
     context_max_chars: int = field(
         default_factory=lambda: int(os.getenv("CONTEXT_MAX_CHARS", "6000"))
     )
+    rag_prompts_file: Path | None = field(
+        default_factory=lambda: _path_from_env("RAG_PROMPTS_FILE", Path(".")) if os.getenv("RAG_PROMPTS_FILE") else None,
+    )
+    collector_url: str = field(default_factory=lambda: os.getenv("COLLECTOR_URL", "").strip())
+    collector_read_token: str = field(repr=False, default_factory=lambda: os.getenv("COLLECTOR_READ_TOKEN", "").strip())
+    collector_ca_file: Path | None = field(
+        default_factory=lambda: _path_from_env("COLLECTOR_CA_FILE", Path(".")) if os.getenv("COLLECTOR_CA_FILE") else None,
+    )
+    collector_snapshot_file: Path | None = field(
+        default_factory=lambda: _path_from_env("COLLECTOR_SNAPSHOT_FILE", Path(".")) if os.getenv("COLLECTOR_SNAPSHOT_FILE") else None,
+    )
+    collector_timeout: float = field(default_factory=lambda: float(os.getenv("COLLECTOR_TIMEOUT", "5")))
+    collector_max_age_seconds: float = field(default_factory=lambda: float(os.getenv("COLLECTOR_MAX_AGE_SECONDS", "300")))
 
     def __post_init__(self) -> None:
         if self.embedding_device == "auto":
@@ -188,6 +201,8 @@ class Settings:
             ("LLM_TIMEOUT", self.llm_timeout),
             ("LLM_MAX_OUTPUT_TOKENS", self.llm_max_output_tokens),
             ("CONTEXT_MAX_CHARS", self.context_max_chars),
+            ("COLLECTOR_TIMEOUT", self.collector_timeout),
+            ("COLLECTOR_MAX_AGE_SECONDS", self.collector_max_age_seconds),
         ):
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and positive")
@@ -202,6 +217,9 @@ class Settings:
             raise ValueError("EMBEDDING_PROVIDER must be local or qdrant_cloud")
         if self.embedding_provider == "qdrant_cloud" and self.embedding_dimensions < 1:
             raise ValueError("EMBEDDING_DIMENSIONS must be positive for Qdrant Cloud Inference")
+
+        if self.collector_url and self.collector_snapshot_file is not None:
+            raise ValueError("Configure only one of COLLECTOR_URL and COLLECTOR_SNAPSHOT_FILE")
 
     def raw_product_source_dir(self, product_id: str, source: str | None = None) -> Path:
         return self.raw_data_dir / product_id / (source or self.data_source)

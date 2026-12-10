@@ -2,7 +2,7 @@
 1. Crawl NVD API for all products and versions
 2. Process and build text chunks
 3. Index vectors into Qdrant collection
-4. Build review/gold evaluation dataset (~120 questions)
+4. Build draft evaluation questions for review
 5. Run benchmark comparing B0 (LLM only), B1 (LLM + Document), and B2 (RAG)
 """
 
@@ -30,34 +30,31 @@ def main() -> int:
     parser.add_argument("--provider", help="LLM provider (groq, gemini, ollama, openai)")
     parser.add_argument("--eval-limit", type=int, help="Limit number of questions to evaluate (for quick test)")
     parser.add_argument("--skip-crawl", action="store_true", help="Skip crawling if raw data is already fetched")
+    parser.add_argument("--recreate-index", action="store_true", help="Replace the existing Qdrant collection")
     parser.add_argument("--request-interval", type=float, help="Seconds between LLM calls (e.g. 1.0 or 0.0)")
-    parser.add_argument("--context-max-chars", type=int, help="Max characters for context evidence (default from .env or 6000)")
-    parser.add_argument("--max-retries", type=int, help="Retries on transient HTTP 429/5xx errors (default: 2)")
+    parser.add_argument("--context-max-chars", type=int, help="Override CONTEXT_MAX_CHARS for the benchmark")
+    parser.add_argument("--max-retries", type=int, help="Override EVAL_MAX_RETRIES for the benchmark")
     args = parser.parse_args()
 
     python_bin = sys.executable
 
     # 1. Crawl + Process + Index Qdrant
-    prep_cmd = [python_bin, "-m", "data_pipeline.prepare", "--all-products", "--recreate-index"]
+    prep_cmd = [python_bin, "-m", "data_pipeline.prepare", "--all-products"]
     if args.skip_crawl:
         prep_cmd.append("--skip-crawl")
+    if args.recreate_index:
+        prep_cmd.append("--recreate-index")
     run_step("1. Crawl NVD & Process & Index to Qdrant", prep_cmd)
 
-    # 2. Build 120 Evaluation Questions
-    build_cmd = [
-        python_bin, "-m", "evaluation.build",
-        "--from-processed",
-        "--checks-per-version", "5",
-        "--details-per-product", "4",
-        "--semantic-per-product", "4",
-    ]
-    run_step("2. Build Ground-Truth Dataset (~120 questions)", build_cmd)
+    # 2. Build draft evaluation questions
+    build_cmd = [python_bin, "-m", "evaluation.build", "--from-processed"]
+    run_step("2. Build draft evaluation questions", build_cmd)
 
     # 3. Run Benchmark (B0, B1, B2)
     eval_cmd = [python_bin, "-m", "evaluation.run", "--with-documents"]
     if args.provider:
         eval_cmd.extend(["--provider", args.provider])
-    if args.eval_limit:
+    if args.eval_limit is not None:
         eval_cmd.extend(["--limit", str(args.eval_limit)])
     if args.request_interval is not None:
         eval_cmd.extend(["--request-interval", str(args.request_interval)])

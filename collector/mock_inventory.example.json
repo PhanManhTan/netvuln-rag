@@ -1,0 +1,17 @@
+[
+  {
+    "device_id": "SSH-A",
+    "boot_id": "mock-boot",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {"name": "Linux"},
+    "software": [
+      {
+        "product_id": "openssh",
+        "component": "sshd",
+        "version": "9.7p1",
+        "running": true
+      }
+    ]
+  }
+]

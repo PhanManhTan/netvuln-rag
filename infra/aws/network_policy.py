@@ -22,17 +22,10 @@ def service_flows(manifest: dict) -> list[dict]:
                       "source_ip": target_by_id(manifest, source)["ip"],
                       "destination_ip": target_by_id(manifest, destination)["ip"],
                       "protocol": protocol, "port": port, "router": router})
-    for branch in ("A", "B"):
-        router = f"FRR-{branch}"
-        add(f"client-{branch}-web", f"OPENSSH-{branch}", f"HAPROXY-{branch}", "tcp", 80, router)
-        add(f"client-{branch}-ssh", f"OPENSSH-{branch}", f"APACHE-{branch}", "tcp", 22, router)
-        for protocol in ("tcp", "udp"):
-            add(f"client-{branch}-dns-{protocol}", f"OPENSSH-{branch}", f"DNSMASQ-{branch}", protocol, 53, router)
-            add(f"forwarder-{branch}-dns-{protocol}", f"DNSMASQ-{branch}", f"BIND-{branch}", protocol, 53)
-        add(f"frontend-{branch}", f"HAPROXY-{branch}", f"NGINX-{branch}", "tcp", 80)
-        add(f"backend-{branch}", f"NGINX-{branch}", f"APACHE-{branch}", "tcp", 80)
-        add(f"bgp-{branch}", router, f"FRR-{'B' if branch == 'A' else 'A'}", "tcp", 179)
-    add("vpn-underlay", "OPENVPN-B", "OPENVPN-A", "udp", 1194, "FRR-A")
+    add("client-web", "CLIENT", "WEB", "tcp", 80, "ROUTER")
+    for protocol in ("tcp", "udp"):
+        add(f"client-dns-{protocol}", "CLIENT", "DNS", protocol, 53, "ROUTER")
+    add("vpn-underlay", "CLIENT", "VPN", "udp", 1194, "ROUTER")
     return flows
 
 
@@ -76,24 +69,9 @@ def apply_router(target: dict, manifest: dict, path: Path = Path("/etc/netvuln/r
 
 
 def isolation_cases(target: dict, manifest: dict) -> list[dict]:
-    branch = target["device_id"][-1]
-    other = "B" if branch == "A" else "A"
-    cases = []
-    def deny(name, destination, port):
-        cases.append({"id": name, "destination": destination, "ip": target_by_id(manifest, destination)["ip"], "port": port})
-    if target["product_id"] == "openssh":
-        deny("backend-http-hidden", f"APACHE-{branch}", 80)
-        deny("other-branch-web", f"HAPROXY-{other}", 80)
-        deny("other-branch-admin", f"APACHE-{other}", 22)
-        cases.append({"id": "workload-to-management", "destination": "MGMT", "ip": manifest["network"]["collector_ip"], "port": 22})
-    elif target["product_id"] == "haproxy":
-        deny("frontend-cannot-skip-proxy", f"APACHE-{branch}", 80)
-    elif target["product_id"] == "apache":
-        deny("backend-cannot-open-reverse-proxy", f"NGINX-{branch}", 80)
-        deny("server-cannot-admin-client", f"OPENSSH-{branch}", 22)
-    elif target["product_id"] == "dnsmasq":
-        deny("other-branch-dns", f"BIND-{other}", 53)
-    return cases
+    if target["device_id"] != "CLIENT":
+        return []
+    return [{"id": "client-to-web-admin", "destination": "WEB", "ip": target_by_id(manifest, "WEB")["ip"], "port": 22}]
 
 
 def probe_isolation(target: dict, manifest: dict) -> list[dict]:
@@ -120,14 +98,14 @@ def router_evidence(target: dict, manifest: dict) -> dict:
         rule = item.get("rule", {})
         if rule.get("comment"):
             counters[rule["comment"]] = next((expr["counter"]["packets"] for expr in rule.get("expr", []) if "counter" in expr), 0)
-    required = f"client-{target['device_id'][-1]}-web"
+    required = "client-web"
     return {"device_id": target["device_id"], "status": "passed" if counters.get(required, 0) > 0 else "failed",
             "scope": "observed_forwarding_counter_not_just_endpoint_reachability", "required_flow": required,
             "counters": counters, "ruleset": raw}
 
 
 def forwarding_delta(identity: str, before: dict, after: dict) -> dict:
-    flow = f"client-{identity[-1]}-web"
+    flow = "client-web"
     initial, final = before.get("counters", {}).get(flow), after.get("counters", {}).get(flow)
     valid = before.get("device_id") == after.get("device_id") == identity and type(initial) is int and type(final) is int
     delta = final - initial if valid else None

@@ -20,9 +20,15 @@
         update_cache: true
         cache_valid_time: 3600
 
+    - name: Copy the selected software versions for this run
+      ansible.builtin.copy:
+        src: "{{ netvuln_manifest_path }}"
+        dest: /etc/netvuln/experiment.json
+        mode: '0644'
+
     - name: Install and configure only when the locked state differs
       ansible.builtin.command:
-        argv: [python3, -m, infra.aws.bootstrap, --install-target, --config, /etc/netvuln/bootstrap.json]
+        argv: [python3, -m, infra.aws.bootstrap, --install-target, --config, /etc/netvuln/bootstrap.json, --manifest, /etc/netvuln/experiment.json]
         chdir: /opt/netvuln/repo
       register: netvuln_install
       changed_when: (netvuln_install.stdout_lines[-1] | from_json).changed
@@ -75,7 +81,7 @@
 
     - name: Check service functionality on each installed target
       ansible.builtin.command:
-        argv: [python3, -m, infra.aws.probes, --local, --config, /etc/netvuln/bootstrap.json]
+        argv: [python3, -m, infra.aws.probes, --local, --config, /etc/netvuln/bootstrap.json, --manifest, /etc/netvuln/experiment.json]
         chdir: /opt/netvuln/repo
       register: netvuln_probe
       changed_when: false

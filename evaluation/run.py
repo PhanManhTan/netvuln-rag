@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -29,7 +30,6 @@ from rag.retrieval.retriever import Retriever
 
 
 BASELINE_SYSTEM_PROMPT = load_prompts()["baseline_system_prompt"]
-DOCUMENT_CONTEXT_MAX_CHARS = 6000
 SCORE_KEYS = {
     "llm_only": "baseline",
     "llm_document": "document",
@@ -38,7 +38,6 @@ SCORE_KEYS = {
     "rag": "rag",
 }
 DEFAULT_MODES = ("llm_only", "rag")
-CONTEXT_BASELINES = ("llm_document", "llm_raw", "llm_bm25")
 Runner = Callable[[dict[str, Any]], dict[str, Any]]
 
 
@@ -197,16 +196,17 @@ def main() -> int:
         default=settings.llm_provider.strip().lower(),
     )
     parser.add_argument("--top-k", type=int, default=settings.top_k)
-    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--limit", type=int, default=os.getenv("EVAL_LIMIT") or None)
     modes_group = parser.add_mutually_exclusive_group()
     modes_group.add_argument("--with-documents", action="store_true", help="Run LLM-only, fixed documents, and RAG")
     modes_group.add_argument("--modes", nargs="+", choices=SCORE_KEYS, help="Run just the selected modes")
     parser.add_argument("--context-max-chars", type=int, help="Shared character limit for evidence blocks")
     parser.add_argument(
-        "--request-interval", type=float, default=None,
+        "--request-interval", type=float, default=os.getenv("EVAL_REQUEST_INTERVAL") or None,
         help="Minimum seconds between LLM attempts (default: 6 for Groq, 0 for other providers)",
     )
-    parser.add_argument("--max-retries", type=int, default=2, help="Retries per transient LLM HTTP error")
+    parser.add_argument("--max-retries", type=int, default=os.getenv("EVAL_MAX_RETRIES") or 2,
+                        help="Retries per transient LLM HTTP error")
     parser.add_argument("--require-reviewed", action="store_true", help="Reject draft questions without reviewed evidence-backed labels")
     parser.add_argument("--stream", action="store_true", help="Print live LLM output and record time to first text delta")
     args = parser.parse_args()
@@ -218,9 +218,7 @@ def main() -> int:
         parser.error("--context-max-chars must be positive")
     requested_modes = args.modes or (("llm_only", "llm_document", "rag") if args.with_documents else DEFAULT_MODES)
     modes = [mode for mode in SCORE_KEYS if mode in requested_modes]
-    context_budget = args.context_max_chars or settings.context_max_chars
-    uses_context_baseline = any(mode in CONTEXT_BASELINES for mode in modes)
-    max_chars = context_budget if uses_context_baseline else (args.context_max_chars or settings.context_max_chars)
+    max_chars = args.context_max_chars or settings.context_max_chars
     interval = args.request_interval
     if interval is None:
         interval = 6.0 if args.provider == "groq" else 0.0
@@ -271,14 +269,14 @@ def main() -> int:
                 snapshot_paths["structured"] = [resolve_processed_artifact(settings, row, "structured") for row in products]
         retriever = Retriever(settings, snapshot_paths=snapshot_paths)
         if "llm_document" in modes:
-            documents = document_contexts(retriever, question_products, context_budget)
+            documents = document_contexts(retriever, question_products, max_chars)
             evidence_by_mode["llm_document"] = lambda item: documents[item["product_id"]]
         if "llm_raw" in modes:
             raw_runs = raw_snapshot_ids(questions, products, settings.data_source)
-            raw_documents = raw_contexts(settings, catalog, raw_runs, context_budget)
+            raw_documents = raw_contexts(settings, catalog, raw_runs, max_chars)
             evidence_by_mode["llm_raw"] = lambda item: raw_documents[item["product_id"]]
         if "llm_bm25" in modes:
-            evidence_by_mode["llm_bm25"] = lambda item: bm25_context(retriever, item["question"], args.top_k, context_budget)
+            evidence_by_mode["llm_bm25"] = lambda item: bm25_context(retriever, item["question"], args.top_k, max_chars)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 
@@ -315,6 +313,7 @@ def main() -> int:
         "model": llm.model_name(args.provider),
         "modes": modes,
         "top_k": args.top_k,
+        "context_max_chars": max_chars,
         "dataset": dataset_reference,
         "target_questions": len(questions),
         "request_interval_seconds": interval,
@@ -337,8 +336,6 @@ def main() -> int:
     if "llm_raw" in modes:
         metadata["raw_selection"] = "whole_nvd_records_in_cve_id_order"
         metadata["raw_runs"] = raw_runs
-    if max_chars is not None:
-        metadata["context_max_chars"] = max_chars
     write_json(run_dir / "run.json", metadata)
     write_jsonl(run_dir / "questions.jsonl", questions)
     if catalog_manifest is not None:

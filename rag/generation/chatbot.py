@@ -4,22 +4,28 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
 from config.settings import Settings, get_settings
-from rag.generation.answers import STRUCTURED_ANSWER_INSTRUCTION, parse_answer
+from rag.generation.answers import STRUCTURED_ANSWER_INSTRUCTION, find_citation_ids, parse_answer
 from rag.generation.client import LLMClient
 from rag.identifiers import find_cve_ids
-from rag.retrieval.models import QueryIntent
+from rag.inventory import InventoryUnavailable, ObservedService, is_device_question, read_inventory, select_service
+from rag.retrieval.models import QueryIntent, SearchBundle
 from rag.retrieval.retriever import Retriever
 
 
 PROMPTS_PATH = Path(__file__).with_name("prompts.json")
 SOURCE_LIST_SEPARATOR = "\n\nNguồn kiểm chứng:\n"
-CITATION_PATTERN = re.compile(r"[\[【]\s*(S[0-9]+)\s*[\]】]", re.IGNORECASE)
+INVENTORY_PROBLEMS = {
+    "not_configured": "Cần kết nối collector để kiểm tra phiên bản đang chạy trên thiết bị.",
+    "unavailable": "Chưa đọc được inventory từ collector.",
+    "unknown_device": "Chưa xác định được thiết bị trong inventory. Hãy nêu tên thiết bị.",
+    "ambiguous": "Có nhiều thiết bị hoặc thành phần phù hợp. Hãy nêu rõ máy hoặc phần mềm cần tra cứu.",
+    "incomplete": "Inventory của thiết bị thiếu dữ liệu, đã cũ hoặc chưa xác nhận được dịch vụ đang chạy.",
+}
 
 
 def load_prompts(path: Path = PROMPTS_PATH) -> dict[str, str]:
@@ -45,7 +51,7 @@ class RAGChatbot:
         self.settings = settings or get_settings()
         self.retriever = retriever or Retriever(self.settings)
         self.llm = llm or LLMClient(self.settings)
-        self.prompts = prompts or load_prompts()
+        self.prompts = prompts or load_prompts(self.settings.rag_prompts_file or PROMPTS_PATH)
 
     def search(self, query: str, top_k: int | None = None) -> dict[str, Any]:
         return self.retriever.search(query, top_k).to_dict()
@@ -57,10 +63,75 @@ class RAGChatbot:
         top_k: int | None = None,
         *,
         max_context_chars: int | None = None,
+        device_id: str | None = None,
     ) -> dict[str, Any]:
+        if device_id or is_device_question(question):
+            return self._ask_device(question, provider, top_k, max_context_chars=max_context_chars, device_id=device_id)
         bundle = self.retriever.search(question, top_k)
-        context, sources = self.retriever.format_context(bundle, max_chars=max_context_chars)
-        response = self.answer_with_evidence(bundle.query.original, context, sources, provider)
+        return self.answer_search(bundle, provider, max_context_chars=max_context_chars)
+
+    def _ask_device(
+        self, question: str, provider: str | None, top_k: int | None, *,
+        max_context_chars: int | None, device_id: str | None,
+    ) -> dict[str, Any]:
+        if not (self.settings.collector_url or self.settings.collector_snapshot_file):
+            return self._inventory_problem("not_configured")
+        try:
+            inventory = read_inventory(self.settings)
+        except InventoryUnavailable:
+            return self._inventory_problem("unavailable")
+        query = self.retriever.parse(question, use_default_product=False)
+        selection = select_service(
+            inventory, question, query.product_id, device_id.upper() if device_id else None,
+            self.settings.collector_max_age_seconds,
+        )
+        service = selection.service
+        if service is None:
+            return self._inventory_problem(selection.status, selection.device_ids)
+        scoped = replace(
+            query, product_id=service.product_id, version=service.version,
+            intent=QueryIntent.VULNERABILITY_CHECK if query.vulnerability_id else QueryIntent.VERSION_INVENTORY,
+        )
+        bundle = self.retriever.search_parsed(scoped, top_k, scope_to_product=True)
+        return self.answer_search(bundle, provider, max_context_chars=max_context_chars, service=service)
+
+    @staticmethod
+    def _inventory_problem(status: str, device_ids: tuple[str, ...] = ()) -> dict[str, Any]:
+        return {
+            "status": "insufficient_evidence", "verdict": "insufficient_evidence", "answer": INVENTORY_PROBLEMS[status],
+            "asserted_cves": [], "citations": [], "inventory_status": status, "candidate_device_ids": list(device_ids),
+        }
+
+    def answer_search(
+        self,
+        bundle: SearchBundle,
+        provider: str | None = None,
+        *,
+        max_context_chars: int | None = None,
+        service: ObservedService | None = None,
+    ) -> dict[str, Any]:
+        budget = self.settings.context_max_chars if max_context_chars is None else max_context_chars
+        inventory_context = ""
+        if service is not None:
+            inventory_context = (
+                f"Collector inventory: {service.device_id} is running {service.component} from "
+                f"{service.product_id} version {service.version}. Use this observed version for the device. "
+                "Base upgrade advice on the advisory excerpts. If applicability or a fixed version is unclear, say what is missing. "
+                "Missing advisories do not establish that the device is safe.\n\n"
+            )
+        context, sources = self.retriever.format_context(bundle, max_chars=max(0, budget - len(inventory_context)))
+        response = self.answer_with_evidence(bundle.query.original, inventory_context + context, sources, provider)
+        if service is not None:
+            response.update(inventory_status="ready", device=asdict(service))
+            if not sources or response["status"] == "error":
+                reason = "no_evidence" if not sources else "generation_unavailable"
+                response.update(
+                    status="insufficient_evidence", verdict="insufficient_evidence", asserted_cves=[], citations=[],
+                    answer_format="deterministic", verdict_source=reason,
+                    answer=(f"Collector ghi nhận {service.device_id} đang chạy {service.product_id} {service.version} "
+                            f"({service.component}). Chưa thể xác định thiết bị có cần nâng cấp từ advisory hiện có."),
+                )
+                response.pop("raw_answer", None)
         if (
             bundle.query.intent == QueryIntent.VULNERABILITY_CHECK
             and len(bundle.version_matches) == 1
@@ -143,9 +214,11 @@ class RAGChatbot:
                 "citations": [],
             }
         answer = parsed.answer
-        cited_ids = {source_id.upper() for source_id in CITATION_PATTERN.findall(answer)}
+        cited_ids = find_citation_ids(answer)
         allowed_source_ids = {item["source_id"] for item in sources}
-        if set(find_cve_ids(answer)) - allowed_ids or cited_ids - allowed_source_ids:
+        rejected_cves = set(find_cve_ids(answer)) - allowed_ids
+        rejected_source_ids = cited_ids - allowed_source_ids
+        if rejected_cves or rejected_source_ids:
             return {
                 "status": "insufficient_evidence",
                 "answer": (
@@ -159,8 +232,8 @@ class RAGChatbot:
                 "model_asserted_cves": trace["asserted_cves"],
                 "asserted_cves": [],
                 "output_error": "unsupported_identifier_or_citation",
-                "rejected_cves": sorted(set(find_cve_ids(answer)) - allowed_ids),
-                "rejected_source_ids": sorted(cited_ids - allowed_source_ids),
+                "rejected_cves": sorted(rejected_cves),
+                "rejected_source_ids": sorted(rejected_source_ids),
                 "citations": [],
             }
 

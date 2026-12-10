@@ -14,7 +14,7 @@ from infra.aws.catalog import load_lock, load_manifest
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--devices", nargs="+", help="Defaults to the entire sixteen-target matrix")
+    parser.add_argument("--devices", nargs="+", help="Defaults to the software selected for all lab hosts")
     parser.add_argument("--image", default="netvuln-build:ubuntu22")
     parser.add_argument("--workers", type=int, choices=(1, 2), default=2)
     parser.add_argument("--output", type=Path, default=Path("artifacts/aws/build-validation"))
@@ -54,9 +54,10 @@ def main() -> int:
         futures = [executor.submit(build, identity) for identity in sorted(requested)]
         for future in as_completed(futures):
             results.append(future.result())
+    expected = len(manifest["targets"])
     summary = {"schema_version": 1, "scope": "source_compilation_and_binary_version_only",
-               "expected_targets": 16, "attempted_targets": len(results),
-               "full_matrix_passed": len(results) == 16 and all(row["status"] == "passed" for row in results),
+               "expected_targets": expected, "attempted_targets": len(results),
+               "full_matrix_passed": len(results) == expected and all(row["status"] == "passed" for row in results),
                "results": sorted(results, key=lambda row: row["device_id"])}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return 0 if all(row["status"] == "passed" for row in results) else 1

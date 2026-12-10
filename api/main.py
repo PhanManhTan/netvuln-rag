@@ -1,4 +1,4 @@
-"""FastAPI entry point for a future web UI."""
+"""Single question-answering endpoint for NetVuln RAG."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ QueryText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1
 
 class ChatRequest(BaseModel):
     question: QueryText
+    device_id: str | None = Field(default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z][A-Za-z0-9-]*$")
     provider: str | None = None
     top_k: int | None = Field(default=None, ge=1, le=20)
 
@@ -30,11 +31,6 @@ class ChatRequest(BaseModel):
         if provider not in LLMClient.supported_providers:
             raise ValueError("Unknown language model provider")
         return provider
-
-
-class SearchRequest(BaseModel):
-    query: QueryText
-    top_k: int | None = Field(default=None, ge=1, le=20)
 
 
 @lru_cache(maxsize=1)
@@ -56,7 +52,7 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
+@app.get("/health", include_in_schema=False)
 def health(response: Response, chatbot: RAGChatbot = Depends(get_chatbot)) -> dict[str, Any]:
     try:
         return {"status": "healthy", **chatbot.retriever.health()}
@@ -65,24 +61,13 @@ def health(response: Response, chatbot: RAGChatbot = Depends(get_chatbot)) -> di
         return {"status": "degraded", "detail": "Corpus or vector store unavailable"}
 
 
-@app.post("/search")
-def search(
-    request: SearchRequest,
-    chatbot: RAGChatbot = Depends(get_chatbot),
-) -> dict[str, Any]:
-    try:
-        return chatbot.search(request.query, request.top_k)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail="Search failed") from exc
-
-
 @app.post("/chat")
 def chat(
     request: ChatRequest,
     chatbot: RAGChatbot = Depends(get_chatbot),
 ) -> dict[str, Any]:
     try:
-        result = chatbot.ask(request.question, request.provider, request.top_k)
+        result = chatbot.ask(request.question, request.provider, request.top_k, device_id=request.device_id)
     except Exception as exc:
         raise HTTPException(status_code=500, detail="RAG pipeline failed") from exc
     if result["status"] == "error":

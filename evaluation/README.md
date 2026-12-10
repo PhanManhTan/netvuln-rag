@@ -2,6 +2,71 @@
 
 The benchmark uses the same model and questions across the selected modes. With the default catalog, the builder generates draft questions and expected answers from the raw NVD snapshot.
 
+## Run the OpenSSH system benchmark in development
+
+Generate the fixed set of 100 requests from 50 simulated inventory scenarios, then run it directly against `RAGChatbot.ask`.
+
+```bash
+python -m evaluation.system_cases --output artifacts/evaluation/openssh-system100/cases.jsonl
+python -m evaluation.system_benchmark --cases artifacts/evaluation/openssh-system100/cases.jsonl --output artifacts/evaluation/openssh-system100/dev-preflight
+```
+
+This preflight checks inventory lookup and retrieval with a generation probe. Add `--run-model` to generate with the LLM configured in `.env`. The benchmark writes a mock collector snapshot for each request and saves results by case. The production [FastAPI adapter](../api/README.md) exposes the same RAG application over HTTP and can read a real collector.
+
+## Build lab answers before generating questions
+
+Use a run's complete observed collector snapshot from the Ansible `summary.json`.
+The answer builder pins the snapshot hashes and checks the software and version
+from the running binary. The [advisory rule file](lab_advisories.jsonl) has initial
+version checks for nginx, Apache, BIND and FRRouting. Extend it with the exact versions and
+evidence from the corresponding vendor advisories.
+
+~~~bash
+python -m evaluation.lab_dataset answers --snapshot before/summary.json --snapshot after/summary.json --output artifacts/evaluation/lab-answers.jsonl
+python -m evaluation.lab_dataset questions --answers artifacts/evaluation/lab-answers.jsonl --variants 3 --output artifacts/evaluation/lab-questions.jsonl
+~~~
+
+The first command works offline. It builds CVE version checks. The second
+command uses the configured LLM or an explicit `--provider`. It sends the CVE,
+the device's network name (such as web server, DNS server, router, or switch),
+the software name, and optional topic hints. Vietnamese questions can keep
+standard English networking terms. Questions use short conversational wording,
+and source citations are part of the answer requirements. The question can use a device name
+or a software name that identifies one device in the snapshot. Start with
+`--limit 2` to inspect a short run. Each question points to
+its answer by `case_id` and the case hash. Review that paraphrases preserve the
+intended scope.
+
+CVE labels in this file cover the version range only. Advisory conditions are
+kept with the answer, and unmatched versions are omitted. Keep question
+variants grouped by `case_id` when reporting coverage. These lab drafts use a
+separate format from the product-level NVD benchmark below.
+
+## Generate English SFT data
+
+Start with cited examples in [the English pilot](../data/sft/english-pilot).
+Each seed uses a question, device inventory, evidence labeled `[S1]`, and a
+structured assistant answer. Add more cited cases to the seed files using
+the same format. Keep each CVE in one split.
+
+```bash
+python -m evaluation.sft_dataset --seed-dir data/sft/english-pilot --records data/processed/structured/openssh/vulnerabilities.jsonl --output artifacts/evaluation/sft-english-expanded
+```
+
+The command keeps the original examples and adds training questions about
+supporting evidence and missing inventory. It also creates conversations
+where a second question supplies an updated inventory for the same CVE.
+Optional `--records` files add questions about documented CVSS, CWE and
+publication dates for additional CVEs. These questions use the facts from the
+normalized record and carry the NVD citation. Repeat `--seed-dir` or
+`--records` to include another input.
+
+On Kaggle, load the three JSONL files with the Hugging Face JSON loader and use
+the `messages` column. The CLI preserves the seed validation and test rows.
+When reporting dataset size, give both the number of rows and the number of
+distinct CVEs. Multiple questions or follow-ups from the same case reuse its
+underlying evidence.
+
 ## Build and review a dataset
 
 After completing the NVD crawl, generate candidates.
@@ -18,6 +83,8 @@ python -m evaluation.build
 | CWE lookup | All CVEs in the product snapshot with the requested CWE. These questions exercise BM25 and Qdrant retrieval. |
 
 Use `--product` to select a product and `--run` to pin its raw run. Use `--checks-per-version`, `--details-per-product`, and `--semantic-per-product` to cap candidate counts. The default output is `$ARTIFACTS_DIR/evaluation/questions.jsonl`. Use `--output` to choose another file.
+
+Set `EVAL_CHECKS_PER_VERSION`, `EVAL_DETAILS_PER_PRODUCT`, and `EVAL_SEMANTIC_PER_PRODUCT` in `.env` to reuse those limits across runs. Set `EVAL_LIMIT`, `EVAL_REQUEST_INTERVAL`, and `EVAL_MAX_RETRIES` for the benchmark runner. Command-line flags override the corresponding environment values.
 
 Use `--from-processed` to build questions from the product scope and raw run IDs of the published processed snapshot. The `data_pipeline.prepare --evaluate` command uses this option before running the benchmark.
 

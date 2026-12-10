@@ -1,82 +1,48 @@
 # AWS experiment: CloudFormation + Ansible
 
-CloudFormation tạo hạ tầng và tự gọi Ansible để cài đủ **16 bản trong proposal**,
-khởi động dịch vụ, lấy facts và kiểm tra mạng. Phần mềm cài native trên từng EC2;
-không cần tạo Docker image. Ansible dùng SSH qua IP private, không cài agent thường
-trực. MGMT dùng Ubuntu 24.04/Python 3.12; 16 target dùng Ubuntu 22.04 x86_64.
+[netvuln.yaml](netvuln.yaml) triển khai một lab trong VPC `10.10.0.0/16` gồm
+**6 EC2**. Collector chạy trên MGMT. Collector gọi Ansible qua SSH private
+để cài hoặc đổi bản phần mềm, chạy probe và đọc facts, rồi tổng hợp snapshot
+ngay trên MGMT. Mỗi EC2 giữ IP và vai trò khi đổi bản cài.
 
-Đã kiểm tra build đủ 16 bản, template và playbook local. Pilot OpenSSH đã thu facts
-bằng Ansible và chạy LLM/RAG. **Chưa tạo tài nguyên AWS**; route, firewall, VPN và BGP
-liên máy chưa được nghiệm thu. Xem [audit](audit/IMPLEMENTATION.md) và [pilot](audit/PILOT.md).
-Greenbone, gold đã duyệt, inventory tổng quát cho RAG và benchmark đầy đủ nằm trong
-[kế hoạch](../../proposal/implementation-plan.md).
+## Các máy trong lab
 
-## Ma trận cài đặt
+| Máy | Subnet | Phần mềm mặc định | Có thể chọn trên cùng EC2 |
+| --- | --- | --- | --- |
+| MGMT | `10.10.100.0/24` | Ansible và collector | Ubuntu 24.04/Python 3.12 |
+| ROUTER | `10.10.1.0/24` | FRRouting 8.5.2 | FRRouting |
+| WEB | `10.10.10.0/24` | nginx 1.24.0 | nginx, Apache hoặc HAProxy |
+| DNS | `10.10.20.0/24` | BIND 9.18.19 | BIND hoặc dnsmasq |
+| VPN | `10.10.30.0/24` | OpenVPN Server 2.6.8 | OpenVPN |
+| CLIENT | `10.10.40.0/24` | OpenVPN Client 2.6.10 | OpenVPN hoặc OpenSSH Portable |
 
-[experiment.json](experiment.json) là inventory kỳ vọng. Facts phải đọc từ máy thật.
+[experiment.json](experiment.json) định nghĩa bản cài mặc định. Bundle có các
+phiên bản trong [sources.lock.json](sources.lock.json) để dùng cho nhiều lượt thử.
+[Audit cũ](audit/IMPLEMENTATION.md) lưu bằng chứng build và pilot OpenSSH của
+thiết kế trước. Lab 6 EC2 vẫn cần xác minh trên AWS.
 
-| Phần mềm | A | B |
-| --- | --- | --- |
-| FRRouting | 8.5.2 | 9.0.1 |
-| nginx | 1.24.0 | 1.26.2 |
-| Apache HTTP Server | 2.4.49 | 2.4.50 |
-| BIND | 9.18.19 | 9.18.24 |
-| OpenVPN | 2.6.8 | 2.6.10 |
-| OpenSSH Portable | 9.6p1 | 9.7p1 |
-| HAProxy | 2.8.0 | 2.8.9 |
-| dnsmasq | 2.86 | 2.90 |
+Sizing mặc định là `t2.medium` cho MGMT và `t2.small` cho các target. Dùng
+`--management-instance-type` hoặc `--target-instance-type` để chọn cỡ khác.
 
-## Phân vùng mạng trong một VPC
+## Mạng và kiểm tra chức năng
 
-Các subnet quản trị, router, client A/B và dịch vụ A/B có route table riêng.
-Mỗi target có security group riêng; không có inbound cho phép toàn VPC.
-MGMT được SSH quản trị cổng 22 vào các target bằng khóa riêng. Workload không
-được khởi tạo kết nối vào MGMT. Không mở public ingress.
+NAT Gateway ở subnet WAN `10.10.0.0/24` ra Internet qua IGW. Các subnet private
+dùng NAT Gateway cho lưu lượng ra Internet. MGMT SSH trực tiếp vào 5 target qua
+IP private. SG của MGMT cho phép TCP 22 từ `0.0.0.0/0`; MGMT có IP private và
+có thể truy cập qua SSM hoặc từ mạng đã có route vào VPC. Route hai chiều
+giữa CLIENT và từng subnet dịch vụ trỏ qua ENI của ROUTER. Các target cho
+phép SSH quản trị từ IP private của MGMT.
 
-| Nguồn → đích | Cho phép | Đường đi |
-| --- | --- | --- |
-| MGMT → tất cả target | TCP 22 | Mạng quản trị private |
-| Client OpenSSH A/B → HAProxy cùng nhánh | HTTP 80 | FRR A/B → HAProxy → nginx → Apache |
-| Client → dnsmasq cùng nhánh | UDP/TCP 53 | FRR A/B → dnsmasq → BIND |
-| Client → Apache cùng nhánh | SSH 22, tài khoản probe không sudo | FRR A/B; kiểm tra binary SSH client |
-| HAProxy → nginx; nginx → Apache | HTTP 80, đúng peer | Subnet dịch vụ cùng nhánh |
-| dnsmasq → BIND | UDP/TCP 53, đúng peer | Subnet dịch vụ cùng nhánh |
-| OpenVPN-B → OpenVPN-A | UDP 1194 | FRR-A, sau đó kiểm tra tunnel |
-| FRR-A ↔ FRR-B | BGP TCP 179 | Subnet router |
+- CLIENT gọi HTTP vào WEB, truy vấn DNS qua UDP và TCP, và kiểm tra rule chặn
+  đường SSH thẳng vào WEB.
+- Khi chạy OpenVPN, CLIENT ping IP server qua tunnel. Khi chạy OpenSSH Portable,
+  CLIENT kiểm tra đăng nhập bằng key vào SSH thử nghiệm trên cổng `2222`.
+- ROUTER phải bật IPv4 forwarding và counter của luồng HTTP phải tăng sau lượt probe.
 
-Các luồng khác bị chặn theo ingress của đích. FRR còn có firewall nftables mặc
-định chặn forwarding ngoài các luồng trong [network_policy.py](network_policy.py).
-Client/dịch vụ cùng nhánh có route hai chiều qua cùng FRR, tắt source/destination
-check ở router. Egress bootstrap vẫn mở qua NAT; chưa lọc mọi truy cập Internet.
-DNS mặc định AWS cũng không được coi là bị chặn bởi policy DNS dịch vụ này.
-
-Probe kiểm tra cả kết nối được phép và kết nối bị cấm: client không gọi thẳng
-HTTP backend, không sang nhánh khác, không SSH vào MGMT; HAProxy không bỏ qua nginx;
-backend không quản trị client. Connection refused không được chấm là bằng chứng
-firewall chặn. Counter FRR phải tăng so với baseline trước probe trong cùng lượt;
-counter tích lũy từ lượt trước không đủ chứng minh đường đi hiện tại.
-
-VPC là fabric do AWS quản lý; chưa mô phỏng firmware switch, VLAN/STP hoặc appliance
-thương mại. Xem AWS về [route qua appliance giữa subnet](https://docs.aws.amazon.com/vpc/latest/userguide/intra-vpc-route.html)
-và [security group với middlebox](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html).
-
-## Thứ tự triển khai tự động
-
-1. Stack artifacts tùy chọn tạo bucket private, mã hóa, versioning và giữ dữ liệu khi xóa stack.
-2. Root tạo network: VPC, subnet, route table, security group, NAT và S3 endpoint.
-3. Management cài Ansible, tạo khóa SSH quản trị và probe riêng, host keys đã biết trước,
-   chứng thư VPN; upload bundle PKI riêng cho từng node.
-4. 16 stack target chuẩn bị Python/SSH, tài khoản Ansible và sudo; mỗi node chỉ đọc PKI của mình.
-5. Root tạo route và gọi FleetReadiness qua SSM trên MGMT. Ansible cài dependency,
-   build source đã khóa khi cần, cấu hình systemd, lấy OS/package/binary/config/network
-   facts, chạy probe dịch vụ/phân vùng rồi lấy counter FRR.
-6. MGMT lưu raw facts, log, snapshot immutable và coverage lên S3. Chỉ khi đủ 16 máy
-   đúng bản, dịch vụ hoạt động và probe qua thì readiness thành công.
-
-CloudFormation không tự có stage thực nghiệm: dependency và cổng kiểm tra trên
-được khai báo trong template/code. Ansible có thể chạy lại trên fleet đang có:
-binary đúng version/hash/source thì bỏ qua build; cấu hình được giữ đúng trạng
-thái mong muốn và facts được thu mới.
+CloudFormation dựng mạng và NAT trước khi khởi động MGMT. MGMT chuẩn bị môi trường
+Ansible, khóa SSH và chứng chỉ VPN, rồi các EC2 target mới bootstrap. Stack đạt
+`CREATE_COMPLETE` khi hạ tầng đã tạo và cả 6 EC2 đã báo bootstrap thành công.
+Sau đó, chạy Ansible trên MGMT để cài dịch vụ, kiểm tra chức năng và thu snapshot.
 
 ## Kiểm tra và đóng gói local
 
@@ -85,11 +51,10 @@ Python 3.12 và [control-requirements.txt](control-requirements.txt).
 
 ~~~bash
 python -m infra.aws.sources
-python -m infra.aws.render
 python -m pytest -q
-cfn-lint infra/aws/templates/*.template.json
+cfn-lint infra/aws/netvuln.yaml
 python -m infra.aws.package
-python -m infra.aws.deploy --region us-east-1 --stack-name netvuln-exp-001
+python -m infra.aws.deploy --stack-name netvuln-exp-001
 ~~~
 
 Lệnh deploy trên chỉ ghi plan, **không gọi AWS**. Cache và artifact nằm trong
@@ -117,24 +82,83 @@ riêng được ghi trong [báo cáo pilot](audit/PILOT.md).
 
 ## Chạy AWS và audit
 
+Đặt `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` và `AWS_REGION` trong `.env`
+ở repo root hoặc trong biến môi trường của tiến trình chạy launcher. Với bộ
+credentials tạm thời, đặt thêm `AWS_SESSION_TOKEN`. Biến môi trường do server
+cấp được ưu tiên hơn cùng biến trong `.env`; `--region` ghi đè lựa chọn region.
+EC2 dùng IAM role của stack để truy cập S3 và SSM.
+
 ~~~bash
-python -m infra.aws.deploy --region us-east-1 --stack-name netvuln-exp-001 --execute
+python -m infra.aws.deploy --stack-name netvuln-exp-001 --execute
 ~~~
 
---execute tạo **17 EC2, 1 NAT Gateway, EBS và tài nguyên liên quan**, chưa gồm
+--execute triển khai một stack lab gồm **6 EC2, 1 NAT Gateway, EBS và tài nguyên liên quan**, chưa gồm
 Greenbone. Bỏ qua bucket thì launcher tạo stack artifact. Bỏ qua AMI thì nó tra SSM
 Canonical một lần, kiểm tra và lưu ID cụ thể cho target 22.04/control 24.04. Có thể
-truyền --ami-id và --control-ami-id đã khóa. Region tạm là us-east-1 theo “us 1”.
+truyền --ami-id và --control-ami-id đã khóa.
 Chưa dự toán giá hoặc kiểm tra quota tự động; cần quyền
 CloudFormation/IAM/EC2/VPC/SSM/S3 tương ứng.
 
-Launcher chỉ tạo fleet mới cho bundle mới, không update cloud-init của stack cũ.
-Để thu lại/khôi phục cùng bản cài đã khóa, chạy trên MGMT qua SSM:
+### Triển khai bằng AWS CLI
+
+Sau khi chạy bước đóng gói local, dùng bucket S3 private cùng region, hai AMI
+Ubuntu đã chọn (22.04 x86_64 cho target và 24.04 x86_64 cho MGMT), và tên stack
+mới. Cấp credentials cho shell dưới dạng biến môi trường. AWS CLI tải bundle
+lên S3 và triển khai trực tiếp file YAML trong package.
+[Tham số của `aws cloudformation deploy`](https://docs.aws.amazon.com/cli/latest/reference/cloudformation/deploy.html)
+
+~~~bash
+REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
+STACK=netvuln-lab-001
+BUCKET=your-private-bucket
+TARGET_AMI=ami-your-ubuntu-2204-id
+MGMT_AMI=ami-your-ubuntu-2404-id
+PACKAGE=artifacts/aws/package
+BUNDLE_SHA=$(sha256sum "$PACKAGE/bundle.tar.gz" | cut -d ' ' -f 1)
+PREFIX="netvuln/$STACK/$BUNDLE_SHA"
+
+aws s3 cp "$PACKAGE/bundle.tar.gz" "s3://$BUCKET/$PREFIX/bundle.tar.gz" \
+  --region "$REGION" --sse AES256
+
+aws cloudformation deploy --region "$REGION" --stack-name "$STACK" \
+  --template-file "$PACKAGE/netvuln.yaml" --s3-bucket "$BUCKET" --capabilities CAPABILITY_IAM \
+  --parameter-overrides ArtifactsBucket="$BUCKET" ArtifactsPrefix="$PREFIX" \
+    BundleSha256="$BUNDLE_SHA" FleetId="$STACK" AmiId="$TARGET_AMI" ControlAmiId="$MGMT_AMI"
+~~~
+
+## Cấu hình và kiểm tra lab sau khi tạo stack
+
+Sau khi stack đạt `CREATE_COMPLETE`, mở phiên SSM vào instance trong output
+`ManagementInstanceId`. Trên MGMT, chạy Collector để gọi playbook hiện tại với
+manifest mặc định của bundle.
 
 ~~~bash
 cd /opt/netvuln/repo
-sudo /opt/netvuln/venv/bin/python -m infra.aws.ansible_control --config /etc/netvuln/bootstrap.json
+sudo /opt/netvuln/venv/bin/python -m collector --config /etc/netvuln/bootstrap.json
 ~~~
+
+Collector lưu manifest, kết quả probe, log và snapshot vào S3. Lab sẵn sàng khi
+`summary.json` có `complete: true`, tức đủ 5 target đúng phiên bản và các probe đạt.
+
+## Đổi phần mềm hoặc phiên bản trên EC2 đang chạy
+
+Trên MGMT, dùng một bản sao manifest làm cấu hình cho lượt thử. Chỉ sửa
+`product_id` và `version` cho host cần đổi. Ví dụ đổi WEB từ nginx 1.24.0 lên
+nginx 1.26.2, hạ về 1.24.0 hoặc chuyển sang Apache 2.4.49. Chọn phiên bản đã
+có trong lock. HAProxy dùng backend HTTP cục bộ trên WEB để thực hiện probe.
+
+~~~bash
+cd /opt/netvuln/repo
+sudo cp infra/aws/experiment.json /etc/netvuln/desired.json
+sudoedit /etc/netvuln/desired.json
+sudo /opt/netvuln/venv/bin/python -m collector --manifest /etc/netvuln/desired.json
+~~~
+
+Ansible build bản đã chọn nếu cần, trỏ service sang binary đó, restart và xác
+minh PID thực sự chạy đúng binary rồi thu facts. Bản build cũ được giữ lại để
+có thể chọn lại bằng manifest của lượt trước. Khi chạy một lượt thử đã đổi
+phiên bản, tiếp tục truyền `--manifest`; lệnh mặc định áp lại bản cài mặc định
+trong bundle.
 
 Mỗi lần chạy có thư mục riêng /var/lib/netvuln/ansible/<run>/ và S3
 <ArtifactsPrefix>/runs/ansible/<run>/: inventory, log, raw facts, snapshots,

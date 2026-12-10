@@ -63,19 +63,19 @@ def resolve_processed_artifact(settings: Settings, item: dict[str, Any], kind: s
     return path
 
 
-def processed_snapshot_paths(settings: Settings) -> dict[str, list[Path]]:
+def processed_snapshot_paths(settings: Settings, *, product_id: str | None = None) -> dict[str, list[Path]]:
     """Resolve both artifact types against one published manifest."""
     catalog = get_product_catalog(settings.product_config_file)
-    product_ids = {profile.product_id for profile in catalog.products}
+    product_ids = tuple(profile.product_id for profile in catalog.products if product_id in (None, profile.product_id))
     paths: dict[str, list[Path]] = {"structured": [], "chunks": []}
     try:
         manifest = load_processed_manifest(settings)
     except FileNotFoundError:
         # Older deployments can supply the original fixed files without a manifest.
-        for profile in catalog.products:
+        for selected_id in product_ids:
             for kind, path in (
-                ("structured", settings.structured_file(profile.product_id)),
-                ("chunks", settings.chunks_file(profile.product_id)),
+                ("structured", settings.structured_file(selected_id)),
+                ("chunks", settings.chunks_file(selected_id)),
             ):
                 if path.is_file():
                     paths[kind].append(path)

@@ -34,4 +34,4 @@ Nguồn kiểm chứng:
 [S1] https://nvd.nist.gov/vuln/detail/CVE-2023-51384
 ```
 
-Use [`POST /search`](../api/README.md#inspect-the-evidence) to inspect the version decision and evidence before invoking the LLM.
+The [`POST /chat` response](../api/README.md#ask-a-question) includes version decisions and cited sources alongside the answer.

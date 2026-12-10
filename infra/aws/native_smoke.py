@@ -1,6 +1,6 @@
 """Install two exact nginx versions directly on Linux and verify loopback HTTP.
 
-This is a local installation test, not a sixteen-machine AWS/CVE benchmark.
+This is a local installation test of the two pinned nginx releases.
 No Docker, system services, SSH configuration or routing changes are involved.
 """
 
@@ -22,7 +22,7 @@ from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
 from infra.aws.build import build_target
-from infra.aws.catalog import ROOT, load_lock, load_manifest, target_by_id
+from infra.aws.catalog import ROOT, load_lock, load_manifest
 
 
 def run_native(directory: Path, report_path: Path) -> dict:
@@ -35,8 +35,8 @@ def run_native(directory: Path, report_path: Path) -> dict:
     processes = []
     opener = build_opener(ProxyHandler({}))
     try:
-        for identity, port in (("NGINX-A", 18080), ("NGINX-B", 18081)):
-            target = target_by_id(manifest, identity)
+        for identity, version, port in (("NGINX-A", "1.24.0", 18080), ("NGINX-B", "1.26.2", 18081)):
+            target = {"device_id": identity, "product_id": "nginx", "version": version}
             with socket.socket() as probe_socket:
                 probe_socket.bind(("127.0.0.1", port))
             work = directory / "build-work" / identity

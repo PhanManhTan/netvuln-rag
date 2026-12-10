@@ -41,6 +41,24 @@ def test_rag_validates_cve_mentions_and_reports_only_cited_sources(answer, statu
     assert result["retrieved_evidence_cves"] == ["CVE-2024-0001", "CVE-2024-0002"]
 
 
+def test_chat_uses_configured_context_budget_unless_overridden():
+    settings = Settings(context_max_chars=80)
+    retriever = Retriever(settings)
+    retriever.search = Mock(return_value=SearchBundle(
+        query=ParsedQuery("What is CVE-2024-0001?", QueryIntent.VULNERABILITY_DETAIL),
+        results=[SearchResult("chunk", 1, "CVE-2024-0001", "overview", "x" * 100, "https://example.test/advisory")],
+        version_matches=[],
+    ))
+    llm = Mock()
+    llm.generate.return_value = "CVE-2024-0001 is described in the advisory [S1]."
+    bot = RAGChatbot(settings, retriever, llm)
+
+    assert bot.ask("Question")["status"] == "insufficient_evidence"
+    llm.generate.assert_not_called()
+    assert bot.ask("Question", max_context_chars=200)["status"] == "answered"
+    llm.generate.assert_called_once()
+
+
 def test_structured_verdict_survives_negative_recommendation():
     llm = Mock()
     llm.generate.return_value = json.dumps({
@@ -95,13 +113,17 @@ def test_structured_answer_cannot_reverse_version_decision():
         "asserted_cves": ["CVE-2024-6387"],
     })
     retriever = Retriever(Settings())
-    retriever.search = Mock(return_value=SearchBundle(
+    bundle = SearchBundle(
         query=ParsedQuery("OpenSSH 9.7p1 CVE-2024-6387?", QueryIntent.VULNERABILITY_CHECK),
         results=[SearchResult("chunk", 1, "CVE-2024-6387", "applicability", "Affected", "https://example.test/advisory")],
         version_matches=[VersionDecision("CVE-2024-6387", "9.7p1", MatchStatus.AFFECTED, "NVD membership")],
-    ))
-    response = RAGChatbot(Settings(), retriever=retriever, llm=llm).ask("Question")
+    )
+    retriever.search = Mock(return_value=bundle)
+    bot = RAGChatbot(Settings(), retriever=retriever, llm=llm)
+    response = bot.ask("Question")
     assert response["status"] == response["verdict"] == "insufficient_evidence"
     assert response["model_verdict"] == "not_affected"
     assert response["output_error"] == "version_verdict_conflict"
     assert response["citations"] == []
+    assert bot.answer_search(bundle) == response
+    retriever.search.assert_called_once()

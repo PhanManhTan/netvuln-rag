@@ -11,8 +11,10 @@ import shutil
 import tarfile
 
 from infra.aws.catalog import ROOT, load_lock, load_manifest
-from infra.aws.render import render_all
 from infra.aws.sources import archive_name, sha256, validate_archive
+
+
+TEMPLATE_NAME = "netvuln.yaml"
 
 
 def deployment_files(repo: Path) -> list[tuple[Path, str]]:
@@ -25,7 +27,6 @@ def deployment_files(repo: Path) -> list[tuple[Path, str]]:
                 continue
             name = relative.as_posix()
             if (source.suffix == ".py" or name in data_files
-                    or relative.parent == Path("infra/aws/templates") and source.suffix == ".json"
                     or relative.parent == Path("infra/ansible") and source.suffix in {".yml", ".yaml", ".cfg", ".j2"}):
                 files.append((source, name))
     return files
@@ -35,7 +36,6 @@ def build_bundle(output: Path, repo: Path | None = None) -> dict:
     repo = repo or ROOT.parents[1]
     manifest = load_manifest(repo / "infra/aws/experiment.json")
     lock = load_lock(manifest, repo / "infra/aws/sources.lock.json")
-    render_all(repo / "infra/aws/templates", manifest)
     # Explicit allowlist: .env, AWS credentials, artifacts, logs and gold labels cannot enter this bundle.
     files = deployment_files(repo)
     for source in manifest["sources"]:
@@ -53,15 +53,13 @@ def build_bundle(output: Path, repo: Path | None = None) -> dict:
             item = tarfile.TarInfo(name)
             item.size, item.mode, item.mtime, item.uid, item.gid = len(data), 0o644, 0, 0, 0
             archive.addfile(item, io.BytesIO(data))
-    destination = output / "templates"
-    destination.mkdir(exist_ok=True)
-    for path in (repo / "infra/aws/templates").glob("*.template.json"):
-        shutil.copyfile(path, destination / path.name)
-    record = {"schema_version": 1, "experiment_id": manifest["experiment_id"], "expected_targets": 16,
+    template = output / TEMPLATE_NAME
+    shutil.copyfile(repo / "infra/aws" / TEMPLATE_NAME, template)
+    record = {"schema_version": 1, "experiment_id": manifest["experiment_id"], "expected_targets": len(manifest["targets"]),
               "bundle_sha256": sha256(bundle), "bundle_size_bytes": bundle.stat().st_size,
               "files": {name: sha256(path) for path, name in sorted(files, key=lambda row: row[1])},
-              "templates": {path.name: sha256(path) for path in sorted(destination.glob("*.template.json"))},
-              "scope": "sixteen_native_versions_ansible_facts_service_and_network_isolation_readiness",
+              "template_sha256": sha256(template),
+              "scope": "network_lab_ansible_installation_facts_and_service_readiness",
               "pending": ["AWS deployment validation", "Greenbone scanner stack", "reviewed CVE gold", "RAG inventory integration", "complete model benchmark runner"]}
     (output / "package.json").write_text(json.dumps(record, indent=2) + "\n")
     return record

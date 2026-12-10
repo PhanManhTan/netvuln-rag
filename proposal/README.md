@@ -14,7 +14,7 @@
 
 **Crawl:** lấy CVE/advisory cho 5 stable releases mới nhất của mỗi phần mềm tại mốc thu thập: 8 phần mềm × 5 = 40 tổ hợp. Lưu version và source URL. Nếu test version nằm ngoài nhóm này, bổ sung advisory cho bản đó.
 
-**Test setup:** mỗi phần mềm có hai test versions cố định, chạy trên hai instance độc lập (VM/container), tổng 16 tổ hợp.
+**Test setup:** mỗi phần mềm có hai test versions cố định, tổng 16 tổ hợp phần mềm và phiên bản. Lab AWS dùng lại các host theo vai trò, thay sản phẩm hoặc phiên bản bằng Ansible giữa các lượt thử. Xem [kế hoạch triển khai cập nhật](implementation-plan.md).
 
 | Software | Thành phần triển khai | Test versions |
 | --- | --- | --- |
@@ -27,7 +27,7 @@
 | HAProxy | Load Balancer / Reverse Proxy | 2.8.0; 2.8.9 |
 | dnsmasq | DNS Server hoặc Router Linux | 2.86; 2.90 |
 
-Collector lấy device, software và version; chỉ thêm configuration khi advisory yêu cầu để quyết định CVE có áp dụng hay không. Các instance giữ cố định trong suốt đánh giá.
+Collector lấy device, software và version; chỉ thêm configuration khi advisory yêu cầu để quyết định CVE có áp dụng hay không. Bản cài giữ cố định trong từng lượt đánh giá.
 
 AWS gồm các VM cùng VPC, bố trí theo vai trò; MGMT chạy RAG/collector. FRR chạy trên router Linux của lab. Switch trong hình minh họa kết nối mạng, không phải sản phẩm phần mềm được chọn để chấm CVE. Sơ đồ giữ các nhãn vai trò, không gắn tên sản phẩm.
 
@@ -57,7 +57,7 @@ Mỗi mục CVE dùng khóa **(thiết bị, phần mềm, phiên bản, CVE)**.
 
 Kiểm tra source evidence và sự tồn tại của CVE từ nguồn chính thức. CVE vắng trong knowledge base chưa đủ để coi là bịa. Câu lỗi tính sai; trường hợp mẫu số 0 hoặc mã chưa xác minh ghi riêng trong báo cáo.
 
-File question-plan.md có 100 câu dự thảo theo 16 instance aliases. Các CVE placeholders cần được điền bằng CVE có thật và expected answers phải được duyệt trước khi chấm. Đây là tài liệu gợi ý soạn test set, chưa phải 100 câu đã có ground truth.
+File question-plan.md có 100 câu dự thảo theo các alias của thiết kế cũ. Khi soạn bộ câu hỏi chính thức, ánh xạ từng câu vào host và lượt chạy tương ứng. Điền CVE có thật và duyệt expected answers trước khi chấm.
 
 ## Bố cục và hiện trạng
 

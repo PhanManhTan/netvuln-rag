@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import hashlib
-import json
 import os
 from pathlib import Path
 import tempfile
 from typing import Any
 
-from collector.models import DeviceSnapshot
+from collector.models import DeviceSnapshot, canonical_snapshot_bytes
 
 
 class SnapshotStore:
@@ -21,8 +20,7 @@ class SnapshotStore:
     def save(self, snapshot: DeviceSnapshot) -> str:
         if snapshot.device_id not in self.registry:
             raise ValueError("Unregistered device")
-        value = snapshot.model_dump(mode="json")
-        canonical = json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+        canonical = canonical_snapshot_bytes(snapshot)
         identity = hashlib.sha256(canonical).hexdigest()
         directory = self.directory / snapshot.device_id
         directory.mkdir(parents=True, exist_ok=True)
@@ -64,7 +62,8 @@ class SnapshotStore:
             row = self.latest(device_id)
             problems: list[str] = []
             if row is None:
-                devices.append({"device_id": device_id, "status": "missing", "problems": ["No snapshot received"]})
+                devices.append({"device_id": device_id, "product_id": expected["product_id"],
+                                "status": "missing", "problems": ["No snapshot received"]})
                 continue
             identity, snapshot = row
             age = (now - snapshot.collected_at).total_seconds()
@@ -87,7 +86,8 @@ class SnapshotStore:
                     problems.append("Target binary evidence is missing or failed")
                 if observed.running is not True:
                     problems.append("Experiment service is not running")
-            devices.append({"device_id": device_id, "snapshot_id": identity, "age_seconds": age,
+            devices.append({"device_id": device_id, "product_id": expected["product_id"],
+                            "snapshot_id": identity, "age_seconds": age,
                             "status": "ready" if not problems else "incomplete", "problems": problems})
             snapshots.append({"snapshot_id": identity, **snapshot.model_dump(mode="json")})
         ready = sum(row["status"] == "ready" for row in devices)

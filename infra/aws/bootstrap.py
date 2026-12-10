@@ -14,7 +14,7 @@ import tempfile
 import time
 
 from infra.aws.build import BUILD_PACKAGES, build_target, check_platform, probe_binary, run
-from infra.aws.catalog import ROOT, load_lock, load_manifest, target_by_id
+from infra.aws.catalog import MANIFEST, ROOT, load_lock, load_manifest, target_by_id
 from infra.aws.network_policy import apply_router
 
 
@@ -62,9 +62,9 @@ def management_pki(config: dict, manifest: dict) -> None:
         known_hosts.append(f"{target['ip']},[{target['ip']}]:2222 {public[0]} {public[1]}")
         shutil.copyfile(pki / "probe_key.pub", directory / "authorized_key.pub")
         shutil.copyfile(pki / "ansible_key.pub", directory / "control_authorized_key.pub")
-        if target["product_id"] == "openssh":
+        if target["role"] == "client":
             shutil.copyfile(pki / "probe_key", directory / "probe_key")
-        if target["product_id"] == "openvpn":
+        if target["role"] in {"vpn_server", "client"}:
             role = "serverAuth" if target["role"] == "vpn_server" else "clientAuth"
             run(["openssl", "req", "-new", "-newkey", "rsa:3072", "-nodes", "-subj", f"/CN={target['device_id']}", "-keyout", str(directory / "vpn.key"), "-out", str(directory / "vpn.csr")])
             write(directory / "vpn.ext", f"extendedKeyUsage={role}\nkeyUsage=digitalSignature,keyEncipherment\n")
@@ -162,9 +162,13 @@ def configure_service(target: dict, manifest: dict, prefix: Path) -> None:
     peer = target_by_id(manifest, target["peer"]) if target.get("peer") else None
     conf = CONFIG / "service.conf"
     command: list[str]
-    if product == "apache":
+    extra_unit = ""
+    if target["role"] == "web_server":
         web = STATE / "www"
         write(web / "index.html", target["device_id"] + "\n", 0o644)
+        if product != "haproxy" and Path("/etc/systemd/system/netvuln-web-backend.service").exists():
+            run(["systemctl", "stop", "netvuln-web-backend.service"])
+    if product == "apache":
         text = f"""ServerRoot "{prefix}"
 Listen 80
 ServerName {target['device_id']}.netvuln.test
@@ -199,10 +203,13 @@ DocumentRoot "{web}"
 pid /run/netvuln-nginx.pid;
 error_log /dev/stderr;
 events {{ worker_connections 128; }}
-http {{ access_log off; server {{ listen 80; location / {{ proxy_pass http://{peer['ip']}:80; }} }} }}
+http {{ access_log off; server {{ listen 80; root {web}; }} }}
 """
         command = [str(prefix / "sbin/nginx"), "-c", str(conf)]
     elif product == "haproxy":
+        unit("netvuln-web-backend.service", ["/usr/bin/python3", "-m", "http.server", "8080",
+                                             "--bind", "127.0.0.1", "--directory", str(web)], user="www-data")
+        extra_unit = "Requires=netvuln-web-backend.service\nAfter=netvuln-web-backend.service"
         text = f"""global
     maxconn 128
 defaults
@@ -214,17 +221,18 @@ frontend http
     bind :80
     default_backend upstream
 backend upstream
-    server upstream1 {peer['ip']}:80 check
+    server upstream1 127.0.0.1:8080 check
 """
         command = [str(prefix / "sbin/haproxy"), "-db", "-f", str(conf)]
     elif product == "bind":
-        apache = target_by_id(manifest, "APACHE-" + target["device_id"][-1])
         zone = CONFIG / "netvuln.test.zone"
-        write(zone, f"$TTL 60\n@ IN SOA ns.netvuln.test. hostmaster.netvuln.test. (1 60 60 3600 60)\n@ IN NS ns.netvuln.test.\nns IN A {target['ip']}\nweb IN A {apache['ip']}\n", 0o644)
+        web_ip = target_by_id(manifest, "WEB")["ip"]
+        write(zone, f"$TTL 60\n@ IN SOA ns.netvuln.test. hostmaster.netvuln.test. (1 60 60 3600 60)\n@ IN NS ns.netvuln.test.\nns IN A {target['ip']}\nweb IN A {web_ip}\n", 0o644)
         text = f'options {{ directory "{STATE}"; listen-on {{ {target["ip"]}; 127.0.0.1; }}; listen-on-v6 {{ none; }}; recursion no; dnssec-validation no; }};\nzone "netvuln.test" {{ type primary; file "{zone}"; }};\n'
         command = [str(prefix / "sbin/named"), "-g", "-c", str(conf)]
     elif product == "dnsmasq":
-        text = f"port=53\nbind-interfaces\nlisten-address={target['ip']},127.0.0.1\nno-resolv\nserver=/netvuln.test/{peer['ip']}\nno-hosts\nuser=nobody\n"
+        web_ip = target_by_id(manifest, "WEB")["ip"]
+        text = f"port=53\nbind-interfaces\nlisten-address={target['ip']},127.0.0.1\nno-resolv\nhost-record=web.netvuln.test,{web_ip}\nno-hosts\nuser=nobody\n"
         command = [str(prefix / "sbin/dnsmasq"), "--keep-in-foreground", f"--conf-file={conf}"]
     elif product == "openssh":
         Path("/run/sshd").mkdir(exist_ok=True)
@@ -241,7 +249,6 @@ backend upstream
         apply_router(target, manifest)
         unit("netvuln-firewall.service", ["/usr/bin/python3", "-m", "infra.aws.network_policy", "--device", target["device_id"], "--apply"], extra_service="RemainAfterExit=yes", service_type="oneshot")
         start_unit("netvuln-firewall.service")
-        index = 1 if target["device_id"].endswith("A") else 2
         settings = ["net.ipv4.ip_forward=1", "net.ipv4.conf.all.rp_filter=0", "net.ipv4.conf.default.rp_filter=0",
                     "net.ipv4.conf.all.send_redirects=0", "net.ipv4.conf.default.send_redirects=0",
                     "net.ipv4.conf.all.accept_redirects=0", "net.ipv4.conf.default.accept_redirects=0"]
@@ -249,27 +256,21 @@ backend upstream
             settings.extend([f"net.ipv4.conf.{interface.name}.send_redirects=0", f"net.ipv4.conf.{interface.name}.accept_redirects=0"])
         run(["sysctl", "-w", *settings])
         write(Path("/etc/sysctl.d/90-netvuln-router.conf"), "\n".join(settings) + "\n", 0o644)
-        run(["ip", "address", "replace", f"10.255.0.{index}/32", "dev", "lo"])
         Path("/run/frr").mkdir(parents=True, exist_ok=True)
         write(CONFIG / "frr/zebra.conf", f"hostname {target['device_id']}\nlog stdout\n", 0o644)
         text = f"""hostname {target['device_id']}
 log stdout
-router bgp {65000 + index}
+router bgp 65000
  bgp router-id {target['ip']}
- no bgp ebgp-requires-policy
- neighbor {peer['ip']} remote-as {65003 - index}
- address-family ipv4 unicast
-  network 10.255.0.{index}/32
- exit-address-family
 """
         unit("netvuln-zebra.service", [str(prefix / "sbin/zebra"), "-f", str(CONFIG / "frr/zebra.conf"), "-z", "/run/frr/zserv.api", "-i", "/run/frr/zebra.pid"], extra_service="RuntimeDirectory=frr\nRuntimeDirectoryMode=0755")
         start_unit("netvuln-zebra.service")
         command = [str(prefix / "sbin/bgpd"), "-f", str(conf), "-z", "/run/frr/zserv.api", "-i", "/run/frr/bgpd.pid"]
+        extra_unit = "Requires=netvuln-zebra.service netvuln-firewall.service\nAfter=netvuln-zebra.service netvuln-firewall.service"
     else:
         raise ValueError("Unsupported experiment product")
     write(conf, text, 0o644)
-    extra_service = f"ExecStartPre=ip address replace 10.255.0.{index}/32 dev lo" if product == "frr" else ""
-    unit("netvuln-target.service", command, extra_unit="Requires=netvuln-zebra.service netvuln-firewall.service\nAfter=netvuln-zebra.service netvuln-firewall.service" if product == "frr" else "", extra_service=extra_service)
+    unit("netvuln-target.service", command, extra_unit=extra_unit)
     start_unit("netvuln-target.service")
 
 
@@ -296,7 +297,8 @@ def install_target(config: dict, manifest: dict) -> dict:
     expected_hash = lock["sources"][f"{target['product_id']}-{target['version']}"]["sha256"]
     needs_build = build_required(target, prefix, expected_hash)
     if needs_build:
-        build_target(target, manifest, lock, REPO / "artifacts/aws/sources", Path("/var/tmp/netvuln-build"), prefix_root)
+        build_target(target, manifest, lock, REPO / "artifacts/aws/sources",
+                     Path("/var/tmp/netvuln-build"), prefix_root, jobs=min(2, os.cpu_count() or 1))
     tracked = [CONFIG / "service.conf", CONFIG / "router.nft", Path("/etc/systemd/system/netvuln-target.service"), Path("/etc/systemd/system/netvuln-zebra.service"), Path("/etc/systemd/system/netvuln-firewall.service")]
     before = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None for path in tracked}
     STATE.mkdir(parents=True, exist_ok=True)
@@ -314,6 +316,7 @@ def install_target(config: dict, manifest: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=CONFIG / "bootstrap.json")
+    parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--install-target", action="store_true", help="Ansible invokes application installation separately from cloud-init")
     args = parser.parse_args()
     config = json.loads(args.config.read_text())
@@ -322,7 +325,7 @@ def main() -> int:
     os.umask(0o022)
     os.environ["AWS_DEFAULT_REGION"] = config["region"]
     check_platform(native_local=config["kind"] == "management")
-    manifest = load_manifest()
+    manifest = load_manifest(args.manifest)
     if args.install_target:
         if config["kind"] != "target":
             raise ValueError("Only a registered target can be installed by this operation")
