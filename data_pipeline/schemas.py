@@ -38,6 +38,8 @@ class VersionRule(BaseModel):
     all_versions: bool = False
     exact_versions: tuple[str, ...] = ()
     literal_exact: bool = False
+    cpe_update: str | None = None
+    cpe_exact_within_range: bool = False
     version_start_including: str | None = None
     version_start_excluding: str | None = None
     version_end_including: str | None = None
@@ -92,6 +94,8 @@ class VulnerabilityRecord(BaseModel):
     last_modified: str | None = None
     status: str | None = None
     cvss: dict[str, object] | None = None
+    cvss_by_version: dict[str, dict[str, object]] = Field(default_factory=dict)
+    nvd_configurations_present: bool | None = None
     weaknesses: tuple[str, ...] = ()
     sources: tuple[SourceReference, ...]
     applicability: tuple[VersionRule, ...] = ()

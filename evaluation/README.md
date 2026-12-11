@@ -28,11 +28,24 @@ Save `asserted_cves`, `affected_cves`, `verdict`, `citations`, and `ranked_retri
 
 For the version-list pilot, pass `data/reference/nvd/version-gold/2026-12-11/answers.csv` as `--answers` and `nvd-record-index.jsonl` from the same directory as `--nvd`. The reviewed gold and both recorded CPE lookup families for nginx are in that snapshot.
 
-Run `python -m evaluation.version_benchmark --snapshot <snapshot-dir> --out <run-dir> --embedding-path <local-model-snapshot>` to compare cosine ranking against CPE filtering with cosine and BM25 rank fusion. Both modes share an embedding index built from the frozen NVD pages, the same generation client, and the same evidence budget. `config/products.version-gold.json` supplies the product aliases to both NVD normalization and question parsing. The report records the ranked CVEs before generation and the CVEs actually sent in the prompt. Use the `2026-12-11-expanded` snapshot as a separate cohort.
+Run the version-list pilot with separate frozen KB and answer snapshots.
 
-The benchmark calls retrieval and `RAGChatbot` directly in Python and scores the saved responses. Use the FastAPI `/chat` endpoint for interactive demos.
+```bash
+python -m evaluation.version_benchmark \
+  --kb data/reference/nvd/product-kb/2026-12-11 \
+  --snapshot data/reference/nvd/version-gold/2026-12-11 \
+  --embedding-path <local-model-snapshot> --out <run-dir> --show-answers
+```
 
-Select `--modes hybrid_structured` for the third benchmark arm. It filters the version matches by publication year or CVSS v3.1 severity in the question, packs one line per confirmed CVE, and constructs the CVE lists and NVD citations from the packed rows. The model writes a short summary. Use `--skip-summary` to verify the structured path on its own. Vector candidates missing CPE applicability are listed separately and scored as review coverage. Use `--show-answers` to print the question and final answer in the logs.
+The KB uses complete product-wide NVD CPE crawls and supplemental NVD records whose CPE configurations are missing. The runner checks the KB manifests and builds the production chunks and Qdrant index from that input. The answer snapshot supplies questions and rubric data. `config/products.version-gold.json` supplies both nginx CPE families to normalization and parsing. Use the `2026-12-11-expanded` answer snapshot as a separate cohort. Use `--questions` to run held-out wording against the same answer cases.
+
+The applicability matcher retains unconditional wildcard CPEs with no version bounds. Two of the 30 OpenSSH 9.8p1 matches in this KB came from such rules. Applicability that depends on an unmodeled environment or deployment condition requires review. In the expanded gold, nginx 1.26.3 has 29 confirmed CVEs after resolving both CPE families.
+
+The benchmark calls `RAGChatbot.ask()` directly in Python. FastAPI `/chat` uses the same entry point for interactive demos. Set `RAG_RETRIEVAL_MODE=hybrid_structured` to select the structured version inventory in the demo.
+
+The default run compares dense retrieval, CPE-filtered BM25 and dense retrieval, and the structured inventory. The structured answer shows the full list of confirmed matches and canonical NVD citations. The evidence budget applies to the model summary. Select `--modes hybrid_structured --skip-summary` to verify the structured inventory independently of generation. Both CPE modes rank records with missing configurations separately and report their review coverage. The report includes retrieved and prompted CVE IDs, answer quality by question type, and paraphrase consistency by case.
+
+The 2026-12-11 Qwen3 pilot is archived with per-question responses and telemetry. [Kaggle notebook](https://www.kaggle.com/code/phanmnhtn/netvuln-independent-kb-20261211) · [Run report](../.kaggle-outputs/independent-kb-20261211/independent-kb-results/report.json)
 
 ### Compare LLM telemetry across systems
 

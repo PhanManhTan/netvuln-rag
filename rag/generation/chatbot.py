@@ -11,6 +11,7 @@ from typing import Any
 from config.settings import Settings, get_settings
 from rag.generation.answers import STRUCTURED_ANSWER_INSTRUCTION, find_citation_ids, parse_answer
 from rag.generation.client import LLMClient
+from rag.generation.structured_version_answer import build_structured_version_answer
 from rag.identifiers import find_cve_ids
 from rag.inventory import InventoryUnavailable, ObservedService, is_device_question, read_inventory, select_service
 from rag.retrieval.models import QueryIntent, SearchBundle
@@ -47,11 +48,14 @@ class RAGChatbot:
         retriever: Retriever | None = None,
         llm: LLMClient | None = None,
         prompts: dict[str, str] | None = None,
+        *,
+        summarize_structured: bool = True,
     ) -> None:
         self.settings = settings or get_settings()
         self.retriever = retriever or Retriever(self.settings)
         self.llm = llm or LLMClient(self.settings)
         self.prompts = prompts or load_prompts(self.settings.rag_prompts_file or PROMPTS_PATH)
+        self.summarize_structured = summarize_structured
 
     def search(self, query: str, top_k: int | None = None) -> dict[str, Any]:
         return self.retriever.search(query, top_k).to_dict()
@@ -112,6 +116,13 @@ class RAGChatbot:
         service: ObservedService | None = None,
     ) -> dict[str, Any]:
         budget = self.settings.context_max_chars if max_context_chars is None else max_context_chars
+        if self.settings.rag_retrieval_mode == "hybrid_structured" and bundle.query.intent == QueryIntent.VERSION_INVENTORY:
+            context, response = build_structured_version_answer(bundle, budget)
+            if context and self.summarize_structured:
+                self._summarize_inventory(bundle.query.original, context, response, provider)
+            if service is not None:
+                response.update(inventory_status="ready", device=asdict(service))
+            return self._with_retrieval_trace(bundle, response)
         inventory_context = ""
         if service is not None:
             inventory_context = (
@@ -154,12 +165,37 @@ class RAGChatbot:
                 "output_error": "version_verdict_conflict",
                 "citations": [],
             }
+        response["prompt_cves"] = list(dict.fromkeys(source["vulnerability_id"] for source in sources))
+        if self.settings.rag_retrieval_mode == "hybrid_cpe" and bundle.query.intent == QueryIntent.VERSION_INVENTORY:
+            response["unverified_cve_candidates"] = [
+                {"vulnerability_id": item.vulnerability_id, "url": item.source_url, "status": "unverified_missing_cpe"}
+                for item in bundle.unverified_candidates
+            ]
+        return self._with_retrieval_trace(bundle, response)
+
+    @staticmethod
+    def _with_retrieval_trace(bundle: SearchBundle, response: dict[str, Any]) -> dict[str, Any]:
         return {
             **response,
             "parsed_query": asdict(bundle.query),
             "matches": [asdict(match) for match in bundle.version_matches],
             "ranked_retrieved_cves": list(dict.fromkeys(result.vulnerability_id for result in bundle.results)),
         }
+
+    def _summarize_inventory(self, question: str, context: str, response: dict[str, Any], provider: str | None) -> None:
+        try:
+            summary = self.llm.generate(
+                "Write one short sentence summarizing the scope and severity shown in the supplied evidence. "
+                "The evidence may be a subset of the confirmed inventory. Avoid totals, CVE IDs, and URLs.",
+                f"{question}\n\n{context}", provider,
+            ).strip()
+        except Exception as error:
+            response["summary_status"] = type(error).__name__
+            return
+        if not summary or find_cve_ids(summary) or "://" in summary:
+            response["summary_status"] = "invalid_summary"
+            return
+        response.update(summary_status="generated", model_summary=summary, answer=summary + "\n\n" + response["answer"])
 
     def answer_with_evidence(
         self,

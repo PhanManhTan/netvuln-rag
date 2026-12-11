@@ -1,0 +1,18 @@
+{
+  "source": "nvd",
+  "status": "completed",
+  "created_at": "2026-12-11T12:10:59.463223+00:00",
+  "updated_at": "2026-12-11T12:11:01.241670+00:00",
+  "product_id": "openssh",
+  "target_vendor": "openbsd",
+  "target_product": "openssh",
+  "target_cpe": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
+  "api_url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+  "requested_limit": null,
+  "total_results": 147,
+  "downloaded": 147,
+  "stopped_early": false,
+  "pages": [
+    "page_0001.json"
+  ]
+}

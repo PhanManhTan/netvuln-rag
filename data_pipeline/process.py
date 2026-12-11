@@ -429,6 +429,7 @@ def main() -> int:
     products.add_argument("--product", choices=[item.product_id for item in catalog.products])
     products.add_argument("--all-products", action="store_true")
     parser.add_argument("--run", help="Raw run ID (default: latest)")
+    parser.add_argument("--product-snapshot", type=Path, help="Build from an independent frozen NVD product snapshot")
     stages = parser.add_mutually_exclusive_group()
     stages.add_argument("--normalize-only", action="store_true", help="Write structured records and the normalized manifest")
     stages.add_argument("--chunks-only", action="store_true", help="Create chunks from the normalized manifest")
@@ -437,8 +438,14 @@ def main() -> int:
     chunking_only = args.chunks_only or args.rechunk
     if chunking_only and (args.product or args.all_products or args.run is not None):
         parser.error("--chunks-only and --rechunk use the input manifest's product scope")
+    if args.product_snapshot and (args.product or args.all_products or args.run is not None or chunking_only or args.normalize_only):
+        parser.error("--product-snapshot uses the complete catalog and builds both records and chunks")
     try:
-        if chunking_only:
+        if args.product_snapshot:
+            from data_pipeline.product_kb import process_product_snapshot
+
+            results = process_product_snapshot(args.product_snapshot, settings)
+        elif chunking_only:
             results = rechunk_data(settings, from_normalized=args.chunks_only)
         else:
             product_ids = None if args.all_products else [args.product or settings.default_product_id]

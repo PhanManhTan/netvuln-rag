@@ -169,6 +169,7 @@ class Settings:
     )
 
     top_k: int = field(default_factory=lambda: int(os.getenv("TOP_K", "5")))
+    rag_retrieval_mode: str = field(default_factory=lambda: os.getenv("RAG_RETRIEVAL_MODE", "default"))
     min_score: float = field(default_factory=lambda: float(os.getenv("MIN_SCORE", "0")))
     llm_max_output_tokens: int = field(
         default_factory=lambda: int(os.getenv("LLM_MAX_OUTPUT_TOKENS", "2048"))
@@ -191,6 +192,8 @@ class Settings:
     collector_max_age_seconds: float = field(default_factory=lambda: float(os.getenv("COLLECTOR_MAX_AGE_SECONDS", "300")))
 
     def __post_init__(self) -> None:
+        if self.rag_retrieval_mode not in {"default", "vector_only", "hybrid_cpe", "hybrid_structured"}:
+            raise ValueError(f"Unknown RAG_RETRIEVAL_MODE: {self.rag_retrieval_mode}")
         if self.embedding_device == "auto":
             object.__setattr__(self, "embedding_device", None)
         for name, value in (

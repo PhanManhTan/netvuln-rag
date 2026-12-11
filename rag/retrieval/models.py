@@ -23,6 +23,9 @@ class ParsedQuery:
     vulnerability_id: str | None = None
     product_id: str | None = None
     version: str | None = None
+    published_year: str | None = None
+    severity: str | None = None
+    cvss_version: str | None = None
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class SearchBundle:
     query: ParsedQuery
     results: list[SearchResult]
     version_matches: list[VersionDecision]
+    unverified_candidates: list[SearchResult] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

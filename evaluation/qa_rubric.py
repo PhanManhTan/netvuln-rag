@@ -124,6 +124,7 @@ def score_qa(answers: list[dict], records: list[dict], results: list[dict], *, r
             "verdict_correct": None if expected_verdict is None else result.get("verdict", result.get("response_verdict")) == expected_verdict,
             "asserted_cves": None if assertions is None else _coverage(required, assertions),
             "prediction_field": prediction_field,
+            "predicted_cves": sorted(predictions) if predictions is not None else None,
             "cve_set": None if predictions is None or not required else _score_set(required, predictions - exempt),
             "verified_missing_cpe": {
                 "eligible": sorted(exempt),
@@ -150,8 +151,40 @@ def score_qa(answers: list[dict], records: list[dict], results: list[dict], *, r
         grouped.setdefault(row["question_type"], []).append(row)
     return {
         "summary": _summarize_questions(scored, retrieval_k),
+        "by_case": _summarize_cases(scored),
         "by_question_type": {name: _summarize_questions(rows, retrieval_k) for name, rows in sorted(grouped.items())},
         "questions": scored,
+    }
+
+
+def _summarize_cases(scored: list[dict]) -> dict:
+    grouped = {}
+    for row in scored:
+        grouped.setdefault(row["case_id"], []).append(row)
+    cases = []
+    for case_id, rows in sorted(grouped.items()):
+        scores = [(row["cve_set"] or {}).get("f1", 0.0) for row in rows if row["required_cves"]]
+        outputs = [row["predicted_cves"] for row in rows]
+        comparable = len(outputs) > 1 and all(output is not None for output in outputs)
+        cases.append({
+            "case_id": case_id,
+            "question_type": rows[0]["question_type"],
+            "questions": len(rows),
+            "mean_f1": mean(scores) if scores else None,
+            "all_correct": all(
+                bool((row["cve_set"] or {}).get("exact")) if row["required_cves"] else row["verdict_correct"] is True
+                for row in rows
+            ),
+            "paraphrases_same_set": all(output == outputs[0] for output in outputs) if comparable else None,
+        })
+    comparable = sum(row["paraphrases_same_set"] is not None for row in cases)
+    same = sum(row["paraphrases_same_set"] is True for row in cases)
+    scores = [row["mean_f1"] for row in cases if row["mean_f1"] is not None]
+    return {
+        "cases": len(cases), "all_correct": sum(row["all_correct"] for row in cases),
+        "macro_f1": mean(scores) if scores else None,
+        "paraphrase_consistency": {"same": same, "comparable": comparable, "rate": same / comparable if comparable else None},
+        "rows": cases,
     }
 
 

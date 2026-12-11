@@ -307,7 +307,7 @@ class NVDAdapter:
         return sorted(input_path.glob("**/page_*.json"))
 
     @staticmethod
-    def _cvss(record: dict[str, Any]) -> dict[str, Any] | None:
+    def _cvss_versions(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
         metrics = record.get("metrics", {})
         priorities = (
             "cvssMetricV40",
@@ -315,19 +315,29 @@ class NVDAdapter:
             "cvssMetricV30",
             "cvssMetricV2",
         )
+        response = {}
         for metric_name in priorities:
             entries = metrics.get(metric_name, [])
             if not entries:
                 continue
-            entry = entries[0]
+            entry = min(entries, key=lambda item: (
+                item.get("type") != "Primary", item.get("source") != "nvd@nist.gov", item.get("source") or "",
+            ))
             data = entry.get("cvssData", {})
-            return {
+            version = data.get("version")
+            if version is None:
+                continue
+            response[version] = {
                 "version": data.get("version"),
                 "score": data.get("baseScore"),
                 "severity": data.get("baseSeverity") or entry.get("baseSeverity"),
                 "vector": data.get("vectorString"),
             }
-        return None
+        return response
+
+    @classmethod
+    def _cvss(cls, record: dict[str, Any]) -> dict[str, Any] | None:
+        return next(iter(cls._cvss_versions(record).values()), None)
 
     @classmethod
     def _walk_cpe_matches(
@@ -361,6 +371,10 @@ class NVDAdapter:
         notes: list[str] = []
         for index, name in ((2, "part"), (6, "update"), (7, "edition"), (8, "language"), (9, "software edition"), (10, "target software"), (11, "target hardware"), (12, "other")):
             constraint = parts[index].casefold()
+            if index == 6 and self.profile.product_id == "openssh" and (
+                constraint == "-" or re.fullmatch(r"p[0-9]+", constraint)
+            ):
+                continue
             if constraint != "*" and constraint != profile_parts[index].casefold():
                 notes.append(f"NVD CPE {name}={parts[index]!r} is outside the profile's modeled conditions.")
         if any("*" in part or "?" in part for part in parts[5:] if part != "*"):
@@ -399,21 +413,15 @@ class NVDAdapter:
                 limitations.append("NVD CPE version is empty or not applicable ('-'), not all versions; no unconditional version rule was created.")
                 continue
             exact_versions = () if exact in {"", "*", "-"} else (exact,)
-            boundary_values = [
-                str(match.get(field))
-                for field in (
-                    "versionStartIncluding", "versionStartExcluding",
-                    "versionEndIncluding", "versionEndExcluding",
-                )
-                if match.get(field)
-            ]
-            branches = {branch for value in boundary_values for branch in (derive_branch(value),) if branch}
-            branch = derive_branch(exact) if exact_versions else (next(iter(branches)) if len(branches) == 1 else None)
             rule = VersionRule(
                 source_id="nvd:pending",
                 authority="nvd",
                 status="affected",
-                branch=branch,
+                branch=derive_branch(exact) if exact_versions else None,
+                cpe_update=parts[6].casefold() if self.profile.product_id == "openssh" else None,
+                cpe_exact_within_range=bool(exact_versions) and any(
+                    match.get(field) for field in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding")
+                ),
                 all_versions=not exact_versions and not any(
                     match.get(field)
                     for field in (
@@ -452,6 +460,7 @@ class NVDAdapter:
             rule.model_copy(update={"source_id": source_id})
             for rule in (configuration_rules if version_rules is None else version_rules)
         )
+        cvss_versions = self._cvss_versions(record)
         source = SourceReference(
             source_id=source_id,
             authority="nvd",
@@ -474,7 +483,9 @@ class NVDAdapter:
             published=record.get("published"),
             last_modified=record.get("lastModified"),
             status=record.get("vulnStatus"),
-            cvss=self._cvss(record),
+            cvss=next(iter(cvss_versions.values()), None),
+            cvss_by_version=cvss_versions,
+            nvd_configurations_present=bool(record.get("configurations")),
             weaknesses=cve_weaknesses(record),
             sources=(source,),
             applicability=rules,

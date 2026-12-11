@@ -211,6 +211,7 @@ def push_index_input(
     recreate: bool = False,
     *,
     require_new_collection: bool = False,
+    client: QdrantClient | None = None,
 ) -> int:
     for name in ("embedding_provider", "embedding_model", "embedding_document_prefix", "embedding_query_prefix"):
         if getattr(prepared, name) != getattr(settings, name):
@@ -219,7 +220,7 @@ def push_index_input(
     if cloud and prepared.vector_size != settings.embedding_dimensions:
         raise ValueError("Prepared index input does not match EMBEDDING_DIMENSIONS")
 
-    client = _connect(settings)
+    client = client if client is not None else _connect(settings)
     _prepare_collection(client, settings, prepared.vector_size, recreate, require_new_collection)
 
     batch_size = settings.embedding_batch_size if cloud else 128

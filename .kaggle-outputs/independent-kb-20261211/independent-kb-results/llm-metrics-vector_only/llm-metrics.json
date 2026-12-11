@@ -1,0 +1,307 @@
+{
+  "metadata": {
+    "run_id": "independent-kb-20261211",
+    "suite_id": "afe68772df37f6898fce20b4d273b77188bb93f35a72322113bc7f1f481c3407",
+    "system": "netvuln-rag",
+    "mode": "vector_only",
+    "model": "Qwen/Qwen3-4B-Instruct-2507@cdbee75f17c01a7cc42f958dc650907174af0554",
+    "model_stage": "base",
+    "tokenizer": "Qwen/Qwen3-4B-Instruct-2507@cdbee75f17c01a7cc42f958dc650907174af0554",
+    "hardware": "Tesla T4",
+    "latency_scope": "generation_call_wall"
+  },
+  "summary": {
+    "attempts": 18,
+    "failed_attempts": 0,
+    "failed_request_rate": 0.0,
+    "status_reported_attempts": 18,
+    "request_latency_seconds": 672.7617431670003,
+    "average_request_latency_seconds": 37.375652398166686,
+    "p50_request_latency_seconds": 31.727764956499982,
+    "p95_request_latency_seconds": 67.6772555770001,
+    "p99_request_latency_seconds": 70.07025170979972,
+    "latency_reported_attempts": 18,
+    "average_ttft_seconds": null,
+    "p95_ttft_seconds": null,
+    "ttft_reported_attempts": 0,
+    "output_tokens_per_second": 7.677309318579797,
+    "throughput_reported_attempts": 18,
+    "input_tokens": 53510,
+    "output_tokens": 5165,
+    "total_tokens": 58675,
+    "reasoning_tokens": null,
+    "cached_input_tokens": null,
+    "reported_attempts": {
+      "input_tokens": 18,
+      "output_tokens": 18,
+      "total_tokens": 18,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "saved_questions": 18,
+    "questions_with_request_logs": 18,
+    "request_log_coverage": 1.0,
+    "questions_with_llm_call": 18,
+    "retry_attempts": 0,
+    "average_total_tokens_per_question": 3259.722222222222,
+    "average_pipeline_latency_seconds": null,
+    "pipeline_latency_reported_questions": 0,
+    "finish_reasons": {
+      "stop": 18
+    }
+  },
+  "questions": [
+    {
+      "id": "openssh-9.8p1-list_by_version-01",
+      "case_id": "openssh-9.8p1-list_by_version",
+      "llm_requests": [
+        {
+          "latency_seconds": 20.019092347000026,
+          "succeeded": true,
+          "input_tokens": 3225,
+          "output_tokens": 120,
+          "finish_reason": "stop",
+          "total_tokens": 3345
+        }
+      ]
+    },
+    {
+      "id": "openssh-9.8p1-list_by_version-02",
+      "case_id": "openssh-9.8p1-list_by_version",
+      "llm_requests": [
+        {
+          "latency_seconds": 38.87857297800002,
+          "succeeded": true,
+          "input_tokens": 3135,
+          "output_tokens": 293,
+          "finish_reason": "stop",
+          "total_tokens": 3428
+        }
+      ]
+    },
+    {
+      "id": "openssh-9.8p1-list_by_year-01",
+      "case_id": "openssh-9.8p1-list_by_year",
+      "llm_requests": [
+        {
+          "latency_seconds": 23.034860793999997,
+          "succeeded": true,
+          "input_tokens": 3151,
+          "output_tokens": 154,
+          "finish_reason": "stop",
+          "total_tokens": 3305
+        }
+      ]
+    },
+    {
+      "id": "openssh-9.8p1-list_by_year-02",
+      "case_id": "openssh-9.8p1-list_by_year",
+      "llm_requests": [
+        {
+          "latency_seconds": 23.273004491999927,
+          "succeeded": true,
+          "input_tokens": 2129,
+          "output_tokens": 232,
+          "finish_reason": "stop",
+          "total_tokens": 2361
+        }
+      ]
+    },
+    {
+      "id": "openssh-9.8p1-list_by_severity-01",
+      "case_id": "openssh-9.8p1-list_by_severity",
+      "llm_requests": [
+        {
+          "latency_seconds": 21.09941952600002,
+          "succeeded": true,
+          "input_tokens": 3223,
+          "output_tokens": 133,
+          "finish_reason": "stop",
+          "total_tokens": 3356
+        }
+      ]
+    },
+    {
+      "id": "openssh-9.8p1-list_by_severity-02",
+      "case_id": "openssh-9.8p1-list_by_severity",
+      "llm_requests": [
+        {
+          "latency_seconds": 29.627432667999983,
+          "succeeded": true,
+          "input_tokens": 3277,
+          "output_tokens": 202,
+          "finish_reason": "stop",
+          "total_tokens": 3479
+        }
+      ]
+    },
+    {
+      "id": "bind-9.18.19-list_by_version-01",
+      "case_id": "bind-9.18.19-list_by_version",
+      "llm_requests": [
+        {
+          "latency_seconds": 49.57135705899998,
+          "succeeded": true,
+          "input_tokens": 3170,
+          "output_tokens": 376,
+          "finish_reason": "stop",
+          "total_tokens": 3546
+        }
+      ]
+    },
+    {
+      "id": "bind-9.18.19-list_by_version-02",
+      "case_id": "bind-9.18.19-list_by_version",
+      "llm_requests": [
+        {
+          "latency_seconds": 25.618081944000096,
+          "succeeded": true,
+          "input_tokens": 2304,
+          "output_tokens": 245,
+          "finish_reason": "stop",
+          "total_tokens": 2549
+        }
+      ]
+    },
+    {
+      "id": "bind-9.18.19-list_by_year-01",
+      "case_id": "bind-9.18.19-list_by_year",
+      "llm_requests": [
+        {
+          "latency_seconds": 64.99512423300007,
+          "succeeded": true,
+          "input_tokens": 3179,
+          "output_tokens": 499,
+          "finish_reason": "stop",
+          "total_tokens": 3678
+        }
+      ]
+    },
+    {
+      "id": "bind-9.18.19-list_by_year-02",
+      "case_id": "bind-9.18.19-list_by_year",
+      "llm_requests": [
+        {
+          "latency_seconds": 23.849830596999936,
+          "succeeded": true,
+          "input_tokens": 2187,
+          "output_tokens": 234,
+          "finish_reason": "stop",
+          "total_tokens": 2421
+        }
+      ]
+    },
+    {
+      "id": "bind-9.18.19-list_by_severity-01",
+      "case_id": "bind-9.18.19-list_by_severity",
+      "llm_requests": [
+        {
+          "latency_seconds": 33.82809724499998,
+          "succeeded": true,
+          "input_tokens": 3225,
+          "output_tokens": 240,
+          "finish_reason": "stop",
+          "total_tokens": 3465
+        }
+      ]
+    },
+    {
+      "id": "bind-9.18.19-list_by_severity-02",
+      "case_id": "bind-9.18.19-list_by_severity",
+      "llm_requests": [
+        {
+          "latency_seconds": 42.65194986400002,
+          "succeeded": true,
+          "input_tokens": 3240,
+          "output_tokens": 313,
+          "finish_reason": "stop",
+          "total_tokens": 3553
+        }
+      ]
+    },
+    {
+      "id": "nginx-1.24.0-list_by_version-01",
+      "case_id": "nginx-1.24.0-list_by_version",
+      "llm_requests": [
+        {
+          "latency_seconds": 67.14938878300018,
+          "succeeded": true,
+          "input_tokens": 3152,
+          "output_tokens": 521,
+          "finish_reason": "stop",
+          "total_tokens": 3673
+        }
+      ]
+    },
+    {
+      "id": "nginx-1.24.0-list_by_version-02",
+      "case_id": "nginx-1.24.0-list_by_version",
+      "llm_requests": [
+        {
+          "latency_seconds": 56.387335711000105,
+          "succeeded": true,
+          "input_tokens": 3151,
+          "output_tokens": 433,
+          "finish_reason": "stop",
+          "total_tokens": 3584
+        }
+      ]
+    },
+    {
+      "id": "nginx-1.24.0-list_by_year-01",
+      "case_id": "nginx-1.24.0-list_by_year",
+      "llm_requests": [
+        {
+          "latency_seconds": 39.4283939190002,
+          "succeeded": true,
+          "input_tokens": 3160,
+          "output_tokens": 294,
+          "finish_reason": "stop",
+          "total_tokens": 3454
+        }
+      ]
+    },
+    {
+      "id": "nginx-1.24.0-list_by_year-02",
+      "case_id": "nginx-1.24.0-list_by_year",
+      "llm_requests": [
+        {
+          "latency_seconds": 17.237825234999946,
+          "succeeded": true,
+          "input_tokens": 2204,
+          "output_tokens": 161,
+          "finish_reason": "stop",
+          "total_tokens": 2365
+        }
+      ]
+    },
+    {
+      "id": "nginx-1.24.0-list_by_severity-01",
+      "case_id": "nginx-1.24.0-list_by_severity",
+      "llm_requests": [
+        {
+          "latency_seconds": 25.443475029000183,
+          "succeeded": true,
+          "input_tokens": 3202,
+          "output_tokens": 172,
+          "finish_reason": "stop",
+          "total_tokens": 3374
+        }
+      ]
+    },
+    {
+      "id": "nginx-1.24.0-list_by_severity-02",
+      "case_id": "nginx-1.24.0-list_by_severity",
+      "llm_requests": [
+        {
+          "latency_seconds": 70.66850074299964,
+          "succeeded": true,
+          "input_tokens": 3196,
+          "output_tokens": 543,
+          "finish_reason": "stop",
+          "total_tokens": 3739
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
@@ -10,6 +11,9 @@ from typing import Any
 from packaging.version import InvalidVersion, Version
 
 from data_pipeline.schemas import ConflictInterval, VersionRule, VulnerabilityRecord
+
+
+OPENSSH_PORTABLE = re.compile(r"(?P<version>\d+(?:\.\d+)+)(?P<update>p\d+)?", re.IGNORECASE)
 
 
 class MatchStatus(str, Enum):
@@ -78,6 +82,13 @@ def _coerce_rule(value: VersionRule | Mapping[str, Any]) -> VersionRule:
 
 
 def rule_matches(rule: VersionRule, version: Version | str) -> bool:
+    release = None
+    if rule.cpe_update is not None:
+        release = OPENSSH_PORTABLE.fullmatch(str(version).strip().lower().removeprefix("v"))
+        if not release or rule.cpe_update not in {"*", release["update"] or "-"}:
+            return False
+        # The NVD CPE version and update are separate attributes.
+        version = release["version"]
     if rule.literal_exact:
         label = str(version).strip().lower().removeprefix("v")
         return any(label == exact.lower() for exact in rule.exact_versions)
@@ -93,12 +104,22 @@ def rule_matches(rule: VersionRule, version: Version | str) -> bool:
     if rule.all_versions:
         return True
     if rule.exact_versions:
+        exact_match = False
         for exact in rule.exact_versions:
             try:
-                if version == parse_version(exact):
-                    return True
+                exact_release = OPENSSH_PORTABLE.fullmatch(exact.casefold()) if release else None
+                if exact_release and exact_release["update"]:
+                    exact_match = version == parse_version(exact_release["version"]) and release["update"] == exact_release["update"]
+                else:
+                    exact_match = version == parse_version(exact)
             except InvalidVersion:
                 continue
+            if exact_match:
+                break
+        if exact_match and not rule.cpe_exact_within_range:
+            return True
+        if not exact_match and rule.cpe_exact_within_range:
+            return False
         if not any(
             (
                 rule.version_start_including,
@@ -120,7 +141,13 @@ def rule_matches(rule: VersionRule, version: Version | str) -> bool:
             continue
         has_boundary = True
         try:
-            if not comparison(version, parse_version(raw_limit)):
+            limit_release = OPENSSH_PORTABLE.fullmatch(raw_limit.casefold()) if release else None
+            if limit_release and limit_release["update"]:
+                current = (version, int((release["update"] or "p0")[1:]))
+                limit = (parse_version(limit_release["version"]), int(limit_release["update"][1:]))
+                if not comparison(current, limit):
+                    return False
+            elif not comparison(version, parse_version(raw_limit)):
                 return False
         except InvalidVersion:
             return False
@@ -258,7 +285,7 @@ class VersionMatcher:
 
         matches = []
         for rule in record.applicability:
-            candidate = version_text if rule.literal_exact else version
+            candidate = version_text if rule.literal_exact or rule.cpe_update is not None else version
             if candidate is not None and rule_matches(rule, candidate):
                 matches.append(rule)
         if not matches and version is None:

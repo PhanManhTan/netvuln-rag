@@ -13,6 +13,14 @@ EXPLICIT_VERSION_PATTERN = re.compile(
     r"\b(?:phiên\s*bản|version)\s*v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
     re.IGNORECASE,
 )
+CVSS_VERSION = re.compile(r"\bcvss\s*(?:(?:version|phiên bản)\s*)?v?(4\.0|3\.1|3\.0)\b", re.I)
+PUBLICATION_YEAR = re.compile(r"\b(?:published|disclosed|công bố|phát hành)\s+(?:(?:in|năm)\s+)?(\d{4})\b", re.I)
+SEVERITY = re.compile(
+    r"\b(?:rated|severity(?:\s+of)?|mức(?:\s+độ)?)\s*[:=]?\s*"
+    r"(critical|high|medium|low|nghiêm trọng|cao|trung bình|thấp)\b",
+    re.I,
+)
+SEVERITY_NAMES = {"nghiêm trọng": "critical", "cao": "high", "trung bình": "medium", "thấp": "low"}
 
 
 def parse_query(
@@ -42,8 +50,12 @@ def parse_query(
         None,
     )
 
+    cvss = CVSS_VERSION.search(text)
+    year = PUBLICATION_YEAR.search(text)
+    severity = SEVERITY.search(text)
+    grade = severity[1].casefold() if severity else None
     version = None
-    match = EXPLICIT_VERSION_PATTERN.search(text)
+    match = EXPLICIT_VERSION_PATTERN.search(CVSS_VERSION.sub("", text))
     if match:
         version = match.group(1)
     else:
@@ -76,4 +88,7 @@ def parse_query(
         vulnerability_id=vulnerability_id,
         product_id=product_id,
         version=version,
+        published_year=year[1] if year else None,
+        severity=SEVERITY_NAMES.get(grade, grade),
+        cvss_version=cvss[1] if cvss else None,
     )
