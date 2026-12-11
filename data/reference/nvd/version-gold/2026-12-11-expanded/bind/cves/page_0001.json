@@ -1,0 +1,3899 @@
+{
+  "resultsPerPage": 13,
+  "startIndex": 0,
+  "totalResults": 13,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-11T10:45:31.870",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2026-1519",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-03-25T14:16:33.110",
+        "lastModified": "2026-09-17T12:17:24.763",
+        "vulnStatus": "Modified",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "If a BIND resolver is performing DNSSEC validation and encounters a maliciously crafted zone, the resolver may consume excessive CPU. Authoritative-only servers are generally unaffected, although there are circumstances where authoritative servers may make recursive queries (see: https://kb.isc.org/docs/why-does-my-authoritative-server-make-recursive-queries).\nThis issue affects BIND 9 versions 9.11.0 through 9.16.50, 9.18.0 through 9.18.46, 9.20.0 through 9.20.20, 9.21.0 through 9.21.19, 9.11.3-S1 through 9.16.50-S1, 9.18.11-S1 through 9.18.46-S1, and 9.20.9-S1 through 9.20.20-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Si un resolvedor BIND está realizando validación DNSSEC y encuentra una zona creada maliciosamente, el resolvedor puede consumir CPU excesiva. Los servidores solo autoritativos generalmente no se ven afectados, aunque hay circunstancias en las que los servidores autoritativos pueden realizar consultas recursivas (ver: https://kb.isc.org/docs/why-does-my-authoritative-server-make-recursive-queries).\nEste problema afecta a las versiones de BIND 9 9.11.0 a 9.16.50, 9.18.0 a 9.18.46, 9.20.0 a 9.20.20, 9.21.0 a 9.21.19, 9.11.3-S1 a 9.16.50-S1, 9.18.11-S1 a 9.18.46-S1, y 9.20.9-S1 a 9.20.20-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.11.0",
+                    "lessThanOrEqual": "9.16.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.0",
+                    "lessThanOrEqual": "9.18.46",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.20",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.19",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.16.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.11-S1",
+                    "lessThanOrEqual": "9.18.46-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.20-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+            "affectedData": [
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 10",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:10.1"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.33-10.el10_1.3",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 10.0 Extended Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux_eus:10.0"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.33-4.el10_0.3",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 6 Extended Lifecycle Support  - EXTENSION",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:rhel_els:6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.8.2-0.68.rc1.el6_10.18",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 7 Extended Lifecycle Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:rhel_els:7"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.4-26.P2.el7_9.20",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.16",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-0.22.el8_10.5",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:8",
+                  "cpe:/o:redhat:enterprise_linux:8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-16.el8_10.7",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.4 Advanced Mission Critical Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_aus:8.4"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.26-4.el8_4.9",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.4 Extended Update Support Long-Life Add-On",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_eus_long_life:8.4"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.26-4.el8_4.9",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.6 Advanced Mission Critical Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_aus:8.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-3.el8_6.12",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.6 Advanced Mission Critical Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.16",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_aus:8.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-0.7.el8_6.10",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.6 Extended Update Support Long-Life Add-On",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.16",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_eus_long_life:8.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-0.7.el8_6.10",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.6 Telecommunications Update Service",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_tus:8.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-3.el8_6.12",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.6 Update Services for SAP Solutions",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_e4s:8.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-3.el8_6.12",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.8 Telecommunications Update Service",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_tus:8.8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-8.el8_8.9",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.8 Telecommunications Update Service",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.16",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_tus:8.8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-0.14.el8_8.8",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_e4s:8.8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-8.el8_8.9",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8.8 Update Services for SAP Solutions",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.16",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_e4s:8.8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-0.14.el8_8.8",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.18",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:9"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.29-5.el9_7.4",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:9"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-34.el9_7.2",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.2 Update Services for SAP Solutions",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_e4s:9.2"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-11.el9_2.10",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_e4s:9.4"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-18.el9_4.11",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.6 Extended Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_eus:9.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-31.el9_6.3",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.6 Extended Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.18",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_eus:9.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.29-4.el9_6.3",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.12",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.12::el8"
+                ],
+                "versions": [
+                  {
+                    "version": "412.86.202606251120-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.13",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.13::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "413.92.202607141229-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.14",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.14::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "414.92.202607031936-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.15",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.15::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "415.92.202607210244-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.16",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.16::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "416.94.202609011112-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.17",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.17::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "417.94.202608250221-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.19",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.19::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "4.19.9.6.202606241344-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Hardened Images",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind-main",
+                "cpes": [
+                  "cpe:/a:redhat:hummingbird:1"
+                ],
+                "versions": [
+                  {
+                    "version": "9.18.48-1.hum1",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "unaffected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "dhcp",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:9"
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4",
+                "defaultStatus": "unaffected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "openshift4/ose-kube-rbac-proxy-rhel9",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4"
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "openshift/ose-rhel-coreos-9",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4"
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            },
+            {
+              "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-03-25T14:55:33.427270Z",
+                "id": "CVE-2026-1519",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-606"
+              }
+            ]
+          },
+          {
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-770"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.11.0",
+                    "versionEndIncluding": "9.16.50",
+                    "matchCriteriaId": "9EC5B9B1-25F2-48CA-9E8A-59D8E81D408A"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndExcluding": "9.18.47",
+                    "matchCriteriaId": "4DC8EC77-8200-45EC-B006-73E48A67A1B8"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndExcluding": "9.20.21",
+                    "matchCriteriaId": "2C0EF5D0-68A6-4E00-985B-523D9B243E49"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndExcluding": "9.21.20",
+                    "matchCriteriaId": "B1DD0950-5CBD-49B2-8007-5E96B3C4FB1B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.18.47",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.21",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.20",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-1519",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          },
+          {
+            "url": "https://lists.debian.org/debian-lts-announce/2026/04/msg00008.html",
+            "source": "af854a3a-2127-422b-91ae-364da2661108",
+            "tags": [
+              "Issue Tracking",
+              "Third Party Advisory"
+            ]
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:11371",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:11372",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:15890",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:16060",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:16064",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24500",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24851",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24934",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:25083",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:25171",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:25214",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:29110",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:29863",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:34048",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:36610",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:40021",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:43226",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:60019",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:62549",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:65851",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:6935",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:7915",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:8075",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:8155",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:8312",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:8352",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/security/cve/CVE-2026-1519",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2451305",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-1519.json",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-3039",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-05-20T13:16:23.647",
+        "lastModified": "2026-09-17T12:18:14.290",
+        "vulnStatus": "Modified",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "BIND servers that are configured to use TKEY-based authentication via GSS-API tokens are vulnerable to excessive memory consumption when receiving and processing maliciously-constructed packets.  Typically these servers will be found in Active Directory integrated DNS deployments and/or Kerberos-secured DNS environments.\nThis issue affects BIND 9 versions 9.0.0 through 9.16.50, 9.18.0 through 9.18.48, 9.20.0 through 9.20.22, 9.21.0 through 9.21.21, 9.9.3-S1 through 9.16.50-S1, 9.18.11-S1 through 9.18.48-S1, and 9.20.9-S1 through 9.20.22-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Los servidores BIND que están configurados para usar autenticación basada en TKEY a través de tokens GSS-API son vulnerables al consumo excesivo de memoria al recibir y procesar paquetes construidos maliciosamente. Típicamente, estos servidores se encontrarán en implementaciones DNS integradas con Active Directory y/o entornos DNS protegidos con Kerberos.\nEste problema afecta a las versiones de BIND 9 9.0.0 a 9.16.50, 9.18.0 a 9.18.48, 9.20.0 a 9.20.22, 9.21.0 a 9.21.21, 9.9.3-S1 a 9.16.50-S1, 9.18.11-S1 a 9.18.48-S1, y 9.20.9-S1 a 9.20.22-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.0.0",
+                    "lessThanOrEqual": "9.16.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.0",
+                    "lessThanOrEqual": "9.18.48",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.22",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.21",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.9.3-S1",
+                    "lessThanOrEqual": "9.16.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.11-S1",
+                    "lessThanOrEqual": "9.18.48-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.22-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+            "affectedData": [
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 10",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:10.2"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.33-15.el10_2.2",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 7 Extended Lifecycle Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:rhel_els:7"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.4-26.P2.el7_9.21",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.16",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-0.22.el8_10.6",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:8",
+                  "cpe:/o:redhat:enterprise_linux:8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-16.el8_10.8",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:9"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-40.el9_8.2",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.18",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:9"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.29-14.el9_8.2",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_e4s:9.4"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-18.el9_4.12",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.6 Extended Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_eus:9.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-31.el9_6.4",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.16",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.16::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "416.94.202609011112-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Hardened Images",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind-main",
+                "cpes": [
+                  "cpe:/a:redhat:hummingbird:1"
+                ],
+                "versions": [
+                  {
+                    "version": "9.18.49-1.hum1",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 6",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:6"
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "unaffected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "dhcp",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:9"
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "openshift/ose-rhel-coreos-8",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4"
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            },
+            {
+              "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-05-20T13:42:49.621351Z",
+                "id": "CVE-2026-3039",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-771"
+              }
+            ]
+          },
+          {
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-770"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.0.0",
+                    "versionEndIncluding": "9.16.50",
+                    "matchCriteriaId": "8C7AB360-9A41-4E0A-B02A-27E3F7F5AB7C"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndExcluding": "9.18.49",
+                    "matchCriteriaId": "49533F8C-D7B5-450A-8808-7E1C76F4FAE4"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndExcluding": "9.20.23",
+                    "matchCriteriaId": "D92461F1-BA01-479E-B740-38855CC216E6"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndExcluding": "9.21.22",
+                    "matchCriteriaId": "B254E8E7-3F57-4552-ACBF-623FA481B697"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.18.49",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.23",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.22",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-3039",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:20334",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:23360",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24338",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24339",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24367",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24368",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:55441",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:57189",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:60383",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:62549",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:65851",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/security/cve/CVE-2026-3039",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2479767",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-3039.json",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-3592",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-05-20T13:16:23.790",
+        "lastModified": "2026-07-24T10:10:00.197",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "BIND resolvers are vulnerable to an amplified resource consumption/exhaustion attack.  If a victim resolver makes a query to a specially crafted zone, the resolver will consume disproportionate resources.\nThis issue affects BIND 9 versions 9.11.0 through 9.16.50, 9.18.0 through 9.18.48, 9.20.0 through 9.20.22, 9.21.0 through 9.21.21, 9.11.3-S1 through 9.16.50-S1, 9.18.11-S1 through 9.18.48-S1, and 9.20.9-S1 through 9.20.22-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Los resolutores BIND son vulnerables a un ataque de consumo/agotamiento de recursos amplificado. Si un resolutor víctima realiza una consulta a una zona especialmente diseñada, el resolutor consumirá recursos desproporcionados.\nEste problema afecta a las versiones de BIND 9 9.11.0 hasta 9.16.50, 9.18.0 hasta 9.18.48, 9.20.0 hasta 9.20.22, 9.21.0 hasta 9.21.21, 9.11.3-S1 hasta 9.16.50-S1, 9.18.11-S1 hasta 9.18.48-S1, y 9.20.9-S1 hasta 9.20.22-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.11.0",
+                    "lessThanOrEqual": "9.16.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.0",
+                    "lessThanOrEqual": "9.18.48",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.22",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.21",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.16.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.11-S1",
+                    "lessThanOrEqual": "9.18.48-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.22-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "baseScore": 5.3,
+                "baseSeverity": "MEDIUM",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "LOW"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 1.4
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-05-20T13:42:13.661954Z",
+                "id": "CVE-2026-3592",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-408"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.11.0",
+                    "versionEndIncluding": "9.16.50",
+                    "matchCriteriaId": "9EC5B9B1-25F2-48CA-9E8A-59D8E81D408A"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndExcluding": "9.18.49",
+                    "matchCriteriaId": "49533F8C-D7B5-450A-8808-7E1C76F4FAE4"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndExcluding": "9.20.23",
+                    "matchCriteriaId": "D92461F1-BA01-479E-B740-38855CC216E6"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndExcluding": "9.21.22",
+                    "matchCriteriaId": "B254E8E7-3F57-4552-ACBF-623FA481B697"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.18.49",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.23",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.22",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-3592",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-5946",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-05-20T13:16:40.157",
+        "lastModified": "2026-09-17T12:18:24.927",
+        "vulnStatus": "Modified",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "Multiple flaws have been identified in `named` related to the handling of DNS messages whose CLASS is not Internet (`IN`) — for example, `CHAOS` or `HESIOD`, or DNS messages that specify meta-classes (`ANY` or `NONE`) in the question section. Specially crafted requests reaching the affected code paths — recursion, dynamic updates (`UPDATE`), zone change notifications (`NOTIFY`), or processing of `IN`-specific record types in non-`IN` data — can cause assertion failures in `named`.\nThis issue affects BIND 9 versions 9.11.0 through 9.16.50, 9.18.0 through 9.18.48, 9.20.0 through 9.20.22, 9.21.0 through 9.21.21, 9.11.3-S1 through 9.16.50-S1, 9.18.11-S1 through 9.18.48-S1, and 9.20.9-S1 through 9.20.22-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Se han identificado múltiples fallos en 'named' relacionados con el manejo de mensajes DNS cuya CLASE no es Internet ('IN') - por ejemplo, 'CHAOS' o 'HESIOD', o mensajes DNS que especifican metaclases ('ANY' o 'NONE') en la sección de pregunta. Solicitudes especialmente diseñadas que alcanzan las rutas de código afectadas - recursión, actualizaciones dinámicas ('UPDATE'), notificaciones de cambio de zona ('NOTIFY'), o procesamiento de tipos de registro específicos de 'IN' en datos que no son 'IN' - pueden causar fallos de aserción en 'named'.\nEste problema afecta a las versiones de BIND 9 9.11.0 hasta 9.16.50, 9.18.0 hasta 9.18.48, 9.20.0 hasta 9.20.22, 9.21.0 hasta 9.21.21, 9.11.3-S1 hasta 9.16.50-S1, 9.18.11-S1 hasta 9.18.48-S1, y 9.20.9-S1 hasta 9.20.22-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.11.0",
+                    "lessThanOrEqual": "9.16.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.0",
+                    "lessThanOrEqual": "9.18.48",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.22",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.21",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.16.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.11-S1",
+                    "lessThanOrEqual": "9.18.48-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.22-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+            "affectedData": [
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 10",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:10.2"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.33-15.el10_2.2",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 7 Extended Lifecycle Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:rhel_els:7"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.4-26.P2.el7_9.21",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.16",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-0.22.el8_10.6",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 8",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:8",
+                  "cpe:/o:redhat:enterprise_linux:8"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.11.36-16.el8_10.8",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:9"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-40.el9_8.2",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind9.18",
+                "cpes": [
+                  "cpe:/a:redhat:enterprise_linux:9"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.18.29-14.el9_8.2",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.4 Update Services for SAP Solutions",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_e4s:9.4"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-18.el9_4.12",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9.6 Extended Update Support",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/a:redhat:rhel_eus:9.6"
+                ],
+                "versions": [
+                  {
+                    "version": "32:9.16.23-31.el9_6.4",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4.16",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "rhcos",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4.16::el9"
+                ],
+                "versions": [
+                  {
+                    "version": "416.94.202609011112-0",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Hardened Images",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind-main",
+                "cpes": [
+                  "cpe:/a:redhat:hummingbird:1"
+                ],
+                "versions": [
+                  {
+                    "version": "9.18.49-1.hum1",
+                    "lessThan": "*",
+                    "versionType": "rpm",
+                    "status": "unaffected"
+                  }
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 6",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "bind",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:6"
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat Enterprise Linux 9",
+                "defaultStatus": "unaffected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "dhcp",
+                "cpes": [
+                  "cpe:/o:redhat:enterprise_linux:9"
+                ]
+              },
+              {
+                "vendor": "Red Hat",
+                "product": "Red Hat OpenShift Container Platform 4",
+                "defaultStatus": "affected",
+                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                "packageName": "openshift/ose-rhel-coreos-8",
+                "cpes": [
+                  "cpe:/a:redhat:openshift:4"
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            },
+            {
+              "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-05-20T13:40:04.619504Z",
+                "id": "CVE-2026-5946",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-20"
+              },
+              {
+                "lang": "en",
+                "value": "CWE-125"
+              },
+              {
+                "lang": "en",
+                "value": "CWE-617"
+              },
+              {
+                "lang": "en",
+                "value": "CWE-754"
+              },
+              {
+                "lang": "en",
+                "value": "CWE-843"
+              }
+            ]
+          },
+          {
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-1287"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.11.0",
+                    "versionEndIncluding": "9.16.50",
+                    "matchCriteriaId": "9EC5B9B1-25F2-48CA-9E8A-59D8E81D408A"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndExcluding": "9.18.49",
+                    "matchCriteriaId": "49533F8C-D7B5-450A-8808-7E1C76F4FAE4"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndExcluding": "9.20.23",
+                    "matchCriteriaId": "D92461F1-BA01-479E-B740-38855CC216E6"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndExcluding": "9.21.22",
+                    "matchCriteriaId": "B254E8E7-3F57-4552-ACBF-623FA481B697"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.18.49",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.23",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.22",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-5946",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:20334",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:23360",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24338",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24339",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24367",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:24368",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:55441",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:57189",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:60383",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:62549",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/errata/RHSA-2026:65851",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://access.redhat.com/security/cve/CVE-2026-5946",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2479771",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          },
+          {
+            "url": "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-5946.json",
+            "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-5950",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-05-20T13:16:40.450",
+        "lastModified": "2026-07-23T12:10:00.110",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "An unbounded resend loop vulnerability exists in the BIND 9 resolver state machine during bad-server handling, enabling a remote unauthenticated attacker to cause severe resource exhaustion by sending queries that trigger specific retry conditions.\nThis issue affects BIND 9 versions 9.18.36 through 9.18.48, 9.20.8 through 9.20.22, 9.21.7 through 9.21.21, 9.18.36-S1 through 9.18.48-S1, and 9.20.9-S1 through 9.20.22-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Una vulnerabilidad de bucle de reenvío ilimitado existe en la máquina de estados del resolvedor de BIND 9 durante el manejo de servidores defectuosos, permitiendo a un atacante remoto no autenticado causar un agotamiento severo de recursos enviando consultas que activan condiciones de reintento específicas.\nEste problema afecta a las versiones de BIND 9 9.18.36 a 9.18.48, 9.20.8 a 9.20.22, 9.21.7 a 9.21.21, 9.18.36-S1 a 9.18.48-S1, y 9.20.9-S1 a 9.20.22-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.18.36",
+                    "lessThanOrEqual": "9.18.48",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.8",
+                    "lessThanOrEqual": "9.20.22",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.7",
+                    "lessThanOrEqual": "9.21.21",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.36-S1",
+                    "lessThanOrEqual": "9.18.48-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.22-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "baseScore": 5.3,
+                "baseSeverity": "MEDIUM",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "LOW"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 1.4
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-05-20T13:38:40.421994Z",
+                "id": "CVE-2026-5950",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-606"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.36",
+                    "versionEndExcluding": "9.18.49",
+                    "matchCriteriaId": "DB942412-011D-485F-AEB1-5A3F9BA84740"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.8",
+                    "versionEndExcluding": "9.20.23",
+                    "matchCriteriaId": "786BBEB0-8B23-45D4-B617-F6AE5BFD8119"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.7",
+                    "versionEndExcluding": "9.21.21",
+                    "matchCriteriaId": "CF4032B3-0505-4FC5-AA16-BB2086187785"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.18.49",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.23",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.22",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Patch"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-5950",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-10723",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:51.190",
+        "lastModified": "2026-11-02T17:48:44.730",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "BIND may accept incorrect child-zone NSEC3 records as valid, which could allow an attacker to forge authenticated NXDOMAIN responses.\nThis issue affects BIND 9 versions 9.18.0 through 9.18.50, 9.20.0 through 9.20.24, 9.21.0 through 9.21.23, 9.11.3-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "BIND puede aceptar registros NSEC3 de zona hija incorrectos como válidos, lo que podría permitir a un atacante falsificar respuestas NXDOMAIN autenticadas.\nEste problema afecta a las versiones de BIND 9 9.18.0 a la 9.18.50, 9.20.0 a la 9.20.24, 9.21.0 a la 9.21.23, 9.11.3-S1 a la 9.18.50-S1, y 9.20.9-S1 a la 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.18.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.23",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:N/I:H/A:N",
+                "baseScore": 6.8,
+                "baseSeverity": "MEDIUM",
+                "attackVector": "NETWORK",
+                "attackComplexity": "HIGH",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "CHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "HIGH",
+                "availabilityImpact": "NONE"
+              },
+              "exploitabilityScore": 2.2,
+              "impactScore": 4.0
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:47:20.644848Z",
+                "id": "CVE-2026-10723",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "no"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-347"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.11.3",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "22CF447E-BD05-4B2D-B570-7C138D2C2A7C"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "F311703A-5945-4295-A036-5D878F136343"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndIncluding": "9.21.23",
+                    "matchCriteriaId": "769711AE-516A-4D05-997D-55E3DEF5697B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.24",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-10723",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-10822",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:51.330",
+        "lastModified": "2026-11-02T17:46:27.550",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "If BIND encounters a particular invalid data structure in a DNS record, it will accept the invalid data, and may subsequently abort and exit.\n\nBIND will first need to store a DNS record for a key (KEY, DNSKEY, etc.). That key must specify a PRIVATEDNS algorithm (253), and in the algorithm identifier, improperly give a length longer than the actual identifier data. The invalid identifier will be stored. If BIND later needs to render that record to text, it will use the invalid length during processing, leading to a consistency check failing.\nThis issue affects BIND 9 versions 9.18.0 through 9.18.50, 9.20.0 through 9.20.24, 9.21.0 through 9.21.23, 9.18.11-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Si BIND encuentra una estructura de datos inválida particular en un registro DNS, aceptará los datos inválidos y posteriormente puede abortar y salir.\n\nBIND primero necesitará almacenar un registro DNS para una clave (KEY, DNSKEY, etc.). Esa clave debe especificar un algoritmo PRIVATEDNS (253), y en el identificador del algoritmo, dar incorrectamente una longitud mayor que los datos reales del identificador. El identificador inválido será almacenado. Si BIND posteriormente necesita renderizar ese registro a texto, usará la longitud inválida durante el procesamiento, lo que llevará a que falle una verificación de consistencia.\nEste problema afecta a las versiones de BIND 9 9.18.0 a 9.18.50, 9.20.0 a 9.20.24, 9.21.0 a 9.21.23, 9.18.11-S1 a 9.18.50-S1, y 9.20.9-S1 a 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.18.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.23",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.11-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+                "baseScore": 6.5,
+                "baseSeverity": "MEDIUM",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "REQUIRED",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 2.8,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:53:26.146110Z",
+                "id": "CVE-2026-10822",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "no"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-617"
+              },
+              {
+                "lang": "en",
+                "value": "CWE-1284"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "F311703A-5945-4295-A036-5D878F136343"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.18.11",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "F1177F3C-7BE7-4ECA-8EAB-80B3C9EF77B3"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndIncluding": "9.21.23",
+                    "matchCriteriaId": "769711AE-516A-4D05-997D-55E3DEF5697B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.24",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-10822",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-11331",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:51.457",
+        "lastModified": "2026-11-02T17:45:23.230",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "An attacker who knows (or guesses) that a resolver uses RPZ with wildcard CNAME policies can craft query names long enough to trigger a NAMETOOLONG error condition during RPZ processing. This is not handled correctly and may lead to defeating the RPZ rule. It also may lead to an unexpected exit of the BIND 9 software.\nThis issue affects BIND 9 versions 9.16.0 through 9.18.50, 9.20.0 through 9.20.24, 9.21.0 through 9.21.23, 9.16.8-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Un atacante que sabe (o adivina) que un resolvedor usa RPZ con políticas CNAME de comodín puede elaborar nombres de consulta lo suficientemente largos como para activar una condición de error NAMETOOLONG durante el procesamiento de RPZ. Esto no se maneja correctamente y puede llevar a eludir la regla RPZ. También puede llevar a una salida inesperada del software BIND 9.\nEste problema afecta a las versiones de BIND 9 9.16.0 hasta 9.18.50, 9.20.0 hasta 9.20.24, 9.21.0 hasta 9.21.23, 9.16.8-S1 hasta 9.18.50-S1, y 9.20.9-S1 hasta 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.16.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.23",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.16.8-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "HIGH",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "NONE"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:54:08.280433Z",
+                "id": "CVE-2026-11331",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-790"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.16.8",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "2D4F1AF4-8774-4461-93A8-BC94C73D53AB"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "F311703A-5945-4295-A036-5D878F136343"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndIncluding": "9.21.23",
+                    "matchCriteriaId": "769711AE-516A-4D05-997D-55E3DEF5697B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.24",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-11331",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-11622",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:51.703",
+        "lastModified": "2026-11-02T17:42:50.153",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "A DNSSEC validating resolver that is under a random subdomain attack against a DNSSEC-signed zone can suffer from runaway memory usage. The attacker needs to be able to send queries faster than the resolver can perform validation. The increased memory usage can be orders of magnitude beyond the limit configured in the `max-cache-size` parameter.\nThis issue affects BIND 9 versions 9.11.0 through 9.18.50, 9.20.0 through 9.20.24, 9.21.0 through 9.21.23, 9.11.3-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Un resolvedor validador de DNSSEC que está bajo un ataque de subdominio aleatorio contra una zona firmada con DNSSEC puede sufrir un uso descontrolado de la memoria. El atacante necesita poder enviar consultas más rápido de lo que el resolvedor puede realizar la validación. El aumento del uso de memoria puede ser órdenes de magnitud más allá del límite configurado en el parámetro “max-cache-size”.\nEste problema afecta a las versiones de BIND 9 9.11.0 a 9.18.50, 9.20.0 a 9.20.24, 9.21.0 a 9.21.23, 9.11.3-S1 a 9.18.50-S1, y 9.20.9-S1 a 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.11.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.23",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:53:04.346058Z",
+                "id": "CVE-2026-11622",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-770"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.11.3",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "22CF447E-BD05-4B2D-B570-7C138D2C2A7C"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "F311703A-5945-4295-A036-5D878F136343"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndIncluding": "9.21.23",
+                    "matchCriteriaId": "769711AE-516A-4D05-997D-55E3DEF5697B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.24",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-11622",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-11721",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:51.837",
+        "lastModified": "2026-11-02T17:40:42.150",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "It is possible for an attacker's zone to respond to a query with an RRSIG that has a smaller number of labels than the zone in which the RRSIG is contained. This causes `named` to produce a wildcard name for a zone that is shorter than the attacker's zone, which can result in cache poisoning. For this attack to have any effect, the resolver under attack must have set `synth-from-dnssec yes;` (which is the default).\nThis issue affects BIND 9 versions 9.11.0 through 9.18.50, 9.20.0 through 9.20.24, 9.21.0 through 9.21.23, 9.11.3-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Es posible que la zona de un atacante responda a una consulta con un RRSIG que tiene un número menor de etiquetas que la zona en la que está contenido el RRSIG. Esto hace que “named” produzca un nombre comodín para una zona que es más corta que la zona del atacante, lo que puede resultar en envenenamiento de caché. Para que este ataque tenga algún efecto, el resolvedor bajo ataque debe haber configurado “synth-from-dnssec yes;” (que es el valor predeterminado).\nEste problema afecta a las versiones de BIND 9 9.11.0 a 9.18.50, 9.20.0 a 9.20.24, 9.21.0 a 9.21.23, 9.11.3-S1 a 9.18.50-S1, y 9.20.9-S1 a 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.11.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.23",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "HIGH",
+                "availabilityImpact": "NONE"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:52:35.390125Z",
+                "id": "CVE-2026-11721",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-1284"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.11.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "0BD9C8C0-B51C-4826-9A67-560E5B3F1C24"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.11.3",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "22CF447E-BD05-4B2D-B570-7C138D2C2A7C"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndIncluding": "9.21.23",
+                    "matchCriteriaId": "769711AE-516A-4D05-997D-55E3DEF5697B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.24",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-11721",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-12617",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:51.963",
+        "lastModified": "2026-11-02T16:28:17.337",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "The issue is unexpected program termination based on ordering and/or specific content in responses to queries for CNAME or DNAME, and A records. Specifically, if a client queries for a DNAME and A record below the DNAME to the resolver, and the authoritative server responds positively to the A query but delays the DNAME response and later responds negatively, `named` may quit unexpectedly. Or, if a client queries for a CNAME and A record for the same name to the resolver, and the authoritative server responds positively to the A query but delays the CNAME response and later responds with a self-referential CNAME, the same failure may occur.\nThis issue affects BIND 9 versions 9.18.0 through 9.18.50, 9.20.0 through 9.20.24, 9.18.11-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "El problema es la terminación inesperada del programa basada en el orden y/o el contenido específico en las respuestas a las consultas de registros CNAME o DNAME, y registros A. Específicamente, si un cliente consulta por un registro DNAME y un registro A por debajo del DNAME al resolvedor, y el servidor autoritativo responde positivamente a la consulta A pero retrasa la respuesta DNAME y luego responde negativamente, ’named’ puede cerrarse inesperadamente. O, si un cliente consulta por un registro CNAME y un registro A para el mismo nombre al resolvedor, y el servidor autoritativo responde positivamente a la consulta A pero retrasa la respuesta CNAME y luego responde con un CNAME autorreferencial, la misma falla puede ocurrir.\nEste problema afecta a las versiones de BIND 9 9.18.0 a 9.18.50, 9.20.0 a 9.20.24, 9.18.11-S1 a 9.18.50-S1, y 9.20.9-S1 a 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.18.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.18.11-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:48:06.430818Z",
+                "id": "CVE-2026-12617",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-617"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.18.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "F311703A-5945-4295-A036-5D878F136343"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.18.11",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "F1177F3C-7BE7-4ECA-8EAB-80B3C9EF77B3"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-12617",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-13204",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:52.080",
+        "lastModified": "2026-11-02T17:49:56.387",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "If a provably insecure domain is covered by both an NSEC and NSEC3 record at the parent, and there exist an RRSIG for only one of these types, then BIND may exit unexpectedly with an assertion while validating this proof.\nThis issue affects BIND 9 versions 9.11.0 through 9.18.50, 9.20.0 through 9.20.24, 9.21.0 through 9.21.23, 9.11.3-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "Si un dominio demostrablemente inseguro está cubierto por un registro NSEC y NSEC3 en el padre, y existe un RRSIG para solo uno de estos tipos, entonces BIND puede cerrarse inesperadamente con una aserción mientras valida esta prueba.\nEste problema afecta a las versiones de BIND 9 9.11.0 hasta 9.18.50, 9.20.0 hasta 9.20.24, 9.21.0 hasta 9.21.23, 9.11.3-S1 hasta 9.18.50-S1, y 9.20.9-S1 hasta 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.11.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.23",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "UNCHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "NONE",
+                "availabilityImpact": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:51:59.528740Z",
+                "id": "CVE-2026-13204",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-617"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.11.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "0BD9C8C0-B51C-4826-9A67-560E5B3F1C24"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.11.3",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "22CF447E-BD05-4B2D-B570-7C138D2C2A7C"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndIncluding": "9.21.23",
+                    "matchCriteriaId": "769711AE-516A-4D05-997D-55E3DEF5697B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.24",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-13204",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2026-13321",
+        "sourceIdentifier": "security-officer@isc.org",
+        "published": "2026-07-22T15:16:52.200",
+        "lastModified": "2026-11-02T17:51:27.447",
+        "vulnStatus": "Analyzed",
+        "cveTags": [],
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "The BIND resolver accepts validly-signed NSEC records where the \"Next Domain Name\" field points outside the signer's zone.\nThis issue affects BIND 9 versions 9.11.0 through 9.18.50, 9.20.0 through 9.20.24, 9.21.0 through 9.21.23, 9.11.3-S1 through 9.18.50-S1, and 9.20.9-S1 through 9.20.24-S1."
+          },
+          {
+            "lang": "es",
+            "value": "El resolvedor BIND acepta registros NSEC válidamente firmados donde el campo ’Next Domain Name’ apunta fuera de la zona del firmante.\nEste problema afecta a las versiones de BIND 9 9.11.0 hasta 9.18.50, 9.20.0 hasta 9.20.24, 9.21.0 hasta 9.21.23, 9.11.3-S1 hasta 9.18.50-S1, y 9.20.9-S1 hasta 9.20.24-S1."
+          }
+        ],
+        "affected": [
+          {
+            "source": "security-officer@isc.org",
+            "affectedData": [
+              {
+                "vendor": "ISC",
+                "product": "BIND 9",
+                "defaultStatus": "unaffected",
+                "versions": [
+                  {
+                    "version": "9.11.0",
+                    "lessThanOrEqual": "9.18.50",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.0",
+                    "lessThanOrEqual": "9.20.24",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.21.0",
+                    "lessThanOrEqual": "9.21.23",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.11.3-S1",
+                    "lessThanOrEqual": "9.18.50-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  },
+                  {
+                    "version": "9.20.9-S1",
+                    "lessThanOrEqual": "9.20.24-S1",
+                    "versionType": "custom",
+                    "status": "affected"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "security-officer@isc.org",
+              "type": "Secondary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:N",
+                "baseScore": 8.6,
+                "baseSeverity": "HIGH",
+                "attackVector": "NETWORK",
+                "attackComplexity": "LOW",
+                "privilegesRequired": "NONE",
+                "userInteraction": "NONE",
+                "scope": "CHANGED",
+                "confidentialityImpact": "NONE",
+                "integrityImpact": "HIGH",
+                "availabilityImpact": "NONE"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 4.0
+            }
+          ],
+          "ssvcV203": [
+            {
+              "source": "134c704f-9b21-4f2e-91b3-4a467353bcc0",
+              "ssvcData": {
+                "timestamp": "2026-07-22T18:51:32.344539Z",
+                "id": "CVE-2026-13321",
+                "options": [
+                  {
+                    "exploitation": "none"
+                  },
+                  {
+                    "automatable": "yes"
+                  },
+                  {
+                    "technicalImpact": "partial"
+                  }
+                ],
+                "role": "CISA Coordinator",
+                "version": "2.0.3"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {
+            "source": "security-officer@isc.org",
+            "type": "Secondary",
+            "description": [
+              {
+                "lang": "en",
+                "value": "CWE-346"
+              }
+            ]
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.11.0",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "0BD9C8C0-B51C-4826-9A67-560E5B3F1C24"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.11.3",
+                    "versionEndIncluding": "9.18.50",
+                    "matchCriteriaId": "22CF447E-BD05-4B2D-B570-7C138D2C2A7C"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.20.0",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "080D7F98-9784-4586-8ADA-CAAA0A9EC180"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:supported_preview:*:*:*",
+                    "versionStartIncluding": "9.20.9",
+                    "versionEndIncluding": "9.20.24",
+                    "matchCriteriaId": "AA853047-029C-4BC6-9C8C-10B183B9FB9E"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+                    "versionStartIncluding": "9.21.0",
+                    "versionEndIncluding": "9.21.23",
+                    "matchCriteriaId": "769711AE-516A-4D05-997D-55E3DEF5697B"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.20.26",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://downloads.isc.org/isc/bind9/9.21.24",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Product"
+            ]
+          },
+          {
+            "url": "https://kb.isc.org/docs/cve-2026-13321",
+            "source": "security-officer@isc.org",
+            "tags": [
+              "Vendor Advisory"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

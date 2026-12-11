@@ -96,6 +96,14 @@ class BenchmarkClient(LLMClient):
 
     def _record_response(self, provider: str, payload: dict[str, Any]) -> None:
         self.attempts[-1].update(_read_usage(provider, payload))
+        if provider == "gemini":
+            finish_reason = _object(next(iter(payload.get("candidates") or []), {})).get("finishReason")
+        elif provider == "ollama":
+            finish_reason = payload.get("done_reason")
+        else:
+            finish_reason = _object(next(iter(payload.get("choices") or []), {})).get("finish_reason")
+        if isinstance(finish_reason, str):
+            self.attempts[-1]["finish_reason"] = finish_reason
 
     def _record_chunk(self, text: str) -> None:
         self.attempts[-1].setdefault("ttft_seconds", time.monotonic() - self._request_started)

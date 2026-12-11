@@ -9,7 +9,7 @@ import pytest
 import requests
 
 from config.settings import Settings
-from config.products import ProductCatalog, ProductProfile, VersionTarget
+from config.products import ProductCatalog, ProductProfile, VersionTarget, get_product_catalog
 from data_pipeline import process as process_cli
 from data_pipeline.contracts import CrawlOptions
 from data_pipeline.crawl import crawl_product
@@ -21,6 +21,22 @@ from rag.retrieval.models import MatchStatus
 from rag.retrieval.retriever import Retriever
 from evaluation import build as build_questions
 from evaluation.dataset import load_questions
+
+
+def test_nginx_cpe_alias_is_normalized_under_the_shared_product(tmp_path: Path) -> None:
+    nginx = get_product_catalog(Path("config/products.version-gold.json")).by_id("nginx")
+    adapter = NVDAdapter(make_settings(tmp_path), nginx)
+    cve = adapter._normalize({
+        "id": "CVE-2024-0001",
+        "configurations": [{"nodes": [{"cpeMatch": [
+            {"criteria": nginx.cpe_aliases[0], "vulnerable": True,
+             "versionStartIncluding": "1.24.0", "versionEndExcluding": "1.27.0"},
+            {"criteria": "cpe:2.3:a:f5:nginx_plus:*:*:*:*:*:*:*:*", "vulnerable": True},
+        ]}]}],
+    })
+    assert cve.product_id == "nginx"
+    assert len(cve.applicability) == 1
+    assert VersionMatcher().evaluate_record(cve, "1.26.3").status == MatchStatus.AFFECTED
 
 
 class FakeResponse:

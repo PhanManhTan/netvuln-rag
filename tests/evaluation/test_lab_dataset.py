@@ -55,11 +55,12 @@ def test_llm_receives_only_question_hints_and_variants_keep_case_id(tmp_path):
     report = snapshot_report(tmp_path / "after.json", "1.26.2")
     case = next(case for case in build_answers([report], ADVISORIES) if case["intent"] == "cve_version")
     generate = Mock(return_value=json.dumps([
-        "Web server của tôi có bị CVE-2024-7347 ảnh hưởng không?",
-        "Nginx mình đang dùng có gặp CVE-2024-7347 không?",
+        "Does CVE-2024-7347 affect our web server?",
+        "Is the nginx release we're running affected by CVE-2024-7347?",
     ]))
     questions = generate_questions([case], SimpleNamespace(generate=generate), "groq", 2)
     hints = json.loads(generate.call_args.args[1])
+    assert "questions in English" in generate.call_args.args[0]
     assert set(hints) == {"intent", "context", "keywords", "cve", "count"}
     assert hints["context"]["device"] == "web server"
     assert hints["context"]["software"] == "nginx"
@@ -70,6 +71,17 @@ def test_llm_receives_only_question_hints_and_variants_keep_case_id(tmp_path):
     assert all("answer" not in row for row in questions)
 
 
+def test_legacy_device_name_is_usable_with_english_questions(tmp_path):
+    report = snapshot_report(tmp_path / "after.json", "1.26.2")
+    case = build_answers([report], ADVISORIES)[0]
+    case["context"] = {"device": "thiết bị WEB", "software": "nginx", "subject_names": ["thiết bị WEB"]}
+    question = "Does CVE-2024-7347 affect the version running on device WEB?"
+    generate = Mock(return_value=json.dumps([question]))
+    rows = generate_questions([case], SimpleNamespace(generate=generate), None, 1)
+    assert rows[0]["question"] == question
+    assert json.loads(generate.call_args.args[1])["context"]["subject_names"] == ["device WEB"]
+
+
 def test_older_inventory_and_role_cases_are_skipped():
     generate = Mock()
     cases = [{"intent": "inventory"}, {"intent": "software_role"}]
@@ -78,11 +90,11 @@ def test_older_inventory_and_role_cases_are_skipped():
 
 
 @pytest.mark.parametrize("text", [
-    "Máy chủ web chạy bản 1.26.2 đã hết CVE-2024-7347 chưa?",
-    "Máy chủ DNS thuộc phạm vi CVE-2024-7347 không?",
-    "CVE-2024-9999 có liên quan đến phiên bản trên máy chủ web không?",
-    "WEB có nằm trong phạm vi CVE-2024-7347 không?",
-    "Nginx trên web server có bị CVE-2024-7347 khai thác được không?",
+    "Does CVE-2024-7347 affect the web server running 1.26.2?",
+    "Is our DNS server affected by CVE-2024-7347?",
+    "Does CVE-2024-9999 apply to our web server?",
+    "Is WEB affected by CVE-2024-7347?",
+    "Can an attacker exploit CVE-2024-7347 on the web server?",
     "Is nginx on the web server exploitable with CVE-2024-7347?",
 ])
 def test_llm_candidate_cannot_reveal_version_or_change_scope(tmp_path, text):

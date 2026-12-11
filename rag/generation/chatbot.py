@@ -18,13 +18,13 @@ from rag.retrieval.retriever import Retriever
 
 
 PROMPTS_PATH = Path(__file__).with_name("prompts.json")
-SOURCE_LIST_SEPARATOR = "\n\nNguồn kiểm chứng:\n"
+SOURCE_LIST_SEPARATOR = "\n\nSources:\n"
 INVENTORY_PROBLEMS = {
-    "not_configured": "Cần kết nối collector để kiểm tra phiên bản đang chạy trên thiết bị.",
-    "unavailable": "Chưa đọc được inventory từ collector.",
-    "unknown_device": "Chưa xác định được thiết bị trong inventory. Hãy nêu tên thiết bị.",
-    "ambiguous": "Có nhiều thiết bị hoặc thành phần phù hợp. Hãy nêu rõ máy hoặc phần mềm cần tra cứu.",
-    "incomplete": "Inventory của thiết bị thiếu dữ liệu, đã cũ hoặc chưa xác nhận được dịch vụ đang chạy.",
+    "not_configured": "Connect a collector to check the version running on the device.",
+    "unavailable": "The collector inventory is unavailable.",
+    "unknown_device": "The device could not be identified in the inventory. Please provide its name.",
+    "ambiguous": "Multiple devices or components match. Please specify the device or software to check.",
+    "incomplete": "The inventory is incomplete or stale, or the running service could not be confirmed.",
 }
 
 
@@ -34,7 +34,7 @@ def load_prompts(path: Path = PROMPTS_PATH) -> dict[str, str]:
     required = {"rag_system_prompt", "rag_user_template", "baseline_system_prompt"}
     missing = required - prompts.keys()
     if missing:
-        raise ValueError(f"Prompt file thiếu key: {sorted(missing)}")
+        raise ValueError(f"Prompt file is missing keys: {sorted(missing)}")
     return {key: str(value) for key, value in prompts.items()}
 
 
@@ -99,7 +99,8 @@ class RAGChatbot:
     def _inventory_problem(status: str, device_ids: tuple[str, ...] = ()) -> dict[str, Any]:
         return {
             "status": "insufficient_evidence", "verdict": "insufficient_evidence", "answer": INVENTORY_PROBLEMS[status],
-            "asserted_cves": [], "citations": [], "inventory_status": status, "candidate_device_ids": list(device_ids),
+            "asserted_cves": [], "affected_cves": [], "citations": [],
+            "inventory_status": status, "candidate_device_ids": list(device_ids),
         }
 
     def answer_search(
@@ -126,10 +127,11 @@ class RAGChatbot:
             if not sources or response["status"] == "error":
                 reason = "no_evidence" if not sources else "generation_unavailable"
                 response.update(
-                    status="insufficient_evidence", verdict="insufficient_evidence", asserted_cves=[], citations=[],
+                    status="insufficient_evidence", verdict="insufficient_evidence", asserted_cves=[], affected_cves=[], citations=[],
                     answer_format="deterministic", verdict_source=reason,
-                    answer=(f"Collector ghi nhận {service.device_id} đang chạy {service.product_id} {service.version} "
-                            f"({service.component}). Chưa thể xác định thiết bị có cần nâng cấp từ advisory hiện có."),
+                    answer=(f"The collector reports that {service.device_id} is running {service.product_id} "
+                            f"{service.version} ({service.component}). The available advisories provide insufficient "
+                            "evidence to determine whether this device needs an upgrade."),
                 )
                 response.pop("raw_answer", None)
         if (
@@ -147,7 +149,8 @@ class RAGChatbot:
                 "model_asserted_cves": response.get("asserted_cves"),
                 "verdict": "insufficient_evidence",
                 "asserted_cves": [],
-                "answer": "Phản hồi của mô hình đã bị loại vì kết luận trái với bằng chứng phiên bản.",
+                "affected_cves": [],
+                "answer": "The model's conclusion conflicts with the version evidence.",
                 "output_error": "version_verdict_conflict",
                 "citations": [],
             }
@@ -155,6 +158,7 @@ class RAGChatbot:
             **response,
             "parsed_query": asdict(bundle.query),
             "matches": [asdict(match) for match in bundle.version_matches],
+            "ranked_retrieved_cves": list(dict.fromkeys(result.vulnerability_id for result in bundle.results)),
         }
 
     def answer_with_evidence(
@@ -171,11 +175,11 @@ class RAGChatbot:
                 "status": "insufficient_evidence",
                 "verdict": "insufficient_evidence",
                 "asserted_cves": [],
+                "affected_cves": [],
                 "answer_format": "deterministic",
                 "verdict_source": "no_evidence",
                 "answer": (
-                    "Không tìm thấy bằng chứng đủ tin cậy trong dữ liệu đã lập chỉ mục. "
-                    "Hệ thống không đưa ra kết luận về lỗ hổng."
+                    "There is insufficient evidence in the indexed advisories to reach a conclusion."
                 ),
                 **metadata,
                 "citations": [],
@@ -191,7 +195,7 @@ class RAGChatbot:
         except Exception as exc:
             return {
                 "status": "error",
-                "answer": f"Không thể gọi LLM: {exc}",
+                "answer": f"The model request failed: {exc}",
                 **metadata,
                 "citations": [],
             }
@@ -203,11 +207,12 @@ class RAGChatbot:
             "verdict_source": "structured" if parsed.structured else "legacy_text",
             "verdict": parsed.verdict,
             "asserted_cves": list(parsed.asserted_cves) if parsed.asserted_cves is not None else None,
+            "affected_cves": list(parsed.affected_cves) if parsed.affected_cves is not None else None,
         }
         if parsed.error:
             return {
                 "status": "error",
-                "answer": "Phản hồi của mô hình không đúng định dạng kết quả yêu cầu.",
+                "answer": "The model response did not match the required format.",
                 **metadata,
                 **trace,
                 "output_error": parsed.error,
@@ -222,8 +227,7 @@ class RAGChatbot:
             return {
                 "status": "insufficient_evidence",
                 "answer": (
-                    "Phản hồi của mô hình đã bị loại vì chứa mã lỗ hổng hoặc "
-                    "tham chiếu nguồn không có trong bằng chứng truy xuất."
+                    "The model response contained CVE IDs or citations unsupported by the retrieved evidence."
                 ),
                 **metadata,
                 **trace,
@@ -231,6 +235,7 @@ class RAGChatbot:
                 "model_verdict": parsed.verdict,
                 "model_asserted_cves": trace["asserted_cves"],
                 "asserted_cves": [],
+                "affected_cves": [],
                 "output_error": "unsupported_identifier_or_citation",
                 "rejected_cves": sorted(rejected_cves),
                 "rejected_source_ids": sorted(rejected_source_ids),
@@ -288,32 +293,32 @@ def main() -> int:
     print(f"Provider: {provider}; top_k: {top_k}")
     while True:
         try:
-            question = input("\nBạn: ").strip()
+            question = input("\nYou: ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nĐã thoát.")
+            print("\nGoodbye.")
             return 0
 
         if not question:
             continue
         if question.lower() in {"/exit", "/quit"}:
-            print("Đã thoát.")
+            print("Goodbye.")
             return 0
         if question.startswith("/provider "):
             candidate = question.split(maxsplit=1)[1].strip().lower()
             if candidate not in chatbot.llm.supported_providers:
                 supported = ", ".join(chatbot.llm.supported_providers)
-                print(f"Provider hợp lệ: {supported}")
+                print(f"Supported providers: {supported}")
                 continue
             provider = candidate
-            print(f"Đã chọn provider: {provider}")
+            print(f"Selected provider: {provider}")
             continue
         if question.startswith("/topk "):
             try:
                 top_k = max(1, min(20, int(question.split(maxsplit=1)[1])))
             except ValueError:
-                print("Top-K phải là số nguyên từ 1 đến 20.")
+                print("Top-K must be an integer between 1 and 20.")
                 continue
-            print(f"Đã đặt top_k={top_k}")
+            print(f"Set top_k={top_k}")
             continue
 
         if args.stream:

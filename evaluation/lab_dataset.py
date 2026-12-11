@@ -21,12 +21,12 @@ ADVISORIES = Path(__file__).with_name("lab_advisories.jsonl")
 EXPECTED_VERSIONS = re.compile(r"(?<!\w)\d+(?:\.\d+)+(?:p\d+)?(?!\w)")
 EXPLOIT_QUESTION = re.compile(r"khai thác|tấn công|(?<!\w)(?:exploit\w*|attack\w*|compromis\w*)(?!\w)", re.IGNORECASE)
 DEVICE_NAMES = {
-    "router": ("router", "bộ định tuyến"),
-    "switch": ("switch", "thiết bị chuyển mạch", "bộ chuyển mạch"),
-    "web_server": ("web server", "máy chủ web"),
-    "dns_server": ("DNS server", "máy chủ DNS", "máy phân giải DNS"),
-    "vpn_server": ("VPN server", "máy chủ VPN"),
-    "client": ("client", "máy khách", "máy trạm", "máy client"),
+    "router": "router",
+    "switch": "switch",
+    "web_server": "web server",
+    "dns_server": "DNS server",
+    "vpn_server": "VPN server",
+    "client": "client",
 }
 SOFTWARE_NAMES = {
     "apache": ("Apache HTTP Server", "Apache"),
@@ -37,23 +37,15 @@ SOFTWARE_NAMES = {
     "openvpn": ("OpenVPN",),
     "openssh": ("OpenSSH Portable", "OpenSSH"),
 }
-QUESTION_PROMPT = """Viết câu hỏi ngắn bằng tiếng Việt như người quản trị hỏi trợ lý về mạng của mình.
-Trả về đúng số lượng yêu cầu dưới dạng mảng JSON các chuỗi.
-Mỗi câu hỏi xem phần mềm hiện dùng trên thiết bị có bị CVE đã cho ảnh hưởng không.
-Giữ đúng mã CVE. Dùng tên thiết bị đầy đủ như web server, DNS server, router,
-hoặc tên phần mềm để người đọc biết ngay đang hỏi về đâu.
-Các từ khóa chỉ bổ sung ngữ cảnh. Diễn đạt thoải mái, dùng thuật ngữ tiếng Anh
-khi tự nhiên và giữ nguyên tên sản phẩm. Câu hỏi có thể nhắc thiết bị, phần mềm,
-hoặc cả hai. Mỗi biến thể là một câu hỏi độc lập và giữ cùng đối tượng, cùng CVE.
-Ưu tiên câu trực tiếp, tránh văn phong báo cáo như "xác nhận liệu", "thuộc danh sách
-vulnerable" hoặc lặp lại "phạm vi ảnh hưởng theo advisory".
-Đáp án chuẩn xác định phiên bản phần mềm có liên quan đến CVE. Câu hỏi chỉ hỏi
-về lỗ hổng đó. Không hỏi chức năng, đề xuất nâng cấp, đã bị tấn công hay có thể
-khai thác thành công không; đây là các nhiệm vụ khác với kiểm tra version.
-Không nêu số phiên bản, đáp án hoặc ngụ ý đã vá/chưa vá. Trích dẫn được hệ thống
-trả lời cung cấp mặc định, không thêm yêu cầu dẫn nguồn vào mỗi câu hỏi.
-Đừng biến mọi câu thành một khuôn chỉ đổi vài từ. Đọc lại từng câu xem có giống
-người vận hành thật sự hỏi trong hội thoại không."""
+QUESTION_PROMPT = """Write short, conversational questions in English as a network operator would ask them.
+Return a JSON array of strings with exactly the requested number of questions.
+Every question asks whether the given CVE affects the software version currently running on the named device.
+Use the same CVE ID and retain the subject. Use a clear device name such as web server, DNS server, or router,
+or use the software name when it identifies the device. Treat keywords as optional background.
+Each variant must stand on its own. Vary the phrasing naturally while keeping the same scope.
+Leave out version numbers, the expected verdict, clues about patch status, and requests for citations.
+Keep the question focused on version applicability. Avoid questions about software features, upgrade advice,
+compromise, or ways to exploit the vulnerability."""
 
 
 class AdvisoryRule(BaseModel):
@@ -134,13 +126,15 @@ def build_answers(snapshot_paths: list[Path], rules_path: Path) -> list[dict]:
         role_counts = Counter(role for _, _, _, role in observed_devices)
         product_counts = Counter(software.product_id for _, _, software, _ in observed_devices)
         for device_id, identity, software, role in observed_devices:
-            device_names = DEVICE_NAMES.get(role, ())
+            device_name = DEVICE_NAMES.get(role)
             software_names = SOFTWARE_NAMES.get(software.product_id, (software.product_id,))
-            if device_names and role_counts[role] > 1:
-                device_names = tuple(f"{name} {device_id}" for name in device_names)
-            aliases = device_names + (software_names if product_counts[software.product_id] == 1 else ())
+            if device_name and role_counts[role] > 1:
+                device_name = f"{device_name} {device_id}"
+            aliases = (device_name,) if device_name else ()
+            if product_counts[software.product_id] == 1:
+                aliases += software_names
             if not aliases:
-                aliases = (f"thiết bị {device_id}",)
+                aliases = (f"device {device_id}",)
             base = {
                 "device_id": device_id,
                 "snapshot_id": identity,
@@ -164,7 +158,7 @@ def build_answers(snapshot_paths: list[Path], rules_path: Path) -> list[dict]:
                     "intent": "cve_version",
                     "cve": rule.cve,
                     "context": {
-                        "device": device_names[0] if device_names else aliases[0],
+                        "device": aliases[0],
                         "software": software_names[0],
                         "subject_names": list(aliases),
                     },
@@ -195,9 +189,15 @@ def generate_questions(
         seen_cases.add(case_id)
         case_bytes = json.dumps(case, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         case_hash = hashlib.sha256(case_bytes).hexdigest()
-        if not case.get("context", {}).get("subject_names"):
+        context = case.get("context", {})
+        if not context.get("subject_names"):
             raise ValueError(f"Missing device context for {case_id}; rebuild the answer bank")
-        hints = {key: case[key] for key in ("intent", "context", "keywords", "cve")}
+        device = context["device"]
+        if device.startswith("thiết bị "):
+            device = "device " + device.removeprefix("thiết bị ")
+        names = list(dict.fromkeys((device, *(name for name in context["subject_names"] if name.isascii()))))
+        hints = {key: case[key] for key in ("intent", "keywords", "cve")}
+        hints["context"] = {**context, "device": device, "subject_names": names}
         raw = llm.generate(QUESTION_PROMPT, json.dumps({**hints, "count": variants}, ensure_ascii=False), provider).strip()
         fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", raw, re.DOTALL | re.IGNORECASE)
         candidates = json.loads(fenced.group(1) if fenced else raw)
@@ -205,7 +205,7 @@ def generate_questions(
             raise ValueError(f"Expected {variants} question variants for {case_id}")
         normalized = set()
         expected_cves = {case["cve"]}
-        subject_names = "|".join(re.escape(name) for name in case["context"]["subject_names"])
+        subject_names = "|".join(re.escape(name) for name in names)
         subject_pattern = re.compile(rf"(?<!\w)(?:{subject_names})(?!\w)", re.IGNORECASE)
         for index, candidate in enumerate(candidates, 1):
             if not isinstance(candidate, str):

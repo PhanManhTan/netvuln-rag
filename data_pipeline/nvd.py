@@ -121,6 +121,8 @@ class NVDAdapter:
             }
             if self.profile.versions:
                 manifest["version_queries"] = queries
+            elif self.profile.cpe_aliases:
+                manifest["cpe_queries"] = queries
             if error:
                 manifest["error"] = error
             self._save_json(manifest_path, manifest)
@@ -128,8 +130,8 @@ class NVDAdapter:
         save_manifest("running")
         session = self._create_session()
         try:
-            for target in self.profile.versions or (None,):
-                cpe = target.cpe if target else self.profile.cpe
+            version_queries = [(target, target.cpe) for target in self.profile.versions]
+            for target, cpe in version_queries or [(None, name) for name in self.profile.cpe_families.values()]:
                 filters = {"cpeName": cpe, "isVulnerable": ""} if target else {"virtualMatchString": cpe}
                 query: dict[str, Any] = {
                     "version": target.version if target else None,
@@ -353,7 +355,7 @@ class NVDAdapter:
     def _cpe_limitations(self, criteria: str) -> tuple[str, ...]:
         """Only reduce CPEs whose non-version constraints are covered by the profile."""
         parts = criteria.split(":")
-        profile_parts = self.profile.cpe.split(":")
+        profile_parts = self.profile.cpe_families.get(tuple(parts[2:5]), self.profile.cpe).split(":")
         if len(parts) != 13 or parts[:2] != ["cpe", "2.3"] or "\\" in criteria or len(profile_parts) != 13:
             return ("Malformed or escaped CPE requires source review; no unconditional version rule was created.",)
         notes: list[str] = []
@@ -372,14 +374,11 @@ class NVDAdapter:
         rules: list[VersionRule] = []
         limitations: list[str] = []
         seen: set[str] = set()
+        product_families = {family[1:] for family in self.profile.cpe_families}
         for match, conditions in self._walk_cpe_matches(record.get("configurations", [])):
             criteria = str(match.get("criteria", ""))
             parts = criteria.split(":")
-            is_target = (
-                len(parts) >= 5
-                and parts[3].lower() == self.profile.vendor
-                and parts[4].lower() == self.profile.product
-            )
+            is_target = tuple(part.lower() for part in parts[3:5]) in product_families
             if not is_target:
                 continue
             # In NVD logical configurations, vulnerable=false commonly denotes a

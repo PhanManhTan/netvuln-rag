@@ -39,7 +39,7 @@ def _conclusion_clauses(text: str) -> list[str]:
     # a recommendation to upgrade to an unaffected version is not a verdict.
     cleaned = re.sub(r"[*_#]", "", text or "")
     conclusion = re.split(
-        r"(?:khuyến\s*nghị|recommendations?|remediation|mitigation|nguồn kiểm chứng)\s*:",
+        r"(?:khuyến\s*nghị|recommendations?|remediation|mitigation|nguồn kiểm chứng|\bsources?)\s*:",
         cleaned, maxsplit=1, flags=re.IGNORECASE,
     )[0]
     return re.split(r"(?<=[.!?])\s+|[;\n]+", conclusion)

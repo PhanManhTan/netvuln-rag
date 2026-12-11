@@ -39,7 +39,7 @@ class LLMClient:
         except KeyError as exc:
             supported = ", ".join(self.supported_providers)
             raise ValueError(
-                f"LLM provider {selected!r} chưa được hỗ trợ. Có: {supported}"
+                f"Unsupported LLM provider {selected!r}. Supported providers: {supported}"
             ) from exc
         return generate(system_prompt, user_prompt)
 
@@ -80,10 +80,10 @@ class LLMClient:
 
     def _generate_gemini(self, system_prompt: str, user_prompt: str) -> str:
         if not self.settings.gemini_api_key:
-            raise ValueError("GEMINI_API_KEY chưa được cấu hình.")
+            raise ValueError("GEMINI_API_KEY is not configured.")
         model = self.settings.gemini_model.removeprefix("models/")
         if not model:
-            raise ValueError("GEMINI_MODEL chưa được cấu hình.")
+            raise ValueError("GEMINI_MODEL is not configured.")
 
         payload: dict[str, Any] = {
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
@@ -105,15 +105,15 @@ class LLMClient:
         if not text:
             reason = result.get("promptFeedback", {}).get("blockReason") or candidate.get("finishReason")
             detail = f" ({reason})" if reason else ""
-            raise RuntimeError(f"Gemini trả về nội dung rỗng{detail}.")
+            raise RuntimeError(f"Gemini returned an empty response{detail}.")
         return text
 
     def _generate_groq(self, system_prompt: str, user_prompt: str) -> str:
         if not self.settings.groq_api_key:
-            raise ValueError("GROQ_API_KEY chưa được cấu hình.")
+            raise ValueError("GROQ_API_KEY is not configured.")
         model = self.settings.groq_model
         if not model:
-            raise ValueError("GROQ_MODEL chưa được cấu hình.")
+            raise ValueError("GROQ_MODEL is not configured.")
         payload: dict[str, Any] = {
             "model": model,
             "messages": [
@@ -137,7 +137,7 @@ class LLMClient:
         choice = next(iter(result.get("choices") or []), {})
         text = (choice.get("message", {}).get("content") or "").strip()
         if not text:
-            raise RuntimeError("Groq trả về nội dung rỗng.")
+            raise RuntimeError("Groq returned an empty response.")
         return text
 
     def _generate_ollama(self, system_prompt: str, user_prompt: str) -> str:
@@ -158,12 +158,12 @@ class LLMClient:
         self._record_response("ollama", result)
         content = result.get("message", {}).get("content", "").strip()
         if not content:
-            raise RuntimeError("Ollama trả về nội dung rỗng.")
+            raise RuntimeError("Ollama returned an empty response.")
         return content
 
     def _generate_openai(self, system_prompt: str, user_prompt: str) -> str:
         if not self.settings.openai_api_key:
-            raise ValueError("OPENAI_API_KEY chưa được cấu hình.")
+            raise ValueError("OPENAI_API_KEY is not configured.")
         result = self._request_json(
             "openai",
             "https://api.openai.com/v1/responses",
@@ -193,5 +193,5 @@ class LLMClient:
                     parts.append(str(content["text"]))
         text = "\n".join(parts).strip()
         if not text:
-            raise RuntimeError("OpenAI trả về nội dung rỗng.")
+            raise RuntimeError("OpenAI returned an empty response.")
         return text

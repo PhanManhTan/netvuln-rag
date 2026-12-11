@@ -1,0 +1,30 @@
+{
+  "source": "nvd",
+  "status": "completed",
+  "created_at": "2026-12-11T10:26:50.007638+00:00",
+  "updated_at": "2026-12-11T10:26:51.547415+00:00",
+  "product_id": "bind",
+  "target_vendor": "isc",
+  "target_product": "bind",
+  "target_cpe": "cpe:2.3:a:isc:bind:*:*:*:*:*:*:*:*",
+  "api_url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+  "requested_limit": null,
+  "total_results": 17,
+  "downloaded": 17,
+  "stopped_early": false,
+  "pages": [
+    "page_0001.json"
+  ],
+  "version_queries": [
+    {
+      "version": "9.18.19",
+      "cpe": "cpe:2.3:a:isc:bind:9.18.19:*:*:*:-:*:*:*",
+      "total_results": 17,
+      "downloaded": 17,
+      "stopped_early": false,
+      "pages": [
+        "page_0001.json"
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import json
 import re
 from dataclasses import dataclass
 
-from rag.identifiers import find_cve_ids, normalize_dashes
+from rag.identifiers import CVE_PATTERN, find_cve_ids, normalize_dashes
 
 
 ANSWER_SCHEMA_VERSION = "1.0"
@@ -14,7 +14,7 @@ VERDICTS = frozenset({"affected", "not_affected", "insufficient_evidence", "answ
 CITATION_PATTERN = re.compile(r"[\[【]\s*(S[0-9]+)\s*[\]】]", re.IGNORECASE)
 STRUCTURED_ANSWER_INSTRUCTION = """
 Return exactly one JSON object, without Markdown fences or surrounding text:
-{"verdict": "affected|not_affected|insufficient_evidence", "answer": "Explanation with [S1] citations when sources are supplied", "asserted_cves": ["CVE-YYYY-NNNN"]}
+{"verdict": "affected|not_affected|insufficient_evidence", "answer": "Explanation with [S1] citations when sources are supplied", "asserted_cves": ["CVE-YYYY-NNNN"], "affected_cves": []}
 The verdict describes the conclusion for the question, not advice about another version.
 For a supported CVE list or description, use affected. Use not_affected only with
 explicit support for that conclusion for the requested scope; absence
@@ -25,6 +25,9 @@ identified or adjudicated in the answer (including explicitly not affected ones)
 excluding IDs merely repeated as unconfirmed questions. Preserve any supported
 partial assertions even when the overall verdict is insufficient_evidence. Every
 asserted ID must also appear in answer. Do not put unsupported claims in answer.
+For questions about a software version, affected_cves is the subset of asserted_cves
+you identify as affecting the requested version within the requested filters.
+Use [] when there are no supported positive matches or the question has no version scope.
 """.strip()
 
 
@@ -39,6 +42,14 @@ class ParsedAnswer:
     asserted_cves: tuple[str, ...] | None = None
     structured: bool = False
     error: str | None = None
+    affected_cves: tuple[str, ...] | None = None
+
+
+def _parse_cve_list(value: object) -> tuple[str, ...] | None:
+    if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        return None
+    normalized = tuple(dict.fromkeys(normalize_dashes(item.strip()).upper() for item in value))
+    return normalized if all(CVE_PATTERN.fullmatch(item) for item in normalized) else None
 
 
 def parse_answer(text: str) -> ParsedAnswer:
@@ -67,27 +78,23 @@ def parse_answer(text: str) -> ParsedAnswer:
         return ParsedAnswer(original, structured=True, error="answer_must_be_an_object")
     verdict = payload.get("verdict")
     answer = payload.get("answer")
-    identifiers = payload.get("asserted_cves")
     if not isinstance(verdict, str) or verdict not in VERDICTS:
         return ParsedAnswer(original, structured=True, error="invalid_verdict")
     if not isinstance(answer, str) or not answer.strip():
         return ParsedAnswer(original, structured=True, error="invalid_answer_text")
-    if not isinstance(identifiers, list):
+    normalized = _parse_cve_list(payload.get("asserted_cves"))
+    if normalized is None:
         return ParsedAnswer(answer.strip(), structured=True, error="invalid_asserted_cves")
-    normalized: list[str] = []
-    for value in identifiers:
-        if not isinstance(value, str):
-            return ParsedAnswer(answer.strip(), structured=True, error="invalid_asserted_cves")
-        identifier = normalize_dashes(value.strip()).upper()
-        if not re.fullmatch(r"CVE-\d{4}-\d{4,}", identifier):
-            return ParsedAnswer(answer.strip(), structured=True, error="invalid_asserted_cves")
-        if identifier not in normalized:
-            normalized.append(identifier)
     if set(normalized) - set(find_cve_ids(answer)):
         return ParsedAnswer(answer.strip(), structured=True, error="asserted_cve_missing_from_answer")
     if verdict in {"affected", "not_affected"} and find_cve_ids(answer) and not normalized:
         return ParsedAnswer(answer.strip(), structured=True, error="missing_asserted_cves_for_verdict")
-    return ParsedAnswer(answer.strip(), verdict, tuple(normalized), structured=True)
+    affected = None
+    if "affected_cves" in payload:
+        affected = _parse_cve_list(payload["affected_cves"])
+        if affected is None or set(affected) - set(normalized) or (verdict == "not_affected" and affected):
+            return ParsedAnswer(answer.strip(), structured=True, error="invalid_affected_cves")
+    return ParsedAnswer(answer.strip(), verdict, normalized, structured=True, affected_cves=affected)
 
 
 def _unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

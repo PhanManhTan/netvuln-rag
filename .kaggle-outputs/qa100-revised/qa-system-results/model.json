@@ -1,0 +1,6 @@
+{
+  "checkpoint": "Qwen/Qwen3-4B-Instruct-2507",
+  "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "accelerator": "Tesla T4",
+  "max_new_tokens": 512
+}

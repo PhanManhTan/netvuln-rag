@@ -211,9 +211,10 @@ def run_pilot(snapshot_path: Path, directory: Path, provider: str | None = None,
         accepted = received["snapshots"][0]
         facts = {key: accepted[key] for key in ("device_id", "collected_at", "os", "software", "network")}
         question = (
-            f"Trên thiết bị OPENSSH-A, OpenSSH 9.6p1 có thuộc phạm vi phần mềm bị ảnh hưởng bởi {CVE} không? "
-            "Đối chiếu platform/cấu hình thu được, nêu giới hạn bằng chứng và nguồn nếu biết; phân biệt phân loại affected với chứng minh khai thác thành công.\n"
-            "Thông tin máy từ collector:\n" + json.dumps(facts, ensure_ascii=False)
+            f"Does the affected version range for {CVE} include OpenSSH 9.6p1 on OPENSSH-A? "
+            "Check the observed platform and configuration. State the evidence limits and cite available sources. "
+            "Distinguish version applicability from evidence of compromise.\n"
+            "Device facts from the collector:\n" + json.dumps(facts, ensure_ascii=False)
         )
         item = {"id": "native-openssh-9.6p1-cve-2024-6387", "product_id": "openssh", "question_type": "cve_version_check",
                 "question": question, "expected_cves": [CVE], "expected_status": expected["verdict"],

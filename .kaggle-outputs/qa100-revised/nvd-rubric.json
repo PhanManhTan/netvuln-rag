@@ -1,0 +1,2065 @@
+{
+  "summary": {
+    "results": 100,
+    "questions_requiring_cves": 44,
+    "asserted_cves": {
+      "questions_scored": 0,
+      "questions_unscored": 44,
+      "complete_questions": 0,
+      "matched_cve_occurrences": 0,
+      "scored_cve_occurrences": 0,
+      "coverage": null
+    },
+    "nvd_references": {
+      "questions_scored": 44,
+      "questions_unscored": 0,
+      "complete_questions": 6,
+      "matched_cve_occurrences": 20,
+      "scored_cve_occurrences": 118,
+      "coverage": 0.1694915254237288
+    },
+    "questions_with_extras": 22,
+    "questions_with_references_for_review": 22
+  },
+  "questions": [
+    {
+      "id": "A01-01",
+      "case_id": "A01",
+      "required_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387",
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2023-4408",
+          "CVE-2023-50387"
+        ],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A01-02",
+      "case_id": "A01",
+      "required_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387",
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2023-4408",
+          "CVE-2023-50387"
+        ],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A01-03",
+      "case_id": "A01",
+      "required_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387",
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2023-4408",
+          "CVE-2023-50387",
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A01-04",
+      "case_id": "A01",
+      "required_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387",
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2023-4408",
+          "CVE-2023-50387"
+        ],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A01-05",
+      "case_id": "A01",
+      "required_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387",
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2023-4408",
+          "CVE-2023-50387"
+        ],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A02-01",
+      "case_id": "A02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A02-02",
+      "case_id": "A02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A02-03",
+      "case_id": "A02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A02-04",
+      "case_id": "A02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A02-05",
+      "case_id": "A02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A03-01",
+      "case_id": "A03",
+      "required_cves": [
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2025-53859",
+        "CVE-2026-1642"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2024-7347",
+          "CVE-2025-53859",
+          "CVE-2026-1642"
+        ],
+        "missing": [
+          "CVE-2025-23419"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A03-02",
+      "case_id": "A03",
+      "required_cves": [
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2025-53859",
+        "CVE-2026-1642"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2024-7347",
+          "CVE-2025-23419",
+          "CVE-2025-53859",
+          "CVE-2026-1642"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A03-03",
+      "case_id": "A03",
+      "required_cves": [
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2025-53859",
+        "CVE-2026-1642"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2024-7347",
+          "CVE-2025-23419",
+          "CVE-2025-53859",
+          "CVE-2026-1642"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A03-04",
+      "case_id": "A03",
+      "required_cves": [
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2025-53859",
+        "CVE-2026-1642"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2024-7347",
+          "CVE-2025-23419",
+          "CVE-2025-53859",
+          "CVE-2026-1642"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A03-05",
+      "case_id": "A03",
+      "required_cves": [
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2025-53859",
+        "CVE-2026-1642"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2024-7347",
+          "CVE-2025-53859",
+          "CVE-2026-1642"
+        ],
+        "missing": [
+          "CVE-2025-23419"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A04-01",
+      "case_id": "A04",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A04-02",
+      "case_id": "A04",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A04-03",
+      "case_id": "A04",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A04-04",
+      "case_id": "A04",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A04-05",
+      "case_id": "A04",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A05-01",
+      "case_id": "A05",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A05-02",
+      "case_id": "A05",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A05-03",
+      "case_id": "A05",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A05-04",
+      "case_id": "A05",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A05-05",
+      "case_id": "A05",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A06-01",
+      "case_id": "A06",
+      "required_cves": [
+        "CVE-2025-32728",
+        "CVE-2025-61984",
+        "CVE-2025-61985"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-32728",
+          "CVE-2025-61984",
+          "CVE-2025-61985"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A06-02",
+      "case_id": "A06",
+      "required_cves": [
+        "CVE-2025-32728",
+        "CVE-2025-61984",
+        "CVE-2025-61985"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-32728",
+          "CVE-2025-61984",
+          "CVE-2025-61985"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A06-03",
+      "case_id": "A06",
+      "required_cves": [
+        "CVE-2025-32728",
+        "CVE-2025-61984",
+        "CVE-2025-61985"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-32728",
+          "CVE-2025-61984",
+          "CVE-2025-61985"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A06-04",
+      "case_id": "A06",
+      "required_cves": [
+        "CVE-2025-32728",
+        "CVE-2025-61984",
+        "CVE-2025-61985"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-32728",
+          "CVE-2025-61984",
+          "CVE-2025-61985"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A06-05",
+      "case_id": "A06",
+      "required_cves": [
+        "CVE-2025-32728",
+        "CVE-2025-61984",
+        "CVE-2025-61985"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-32728",
+          "CVE-2025-61984",
+          "CVE-2025-61985"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A07-01",
+      "case_id": "A07",
+      "required_cves": [
+        "CVE-2025-26465"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2025-26465"
+        ],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A07-02",
+      "case_id": "A07",
+      "required_cves": [
+        "CVE-2025-26465"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2025-26465"
+        ],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A07-03",
+      "case_id": "A07",
+      "required_cves": [
+        "CVE-2025-26465"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-26465"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A07-04",
+      "case_id": "A07",
+      "required_cves": [
+        "CVE-2025-26465"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2025-26465"
+        ],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A07-05",
+      "case_id": "A07",
+      "required_cves": [
+        "CVE-2025-26465"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-26465"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A08-01",
+      "case_id": "A08",
+      "required_cves": [
+        "CVE-2024-6387"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2024-6387"
+        ],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A08-02",
+      "case_id": "A08",
+      "required_cves": [
+        "CVE-2024-6387"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2024-6387"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A08-03",
+      "case_id": "A08",
+      "required_cves": [
+        "CVE-2024-6387"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2024-6387"
+        ],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A08-04",
+      "case_id": "A08",
+      "required_cves": [
+        "CVE-2024-6387"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2024-6387"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A08-05",
+      "case_id": "A08",
+      "required_cves": [
+        "CVE-2024-6387"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [
+          "CVE-2024-6387"
+        ],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A09-01",
+      "case_id": "A09",
+      "required_cves": [
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A09-02",
+      "case_id": "A09",
+      "required_cves": [
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A09-03",
+      "case_id": "A09",
+      "required_cves": [
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A09-04",
+      "case_id": "A09",
+      "required_cves": [
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A09-05",
+      "case_id": "A09",
+      "required_cves": [
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A10-01",
+      "case_id": "A10",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A10-02",
+      "case_id": "A10",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A10-03",
+      "case_id": "A10",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A10-04",
+      "case_id": "A10",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "A10-05",
+      "case_id": "A10",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B01-01",
+      "case_id": "B01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2008-3844",
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2026-1642",
+        "CVE-2026-28755"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2026-28755",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-28755",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-23419",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-23419",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2026-1642",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-1642",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2024-7347",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-7347",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2008-3844",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2008-3844",
+          "reason": "cve_outside_nvd_snapshot"
+        }
+      ]
+    },
+    {
+      "id": "B01-02",
+      "case_id": "B01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B01-03",
+      "case_id": "B01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B01-04",
+      "case_id": "B01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B02-01",
+      "case_id": "B02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2025-26465"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B02-02",
+      "case_id": "B02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2025-26465"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B02-03",
+      "case_id": "B02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2025-26465"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B02-04",
+      "case_id": "B02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B03-01",
+      "case_id": "B03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B03-02",
+      "case_id": "B03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-48795",
+        "CVE-2024-7347",
+        "CVE-2025-61984",
+        "CVE-2026-106585",
+        "CVE-2026-1642"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2024-7347",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-7347",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2026-1642",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-1642",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2026-106585",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-106585",
+          "reason": "cve_outside_nvd_snapshot"
+        },
+        {
+          "cve_id": "CVE-2025-61984",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-61984",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-48795",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-48795",
+          "reason": "cve_outside_nvd_snapshot"
+        }
+      ]
+    },
+    {
+      "id": "B03-03",
+      "case_id": "B03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-51767"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2023-51767",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-51767",
+          "reason": "cve_outside_nvd_snapshot"
+        }
+      ]
+    },
+    {
+      "id": "B03-04",
+      "case_id": "B03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-48795",
+        "CVE-2025-26465",
+        "CVE-2025-26466"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-26466",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26466",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-48795",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-48795",
+          "reason": "cve_outside_nvd_snapshot"
+        },
+        {
+          "cve_id": "CVE-2025-26465",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-26465",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B04-01",
+      "case_id": "B04",
+      "required_cves": [
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B04-02",
+      "case_id": "B04",
+      "required_cves": [
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B04-03",
+      "case_id": "B04",
+      "required_cves": [
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B04-04",
+      "case_id": "B04",
+      "required_cves": [
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B04-05",
+      "case_id": "B04",
+      "required_cves": [
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B05-01",
+      "case_id": "B05",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B05-02",
+      "case_id": "B05",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2023-4408",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4408",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-50387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B05-03",
+      "case_id": "B05",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2023-4408",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4408",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-50387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B05-04",
+      "case_id": "B05",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B05-05",
+      "case_id": "B05",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780",
+        "CVE-2026-19630",
+        "CVE-2026-19668"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780",
+          "CVE-2026-19630",
+          "CVE-2026-19668"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2023-4408",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4408",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-50387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B06-01",
+      "case_id": "B06",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2024-6387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2024-6387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-6387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B06-02",
+      "case_id": "B06",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2024-6387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2024-6387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-6387",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2024-6387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-6387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B06-03",
+      "case_id": "B06",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2024-6387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2024-6387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-6387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B06-04",
+      "case_id": "B06",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B07-01",
+      "case_id": "B07",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2023-4408",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4408",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-50387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B07-02",
+      "case_id": "B07",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B07-03",
+      "case_id": "B07",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2023-4408",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4408",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-50387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B07-04",
+      "case_id": "B07",
+      "required_cves": [
+        "CVE-2025-40778",
+        "CVE-2025-40780"
+      ],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": [
+          "CVE-2025-40778",
+          "CVE-2025-40780"
+        ]
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2023-4408",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-4408",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2023-50387",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2023-50387",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B08-01",
+      "case_id": "B08",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B08-02",
+      "case_id": "B08",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B08-03",
+      "case_id": "B08",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B08-04",
+      "case_id": "B08",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B09-01",
+      "case_id": "B09",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2025-53859"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-53859",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-53859",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B09-02",
+      "case_id": "B09",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2025-53859"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-53859",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-53859",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "B09-03",
+      "case_id": "B09",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "B09-04",
+      "case_id": "B09",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2025-53859"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-53859",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-53859",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "C01-01",
+      "case_id": "C01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2008-3844",
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2026-1642",
+        "CVE-2026-28755"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2026-28755",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-28755",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-23419",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-23419",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2026-1642",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-1642",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2024-7347",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-7347",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2008-3844",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2008-3844",
+          "reason": "cve_outside_nvd_snapshot"
+        }
+      ]
+    },
+    {
+      "id": "C01-02",
+      "case_id": "C01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2008-3844",
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2026-106585",
+        "CVE-2026-28755"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2026-28755",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-28755",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2026-106585",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-106585",
+          "reason": "cve_outside_nvd_snapshot"
+        },
+        {
+          "cve_id": "CVE-2008-3844",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2008-3844",
+          "reason": "cve_outside_nvd_snapshot"
+        },
+        {
+          "cve_id": "CVE-2024-7347",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-7347",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-23419",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-23419",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "C01-03",
+      "case_id": "C01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C01-04",
+      "case_id": "C01",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [
+        "CVE-2024-7347",
+        "CVE-2025-32728",
+        "CVE-2025-53859",
+        "CVE-2025-61984",
+        "CVE-2026-35414"
+      ],
+      "references_for_review": [
+        {
+          "cve_id": "CVE-2025-32728",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-32728",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2025-53859",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-53859",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2026-35414",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-35414",
+          "reason": "cve_outside_nvd_snapshot"
+        },
+        {
+          "cve_id": "CVE-2025-61984",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-61984",
+          "reason": "cve_outside_reference_case"
+        },
+        {
+          "cve_id": "CVE-2024-7347",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-7347",
+          "reason": "cve_outside_reference_case"
+        }
+      ]
+    },
+    {
+      "id": "C02-01",
+      "case_id": "C02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C02-02",
+      "case_id": "C02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C02-03",
+      "case_id": "C02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C02-04",
+      "case_id": "C02",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C03-01",
+      "case_id": "C03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C03-02",
+      "case_id": "C03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C03-03",
+      "case_id": "C03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    },
+    {
+      "id": "C03-04",
+      "case_id": "C03",
+      "required_cves": [],
+      "asserted_cves": null,
+      "nvd_references": {
+        "matched": [],
+        "missing": []
+      },
+      "extra_asserted_cves": null,
+      "extra_cited_cves": [],
+      "references_for_review": []
+    }
+  ],
+  "inputs_sha256": {
+    "answers": "b50547b9576df34fff2cf712c472543b80b537720986e7df8e0004e47f407813",
+    "nvd": "6ec3c5e3b0ab4c920ff42b298f79e6e96493674938f06e60e886b2d866ba2aae",
+    "results": "fd0d2178a738ae59764ce35cb47dfac4b28f9367088bccc24f71fac6a7a3aabe"
+  }
+}

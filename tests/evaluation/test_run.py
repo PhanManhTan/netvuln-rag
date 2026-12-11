@@ -142,8 +142,8 @@ def test_cli_compares_fixed_documents_and_counts_provider_tokens(monkeypatch, ru
         answer = f"Affected by {CVE}."
         assert "Other product evidence." not in prompt and "x" * 100 not in prompt
         if "Fixed product evidence." in prompt:
-            prompts["fixed"].append(prompt.split("Bằng chứng:\n", 1)[1])
-            answer = "Không đủ bằng chứng."
+            prompts["fixed"].append(prompt.split("Evidence:\n", 1)[1])
+            answer = "There is insufficient evidence."
             input_tokens = 70
         elif "Retrieved evidence." in prompt:
             prompts["retrieved"].append(prompt)
@@ -250,7 +250,7 @@ def test_cli_runs_raw_baseline_from_pinned_pages_without_processed_data(monkeypa
     assert run.main() == 0
     load_manifest.assert_not_called()
     prompts = [call.kwargs["json"]["messages"][-1]["content"] for call in requests.post.call_args_list]
-    evidence = [prompt.split("Bằng chứng:\n", 1)[1] for prompt in prompts]
+    evidence = [prompt.split("Evidence:\n", 1)[1] for prompt in prompts]
     assert len(evidence) == 2 and evidence[0] == evidence[1]
     assert evidence[0].count(json.dumps(raw, separators=(",", ":"))) == 1
     output_dir, = run_cli.iterdir()

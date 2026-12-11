@@ -1,0 +1,1339 @@
+{
+  "scope": "Upstream software version with an active general-purpose CPE in the NVD CPE Dictionary",
+  "review_method": "Exact NVD CPE membership, with independent numeric range checks for nginx Open Source and explicit supplemental affected ranges. Records requiring additional environment facts were kept for review.",
+  "supplemental_snapshot": "data/reference/nvd/qa100/2026-12-11/nvd-response.json",
+  "products": {
+    "openssh": {
+      "product": "OpenSSH",
+      "version": "9.8p1",
+      "cpe": "cpe:2.3:a:openbsd:openssh:9.8:p1:*:*:*:*:*:*",
+      "cpe_name_id": "5BC54669-2BFD-43DE-86AC-34BC61722D31",
+      "api_candidates": [
+        "CVE-2007-2768",
+        "CVE-2008-3844",
+        "CVE-2023-51767",
+        "CVE-2024-6387",
+        "CVE-2025-26465",
+        "CVE-2025-26466",
+        "CVE-2025-32728",
+        "CVE-2026-106552",
+        "CVE-2026-106553",
+        "CVE-2026-106555",
+        "CVE-2026-106582",
+        "CVE-2026-106583",
+        "CVE-2026-106584",
+        "CVE-2026-106585",
+        "CVE-2026-106586",
+        "CVE-2026-106587",
+        "CVE-2026-123158",
+        "CVE-2026-35385",
+        "CVE-2026-35387",
+        "CVE-2026-35388",
+        "CVE-2026-35414",
+        "CVE-2026-59995",
+        "CVE-2026-59996",
+        "CVE-2026-59997",
+        "CVE-2026-59998",
+        "CVE-2026-59999",
+        "CVE-2026-60000",
+        "CVE-2026-60001",
+        "CVE-2026-60002",
+        "CVE-2026-73281",
+        "CVE-2026-73282",
+        "CVE-2026-73283"
+      ],
+      "nginx_open_source_range_matches": [],
+      "gold_cves": [
+        "CVE-2007-2768",
+        "CVE-2023-51767",
+        "CVE-2024-6387",
+        "CVE-2025-26465",
+        "CVE-2025-26466",
+        "CVE-2025-32728",
+        "CVE-2026-106552",
+        "CVE-2026-106553",
+        "CVE-2026-106555",
+        "CVE-2026-106582",
+        "CVE-2026-106583",
+        "CVE-2026-106584",
+        "CVE-2026-106585",
+        "CVE-2026-106586",
+        "CVE-2026-106587",
+        "CVE-2026-35385",
+        "CVE-2026-35387",
+        "CVE-2026-35388",
+        "CVE-2026-35414",
+        "CVE-2026-59995",
+        "CVE-2026-59996",
+        "CVE-2026-59997",
+        "CVE-2026-59998",
+        "CVE-2026-59999",
+        "CVE-2026-60000",
+        "CVE-2026-60001",
+        "CVE-2026-60002",
+        "CVE-2026-73281",
+        "CVE-2026-73282",
+        "CVE-2026-73283"
+      ],
+      "needs_condition_review": [
+        "CVE-2008-3844",
+        "CVE-2026-123158"
+      ],
+      "verified_missing_cpe": {
+        "CVE-2025-61984": [
+          {
+            "vendor": "OpenBSD",
+            "product": "OpenSSH",
+            "range": {
+              "version": "0",
+              "lessThan": "10.1",
+              "versionType": "custom",
+              "status": "affected"
+            },
+            "source": "cve@mitre.org",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-61984"
+          }
+        ],
+        "CVE-2025-61985": [
+          {
+            "vendor": "OpenBSD",
+            "product": "OpenSSH",
+            "range": {
+              "version": "0",
+              "lessThan": "10.1",
+              "versionType": "custom",
+              "status": "affected"
+            },
+            "source": "cve@mitre.org",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-61985"
+          }
+        ]
+      },
+      "proved_outside_version": [],
+      "unbounded_or_disputed": {
+        "policy": "Retain an unrestricted or disputed CVE in the NVD-relative gold when its frozen exact-CPE result is supported by an unconditional vulnerable path. Record these separately. The gold records NVD matching, and local applicability can require more facts.",
+        "retained": [
+          {
+            "cve_id": "CVE-2007-2768",
+            "unrestricted_cpe": true,
+            "disputed": false
+          },
+          {
+            "cve_id": "CVE-2023-51767",
+            "unrestricted_cpe": true,
+            "disputed": true
+          }
+        ]
+      }
+    },
+    "bind": {
+      "product": "BIND",
+      "version": "9.18.19",
+      "cpe": "cpe:2.3:a:isc:bind:9.18.19:*:*:*:-:*:*:*",
+      "cpe_name_id": "4B73B632-C169-48DE-92BB-5AE156134EC3",
+      "api_candidates": [
+        "CVE-2023-4408",
+        "CVE-2023-50387",
+        "CVE-2023-50868",
+        "CVE-2023-5517",
+        "CVE-2023-5679",
+        "CVE-2026-10723",
+        "CVE-2026-10822",
+        "CVE-2026-11331",
+        "CVE-2026-11622",
+        "CVE-2026-11721",
+        "CVE-2026-12617",
+        "CVE-2026-13204",
+        "CVE-2026-13321",
+        "CVE-2026-1519",
+        "CVE-2026-3039",
+        "CVE-2026-3592",
+        "CVE-2026-5946"
+      ],
+      "nginx_open_source_range_matches": [],
+      "gold_cves": [
+        "CVE-2023-4408",
+        "CVE-2023-50387",
+        "CVE-2023-50868",
+        "CVE-2023-5517",
+        "CVE-2023-5679",
+        "CVE-2026-10723",
+        "CVE-2026-10822",
+        "CVE-2026-11331",
+        "CVE-2026-11622",
+        "CVE-2026-11721",
+        "CVE-2026-12617",
+        "CVE-2026-13204",
+        "CVE-2026-13321",
+        "CVE-2026-1519",
+        "CVE-2026-3039",
+        "CVE-2026-3592",
+        "CVE-2026-5946"
+      ],
+      "needs_condition_review": [],
+      "verified_missing_cpe": {
+        "CVE-2025-40778": [
+          {
+            "vendor": "ISC",
+            "product": "BIND 9",
+            "range": {
+              "version": "9.18.0",
+              "lessThanOrEqual": "9.18.39",
+              "versionType": "custom",
+              "status": "affected"
+            },
+            "source": "security-officer@isc.org",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-40778"
+          }
+        ],
+        "CVE-2025-40780": [
+          {
+            "vendor": "ISC",
+            "product": "BIND 9",
+            "range": {
+              "version": "9.18.0",
+              "lessThanOrEqual": "9.18.39",
+              "versionType": "custom",
+              "status": "affected"
+            },
+            "source": "security-officer@isc.org",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-40780"
+          }
+        ],
+        "CVE-2026-19630": [
+          {
+            "vendor": "ISC",
+            "product": "BIND 9",
+            "range": {
+              "version": "9.11.0",
+              "lessThanOrEqual": "9.18.50",
+              "versionType": "custom",
+              "status": "affected"
+            },
+            "source": "security-officer@isc.org",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-19630"
+          }
+        ],
+        "CVE-2026-19668": [
+          {
+            "vendor": "ISC",
+            "product": "BIND 9",
+            "range": {
+              "version": "9.11.0",
+              "lessThanOrEqual": "9.18.50",
+              "versionType": "custom",
+              "status": "affected"
+            },
+            "source": "security-officer@isc.org",
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-19668"
+          }
+        ]
+      },
+      "proved_outside_version": []
+    },
+    "nginx": {
+      "product": "nginx",
+      "version": "1.24.0",
+      "cpe": "cpe:2.3:a:f5:nginx:1.24.0:*:*:*:*:*:*:*",
+      "cpe_name_id": "31D358A6-7E62-4754-BC42-0DFB424E7EDE",
+      "api_candidates": [
+        "CVE-2023-44487",
+        "CVE-2025-23419"
+      ],
+      "nginx_open_source_range_matches": [
+        "CVE-2024-7347",
+        "CVE-2025-53859",
+        "CVE-2026-113425",
+        "CVE-2026-118899",
+        "CVE-2026-123007",
+        "CVE-2026-123633",
+        "CVE-2026-123634",
+        "CVE-2026-123640",
+        "CVE-2026-125283",
+        "CVE-2026-15176",
+        "CVE-2026-1642",
+        "CVE-2026-27651",
+        "CVE-2026-27654",
+        "CVE-2026-27784",
+        "CVE-2026-28753",
+        "CVE-2026-32647",
+        "CVE-2026-40701",
+        "CVE-2026-42055",
+        "CVE-2026-42533",
+        "CVE-2026-42934",
+        "CVE-2026-42945",
+        "CVE-2026-42946",
+        "CVE-2026-48142",
+        "CVE-2026-56434",
+        "CVE-2026-60005",
+        "CVE-2026-9256",
+        "CVE-2026-97205",
+        "CVE-2026-97629"
+      ],
+      "gold_cves": [
+        "CVE-2023-44487",
+        "CVE-2024-7347",
+        "CVE-2025-23419",
+        "CVE-2025-53859",
+        "CVE-2026-113425",
+        "CVE-2026-118899",
+        "CVE-2026-123007",
+        "CVE-2026-123633",
+        "CVE-2026-123634",
+        "CVE-2026-123640",
+        "CVE-2026-125283",
+        "CVE-2026-15176",
+        "CVE-2026-1642",
+        "CVE-2026-27651",
+        "CVE-2026-27654",
+        "CVE-2026-27784",
+        "CVE-2026-28753",
+        "CVE-2026-32647",
+        "CVE-2026-40701",
+        "CVE-2026-42055",
+        "CVE-2026-42533",
+        "CVE-2026-42934",
+        "CVE-2026-42945",
+        "CVE-2026-42946",
+        "CVE-2026-48142",
+        "CVE-2026-56434",
+        "CVE-2026-60005",
+        "CVE-2026-9256",
+        "CVE-2026-97205",
+        "CVE-2026-97629"
+      ],
+      "needs_condition_review": [],
+      "verified_missing_cpe": {},
+      "proved_outside_version": [
+        "CVE-2024-24989",
+        "CVE-2024-24990",
+        "CVE-2024-31079",
+        "CVE-2024-32760",
+        "CVE-2024-34161",
+        "CVE-2024-35200",
+        "CVE-2026-121810",
+        "CVE-2026-28755",
+        "CVE-2026-40460",
+        "CVE-2026-42530",
+        "CVE-2026-42926"
+      ]
+    }
+  },
+  "cve_metadata": {
+    "CVE-2007-2768": {
+      "published": "2007-05-21T20:30:00.000",
+      "last_modified": "2026-06-16T22:40:16.857",
+      "analysis_status": "Modified",
+      "cvss31": null
+    },
+    "CVE-2008-3844": {
+      "published": "2008-08-27T20:41:00.000",
+      "last_modified": "2026-06-16T22:56:39.340",
+      "analysis_status": "Modified",
+      "cvss31": null
+    },
+    "CVE-2022-2881": {
+      "published": "2022-09-21T11:15:09.563",
+      "last_modified": "2026-06-17T04:42:45.653",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.2,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2023-3341": {
+      "published": "2023-09-20T13:15:11.770",
+      "last_modified": "2026-06-17T06:13:51.253",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2023-4408": {
+      "published": "2024-02-13T14:15:45.253",
+      "last_modified": "2026-06-17T06:37:45.997",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2023-44487": {
+      "published": "2023-10-10T14:15:10.883",
+      "last_modified": "2026-08-11T19:37:30.880",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2023-50387": {
+      "published": "2024-02-14T16:15:45.300",
+      "last_modified": "2026-06-17T06:39:35.510",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2023-50868": {
+      "published": "2024-02-14T16:15:45.377",
+      "last_modified": "2026-06-17T06:40:07.417",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2023-51767": {
+      "published": "2023-12-24T07:15:07.410",
+      "last_modified": "2026-10-15T01:17:12.797",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.0,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2023-5517": {
+      "published": "2024-02-13T14:15:45.510",
+      "last_modified": "2026-06-17T06:48:45.103",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2023-5679": {
+      "published": "2024-02-13T14:15:45.677",
+      "last_modified": "2026-06-17T06:49:03.910",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2024-24989": {
+      "published": "2024-02-14T17:15:15.513",
+      "last_modified": "2026-06-17T07:15:20.267",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2024-24990": {
+      "published": "2024-02-14T17:15:15.713",
+      "last_modified": "2026-06-17T07:15:20.393",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2024-31079": {
+      "published": "2024-05-29T16:15:09.800",
+      "last_modified": "2026-06-17T07:27:45.200",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 4.8,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2024-32760": {
+      "published": "2024-05-29T16:15:10.043",
+      "last_modified": "2026-06-17T07:30:22.920",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2024-34161": {
+      "published": "2024-05-29T16:15:10.270",
+      "last_modified": "2026-06-17T07:33:01.003",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.3,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2024-35200": {
+      "published": "2024-05-29T16:15:10.497",
+      "last_modified": "2026-06-17T07:34:31.803",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.3,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2024-6387": {
+      "published": "2024-07-01T13:15:06.467",
+      "last_modified": "2026-11-23T15:17:12.687",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2024-7347": {
+      "published": "2024-08-14T15:15:31.870",
+      "last_modified": "2026-06-17T08:19:54.837",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 4.7,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2025-23419": {
+      "published": "2025-02-05T18:15:33.347",
+      "last_modified": "2026-06-17T08:54:13.083",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 4.3,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2025-26465": {
+      "published": "2025-02-18T19:15:29.230",
+      "last_modified": "2026-11-24T09:17:04.903",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 6.8,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2025-26466": {
+      "published": "2025-02-28T22:15:40.080",
+      "last_modified": "2026-11-24T09:17:05.233",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 5.9,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2025-32728": {
+      "published": "2025-04-10T02:15:30.873",
+      "last_modified": "2026-10-15T02:17:48.267",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 3.8,
+        "severity": "LOW",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2025-40778": {
+      "published": "2025-10-22T16:15:42.520",
+      "last_modified": "2026-10-08T11:10:00.250",
+      "analysis_status": "Deferred",
+      "cvss31": {
+        "score": 8.6,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2025-40780": {
+      "published": "2025-10-22T16:15:42.720",
+      "last_modified": "2026-10-08T11:10:00.250",
+      "analysis_status": "Deferred",
+      "cvss31": {
+        "score": 8.6,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2025-53859": {
+      "published": "2025-08-13T15:15:37.657",
+      "last_modified": "2026-06-17T09:39:02.413",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 3.7,
+        "severity": "LOW",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2025-61984": {
+      "published": "2025-10-06T19:15:36.157",
+      "last_modified": "2026-11-10T13:17:56.410",
+      "analysis_status": "Deferred",
+      "cvss31": {
+        "score": 3.6,
+        "severity": "LOW",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2025-61985": {
+      "published": "2025-10-06T19:15:36.357",
+      "last_modified": "2026-11-10T13:17:56.580",
+      "analysis_status": "Deferred",
+      "cvss31": {
+        "score": 3.6,
+        "severity": "LOW",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-106552": {
+      "published": "2026-10-06T21:17:18.917",
+      "last_modified": "2026-10-13T15:26:59.587",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-106553": {
+      "published": "2026-10-06T21:17:19.067",
+      "last_modified": "2026-10-13T15:26:43.823",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-106555": {
+      "published": "2026-10-06T21:17:19.213",
+      "last_modified": "2026-10-13T14:59:09.973",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-106582": {
+      "published": "2026-10-06T21:17:19.370",
+      "last_modified": "2026-10-13T14:57:12.573",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 3.7,
+        "severity": "LOW",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-106583": {
+      "published": "2026-10-07T00:17:20.743",
+      "last_modified": "2026-10-15T19:17:18.523",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.8,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-106584": {
+      "published": "2026-10-06T21:17:19.520",
+      "last_modified": "2026-10-13T14:40:04.283",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 3.3,
+        "severity": "LOW",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-106585": {
+      "published": "2026-10-06T21:17:19.663",
+      "last_modified": "2026-10-15T19:17:18.680",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-106586": {
+      "published": "2026-10-06T21:17:19.803",
+      "last_modified": "2026-10-13T14:39:21.643",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 4.3,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-106587": {
+      "published": "2026-10-06T22:17:06.620",
+      "last_modified": "2026-10-09T16:39:23.107",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 3.3,
+        "severity": "LOW",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-10723": {
+      "published": "2026-07-22T15:16:51.190",
+      "last_modified": "2026-11-02T17:48:44.730",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.8,
+        "severity": "MEDIUM",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-10822": {
+      "published": "2026-07-22T15:16:51.330",
+      "last_modified": "2026-11-02T17:46:27.550",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-11331": {
+      "published": "2026-07-22T15:16:51.457",
+      "last_modified": "2026-11-02T17:45:23.230",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-113425": {
+      "published": "2026-11-18T16:17:59.493",
+      "last_modified": "2026-11-20T12:18:20.363",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-11622": {
+      "published": "2026-07-22T15:16:51.703",
+      "last_modified": "2026-11-02T17:42:50.153",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-11721": {
+      "published": "2026-07-22T15:16:51.837",
+      "last_modified": "2026-11-02T17:40:42.150",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-118899": {
+      "published": "2026-11-18T16:18:00.357",
+      "last_modified": "2026-11-19T19:42:25.667",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-121810": {
+      "published": "2026-11-18T16:18:03.763",
+      "last_modified": "2026-11-20T12:18:20.573",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-123007": {
+      "published": "2026-11-18T16:18:04.047",
+      "last_modified": "2026-11-20T12:18:20.763",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-123158": {
+      "published": "2026-11-05T16:17:47.110",
+      "last_modified": "2026-11-10T13:48:52.110",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-123633": {
+      "published": "2026-11-18T16:18:04.207",
+      "last_modified": "2026-12-08T13:18:59.427",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-123634": {
+      "published": "2026-11-18T16:18:04.353",
+      "last_modified": "2026-11-20T12:18:21.263",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-123640": {
+      "published": "2026-11-18T16:18:04.677",
+      "last_modified": "2026-11-19T19:43:50.543",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.3,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-125283": {
+      "published": "2026-11-18T16:18:05.967",
+      "last_modified": "2026-11-19T22:03:01.163",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.3,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-12617": {
+      "published": "2026-07-22T15:16:51.963",
+      "last_modified": "2026-11-02T16:28:17.337",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-13204": {
+      "published": "2026-07-22T15:16:52.080",
+      "last_modified": "2026-11-02T17:49:56.387",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-13321": {
+      "published": "2026-07-22T15:16:52.200",
+      "last_modified": "2026-11-02T17:51:27.447",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 8.6,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-15176": {
+      "published": "2026-10-14T15:17:19.140",
+      "last_modified": "2026-11-19T19:45:42.873",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-1519": {
+      "published": "2026-03-25T14:16:33.110",
+      "last_modified": "2026-09-17T12:17:24.763",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-1642": {
+      "published": "2026-02-04T15:16:14.190",
+      "last_modified": "2026-06-17T10:16:14.457",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.9,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-19630": {
+      "published": "2026-10-21T13:18:32.453",
+      "last_modified": "2026-10-26T21:10:00.170",
+      "analysis_status": "Awaiting Analysis",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-19668": {
+      "published": "2026-09-16T15:17:33.633",
+      "last_modified": "2026-10-26T23:10:00.183",
+      "analysis_status": "Awaiting Analysis",
+      "cvss31": {
+        "score": 5.3,
+        "severity": "MEDIUM",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-27651": {
+      "published": "2026-03-24T15:16:32.910",
+      "last_modified": "2026-07-15T02:19:09.153",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-27654": {
+      "published": "2026-03-24T15:16:33.130",
+      "last_modified": "2026-07-15T02:19:09.470",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.2,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-27784": {
+      "published": "2026-03-24T15:16:33.350",
+      "last_modified": "2026-07-15T02:19:10.063",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 5.5,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-28753": {
+      "published": "2026-03-24T15:16:33.560",
+      "last_modified": "2026-06-17T10:28:59.190",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 3.7,
+        "severity": "LOW",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-28755": {
+      "published": "2026-03-24T15:16:33.773",
+      "last_modified": "2026-06-17T10:28:59.433",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.4,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-3039": {
+      "published": "2026-05-20T13:16:23.647",
+      "last_modified": "2026-09-17T12:18:14.290",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-32647": {
+      "published": "2026-03-24T15:16:34.667",
+      "last_modified": "2026-07-15T02:20:00.083",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.8,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-35385": {
+      "published": "2026-04-02T17:16:27.450",
+      "last_modified": "2026-09-01T13:19:01.153",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-35387": {
+      "published": "2026-04-02T17:16:27.790",
+      "last_modified": "2026-07-24T21:10:00.143",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-35388": {
+      "published": "2026-04-02T17:16:27.947",
+      "last_modified": "2026-07-24T21:10:00.143",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 2.5,
+        "severity": "LOW",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-35414": {
+      "published": "2026-04-02T18:16:34.690",
+      "last_modified": "2026-07-24T21:10:00.143",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-3592": {
+      "published": "2026-05-20T13:16:23.790",
+      "last_modified": "2026-07-24T10:10:00.197",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.3,
+        "severity": "MEDIUM",
+        "source": "security-officer@isc.org"
+      }
+    },
+    "CVE-2026-40460": {
+      "published": "2026-05-13T16:16:42.823",
+      "last_modified": "2026-10-26T17:10:03.270",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-40701": {
+      "published": "2026-05-13T16:16:43.863",
+      "last_modified": "2026-10-26T17:10:03.270",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 4.8,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-42055": {
+      "published": "2026-06-17T15:16:50.353",
+      "last_modified": "2026-09-14T13:18:34.690",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-42530": {
+      "published": "2026-06-17T15:16:50.630",
+      "last_modified": "2026-10-26T12:10:00.130",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-42533": {
+      "published": "2026-07-15T15:16:33.480",
+      "last_modified": "2026-12-04T15:25:56.490",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-42926": {
+      "published": "2026-05-13T16:16:49.640",
+      "last_modified": "2026-10-26T14:10:00.130",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.8,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-42934": {
+      "published": "2026-05-13T16:16:49.910",
+      "last_modified": "2026-10-26T14:10:00.130",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 4.8,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-42945": {
+      "published": "2026-05-13T16:16:50.190",
+      "last_modified": "2026-10-26T14:10:00.130",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-42946": {
+      "published": "2026-05-13T16:16:50.340",
+      "last_modified": "2026-10-26T14:10:00.130",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.4,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-48142": {
+      "published": "2026-06-17T15:16:59.040",
+      "last_modified": "2026-08-11T15:03:44.877",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 4.8,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-56434": {
+      "published": "2026-07-15T15:16:45.700",
+      "last_modified": "2026-11-19T19:27:51.330",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-5946": {
+      "published": "2026-05-20T13:16:40.157",
+      "last_modified": "2026-09-17T12:18:24.927",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-59995": {
+      "published": "2026-07-08T01:16:28.390",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.4,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-59996": {
+      "published": "2026-07-08T01:16:28.557",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.4,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-59997": {
+      "published": "2026-07-08T01:16:28.727",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 5.4,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-59998": {
+      "published": "2026-07-08T01:16:28.870",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-59999": {
+      "published": "2026-07-08T01:16:29.010",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-60000": {
+      "published": "2026-07-08T01:16:29.153",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 7.5,
+        "severity": "HIGH",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-60001": {
+      "published": "2026-07-08T01:16:29.290",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-60002": {
+      "published": "2026-07-08T01:16:29.430",
+      "last_modified": "2026-10-25T20:10:00.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 9.4,
+        "severity": "CRITICAL",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-60005": {
+      "published": "2026-07-15T16:16:49.820",
+      "last_modified": "2026-11-19T19:29:02.100",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 8.2,
+        "severity": "HIGH",
+        "source": "f5sirt@f5.com"
+      }
+    },
+    "CVE-2026-73281": {
+      "published": "2026-08-11T20:18:49.690",
+      "last_modified": "2026-10-24T15:10:00.190",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 3.5,
+        "severity": "LOW",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-73282": {
+      "published": "2026-08-11T20:18:49.830",
+      "last_modified": "2026-10-24T15:10:00.190",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 4.8,
+        "severity": "MEDIUM",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-73283": {
+      "published": "2026-08-11T20:18:49.960",
+      "last_modified": "2026-10-24T15:10:00.190",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 2.5,
+        "severity": "LOW",
+        "source": "cve@mitre.org"
+      }
+    },
+    "CVE-2026-9256": {
+      "published": "2026-05-22T15:16:27.073",
+      "last_modified": "2026-08-25T13:19:33.400",
+      "analysis_status": "Modified",
+      "cvss31": {
+        "score": 8.1,
+        "severity": "HIGH",
+        "source": "0b0ca135-0b70-47e7-9f44-1890c2a1c46c"
+      }
+    },
+    "CVE-2026-97205": {
+      "published": "2026-10-14T15:17:28.200",
+      "last_modified": "2026-11-19T19:23:49.147",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 9.8,
+        "severity": "CRITICAL",
+        "source": "nvd@nist.gov"
+      }
+    },
+    "CVE-2026-97629": {
+      "published": "2026-10-14T15:17:28.600",
+      "last_modified": "2026-11-19T19:09:54.483",
+      "analysis_status": "Analyzed",
+      "cvss31": {
+        "score": 6.5,
+        "severity": "MEDIUM",
+        "source": "nvd@nist.gov"
+      }
+    }
+  },
+  "completeness_audit": {
+    "crawls": {
+      "openssh/cves": {
+        "total_results": 32,
+        "downloaded": 32,
+        "requested_limit": null,
+        "stopped_early": false,
+        "pages": 1
+      },
+      "bind/cves": {
+        "total_results": 17,
+        "downloaded": 17,
+        "requested_limit": null,
+        "stopped_early": false,
+        "pages": 1
+      },
+      "nginx/cves": {
+        "total_results": 2,
+        "downloaded": 2,
+        "requested_limit": null,
+        "stopped_early": false,
+        "pages": 1
+      },
+      "nginx/cves-f5-nginx_open_source-range": {
+        "total_results": 39,
+        "downloaded": 39,
+        "requested_limit": null,
+        "stopped_early": false,
+        "pages": 1
+      }
+    },
+    "openssh_9_8p1": {
+      "api_candidates": 32,
+      "excluded_for_unresolved_conditions": 2,
+      "gold": 30
+    },
+    "nginx_1_24_0": {
+      "primary_exact_matches": 2,
+      "alias_range_matches": 28,
+      "overlap": 0,
+      "gold": 30
+    }
+  }
+}

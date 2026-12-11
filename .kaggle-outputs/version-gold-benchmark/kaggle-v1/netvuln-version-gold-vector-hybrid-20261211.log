@@ -1,0 +1,210 @@
+[{"stream_name":"stderr","time":8.424968146,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.425016177,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.425022192,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.425026263,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":9.042707116,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.04273702,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.04274161,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.042745097,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":27.08491627,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":27.084946355,"data":"gradio-client 2.7.2 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.084950761,"data":"gradio 6.30.0 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.08495406,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.084970527,"data":"diffusers 0.42.0 requires huggingface-hub\u003c3.0,\u003e=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.2883925,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":27.288441396,"data":"gradio-client 2.7.2 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.288460233,"data":"gradio 6.30.0 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.28846535,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.288469999,"data":"diffusers 0.42.0 requires huggingface-hub\u003c3.0,\u003e=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.288473984,"data":"\n"}
+,{"stream_name":"stderr","time":27.288478199,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":27.288482317,"data":"gradio-client 2.7.2 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.288486213,"data":"gradio 6.30.0 requires huggingface-hub\u003c3.0,\u003e=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.288490534,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stderr","time":27.288494483,"data":"diffusers 0.42.0 requires huggingface-hub\u003c3.0,\u003e=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":50.649297903,"data":"`torch_dtype` is deprecated! Use `dtype` instead!\n"}
+,{"stream_name":"stderr","time":50.649332409,"data":"\n"}
+,{"stream_name":"stderr","time":50.649338369,"data":"`torch_dtype` is deprecated! Use `dtype` instead!\n"}
+,{"stream_name":"stderr","time":66.988980015,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\n"}
+,{"stream_name":"stderr","time":66.989018471,"data":"I0000 00:00:1796986746.780339      23 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\n"}
+,{"stream_name":"stderr","time":67.196967812,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\n"}
+,{"stream_name":"stderr","time":67.196993727,"data":"I0000 00:00:1796986746.780339      23 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\n"}
+,{"stream_name":"stderr","time":67.196999475,"data":"\n"}
+,{"stream_name":"stderr","time":67.197004023,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\n"}
+,{"stream_name":"stderr","time":67.197008409,"data":"I0000 00:00:1796986746.780339      23 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\n"}
+,{"stream_name":"stdout","time":132.985120274,"data":"Indexed 98 NVD documents. Running 18 prompts per mode.\n"}
+,{"stream_name":"stderr","time":133.000065529,"data":"The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.\n"}
+,{"stream_name":"stderr","time":133.000111499,"data":"\n"}
+,{"stream_name":"stderr","time":133.000118689,"data":"The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.\n"}
+,{"stream_name":"stdout","time":207.590404264,"data":"vector_only 1/18 openssh-9.8p1-list_by_version-01 answered\n"}
+,{"stream_name":"stdout","time":267.822296209,"data":"hybrid_cpe 1/18 openssh-9.8p1-list_by_version-01 answered\n"}
+,{"stream_name":"stdout","time":354.405060623,"data":"vector_only 2/18 openssh-9.8p1-list_by_version-02 answered\n"}
+,{"stream_name":"stdout","time":406.440364783,"data":"hybrid_cpe 2/18 openssh-9.8p1-list_by_version-02 answered\n"}
+,{"stream_name":"stdout","time":468.044303974,"data":"vector_only 3/18 openssh-9.8p1-list_by_year-01 answered\n"}
+,{"stream_name":"stdout","time":526.077439502,"data":"hybrid_cpe 3/18 openssh-9.8p1-list_by_year-01 answered\n"}
+,{"stream_name":"stdout","time":553.439365302,"data":"vector_only 4/18 openssh-9.8p1-list_by_year-02 answered\n"}
+,{"stream_name":"stdout","time":591.124736111,"data":"hybrid_cpe 4/18 openssh-9.8p1-list_by_year-02 answered\n"}
+,{"stream_name":"stdout","time":639.585336246,"data":"vector_only 5/18 openssh-9.8p1-list_by_severity-01 answered\n"}
+,{"stream_name":"stdout","time":673.651288671,"data":"hybrid_cpe 5/18 openssh-9.8p1-list_by_severity-01 answered\n"}
+,{"stream_name":"stdout","time":714.964391406,"data":"vector_only 6/18 openssh-9.8p1-list_by_severity-02 answered\n"}
+,{"stream_name":"stdout","time":771.059625832,"data":"hybrid_cpe 6/18 openssh-9.8p1-list_by_severity-02 answered\n"}
+,{"stream_name":"stdout","time":836.710951481,"data":"vector_only 7/18 bind-9.18.19-list_by_version-01 answered\n"}
+,{"stream_name":"stdout","time":891.557371425,"data":"hybrid_cpe 7/18 bind-9.18.19-list_by_version-01 answered\n"}
+,{"stream_name":"stdout","time":939.440456726,"data":"vector_only 8/18 bind-9.18.19-list_by_version-02 answered\n"}
+,{"stream_name":"stdout","time":989.727431556,"data":"hybrid_cpe 8/18 bind-9.18.19-list_by_version-02 answered\n"}
+,{"stream_name":"stdout","time":1039.589262537,"data":"vector_only 9/18 bind-9.18.19-list_by_year-01 answered\n"}
+,{"stream_name":"stdout","time":1113.846640978,"data":"hybrid_cpe 9/18 bind-9.18.19-list_by_year-01 answered\n"}
+,{"stream_name":"stdout","time":1137.530955692,"data":"vector_only 10/18 bind-9.18.19-list_by_year-02 answered\n"}
+,{"stream_name":"stdout","time":1194.213358453,"data":"hybrid_cpe 10/18 bind-9.18.19-list_by_year-02 answered\n"}
+,{"stream_name":"stdout","time":1288.32929797,"data":"vector_only 11/18 bind-9.18.19-list_by_severity-01 answered\n"}
+,{"stream_name":"stdout","time":1349.034196725,"data":"hybrid_cpe 11/18 bind-9.18.19-list_by_severity-01 answered\n"}
+,{"stream_name":"stdout","time":1416.563613168,"data":"vector_only 12/18 bind-9.18.19-list_by_severity-02 answered\n"}
+,{"stream_name":"stdout","time":1459.590779812,"data":"hybrid_cpe 12/18 bind-9.18.19-list_by_severity-02 answered\n"}
+,{"stream_name":"stdout","time":1522.44689921,"data":"vector_only 13/18 nginx-1.24.0-list_by_version-01 answered\n"}
+,{"stream_name":"stdout","time":1539.489537075,"data":"hybrid_cpe 13/18 nginx-1.24.0-list_by_version-01 answered\n"}
+,{"stream_name":"stdout","time":1659.322637734,"data":"vector_only 14/18 nginx-1.24.0-list_by_version-02 error\n"}
+,{"stream_name":"stdout","time":1684.898463016,"data":"hybrid_cpe 14/18 nginx-1.24.0-list_by_version-02 answered\n"}
+,{"stream_name":"stdout","time":1734.364024054,"data":"vector_only 15/18 nginx-1.24.0-list_by_year-01 error\n"}
+,{"stream_name":"stdout","time":1752.485599723,"data":"hybrid_cpe 15/18 nginx-1.24.0-list_by_year-01 answered\n"}
+,{"stream_name":"stdout","time":1775.889101942,"data":"vector_only 16/18 nginx-1.24.0-list_by_year-02 answered\n"}
+,{"stream_name":"stdout","time":1831.619379204,"data":"hybrid_cpe 16/18 nginx-1.24.0-list_by_year-02 answered\n"}
+,{"stream_name":"stdout","time":1904.239341797,"data":"vector_only 17/18 nginx-1.24.0-list_by_severity-01 answered\n"}
+,{"stream_name":"stdout","time":1925.24362335,"data":"hybrid_cpe 17/18 nginx-1.24.0-list_by_severity-01 answered\n"}
+,{"stream_name":"stdout","time":2041.474890515,"data":"vector_only 18/18 nginx-1.24.0-list_by_severity-02 answered\n"}
+,{"stream_name":"stdout","time":2058.67087808,"data":"hybrid_cpe 18/18 nginx-1.24.0-list_by_severity-02 answered\n"}
+,{"stream_name":"stdout","time":2058.729649375,"data":"vector_only {\n"}
+,{"stream_name":"stdout","time":2058.729715164,"data":"  \"results\": 18,\n"}
+,{"stream_name":"stdout","time":2058.729722762,"data":"  \"questions_requiring_cves\": 18,\n"}
+,{"stream_name":"stdout","time":2058.729727991,"data":"  \"asserted_cves\": {\n"}
+,{"stream_name":"stdout","time":2058.72973204,"data":"    \"questions_scored\": 16,\n"}
+,{"stream_name":"stdout","time":2058.729735924,"data":"    \"questions_unscored\": 2,\n"}
+,{"stream_name":"stdout","time":2058.729739949,"data":"    \"complete_questions\": 1,\n"}
+,{"stream_name":"stdout","time":2058.729744224,"data":"    \"matched_cve_occurrences\": 137,\n"}
+,{"stream_name":"stdout","time":2058.729749062,"data":"    \"scored_cve_occurrences\": 300,\n"}
+,{"stream_name":"stdout","time":2058.729753674,"data":"    \"coverage\": 0.45666666666666667\n"}
+,{"stream_name":"stdout","time":2058.729757805,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.729761672,"data":"  \"nvd_references\": {\n"}
+,{"stream_name":"stdout","time":2058.729765726,"data":"    \"questions_scored\": 18,\n"}
+,{"stream_name":"stdout","time":2058.729769692,"data":"    \"questions_unscored\": 0,\n"}
+,{"stream_name":"stdout","time":2058.729773782,"data":"    \"complete_questions\": 0,\n"}
+,{"stream_name":"stdout","time":2058.729789752,"data":"    \"matched_cve_occurrences\": 47,\n"}
+,{"stream_name":"stdout","time":2058.729793786,"data":"    \"scored_cve_occurrences\": 356,\n"}
+,{"stream_name":"stdout","time":2058.729797224,"data":"    \"coverage\": 0.13202247191011235\n"}
+,{"stream_name":"stdout","time":2058.729800708,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.72980401,"data":"  \"macro_cve\": {\n"}
+,{"stream_name":"stdout","time":2058.729807445,"data":"    \"precision\": 0.5802556818181818,\n"}
+,{"stream_name":"stdout","time":2058.729810985,"data":"    \"recall\": 0.3094654528478058,\n"}
+,{"stream_name":"stdout","time":2058.729814617,"data":"    \"f1\": 0.38807257625272334\n"}
+,{"stream_name":"stdout","time":2058.72981803,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.7298216,"data":"  \"cve_set_questions_scored\": 16,\n"}
+,{"stream_name":"stdout","time":2058.729825373,"data":"  \"cve_set_exact_questions\": 0,\n"}
+,{"stream_name":"stdout","time":2058.72982895,"data":"  \"cve_set_questions_with_errors\": 16,\n"}
+,{"stream_name":"stdout","time":2058.729832438,"data":"  \"verified_missing_cpe\": {\n"}
+,{"stream_name":"stdout","time":2058.729835908,"data":"    \"found\": 2,\n"}
+,{"stream_name":"stdout","time":2058.729839348,"data":"    \"total\": 6,\n"}
+,{"stream_name":"stdout","time":2058.729842745,"data":"    \"found_cves\": [\n"}
+,{"stream_name":"stdout","time":2058.729846114,"data":"      \"CVE-2025-40778\",\n"}
+,{"stream_name":"stdout","time":2058.729849537,"data":"      \"CVE-2025-40780\"\n"}
+,{"stream_name":"stdout","time":2058.729852944,"data":"    ]\n"}
+,{"stream_name":"stdout","time":2058.729856429,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.729859644,"data":"  \"retrieval_recall_at_k\": {\n"}
+,{"stream_name":"stdout","time":2058.729863442,"data":"    \"k\": 30,\n"}
+,{"stream_name":"stdout","time":2058.729867076,"data":"    \"macro_recall\": 0.8255969838077681,\n"}
+,{"stream_name":"stdout","time":2058.729870561,"data":"    \"questions_scored\": 18,\n"}
+,{"stream_name":"stdout","time":2058.729873978,"data":"    \"questions_unscored\": 0,\n"}
+,{"stream_name":"stdout","time":2058.729877365,"data":"    \"complete_questions\": 3,\n"}
+,{"stream_name":"stdout","time":2058.72988076,"data":"    \"matched_cve_occurrences\": 294,\n"}
+,{"stream_name":"stdout","time":2058.729884175,"data":"    \"scored_cve_occurrences\": 356,\n"}
+,{"stream_name":"stdout","time":2058.729888052,"data":"    \"coverage\": 0.8258426966292135\n"}
+,{"stream_name":"stdout","time":2058.729891926,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.729895101,"data":"  \"citation_recall\": {\n"}
+,{"stream_name":"stdout","time":2058.729898538,"data":"    \"questions_scored\": 16,\n"}
+,{"stream_name":"stdout","time":2058.729901974,"data":"    \"questions_unscored\": 2,\n"}
+,{"stream_name":"stdout","time":2058.729905395,"data":"    \"complete_questions\": 0,\n"}
+,{"stream_name":"stdout","time":2058.72990889,"data":"    \"matched_cve_occurrences\": 13,\n"}
+,{"stream_name":"stdout","time":2058.729912516,"data":"    \"scored_cve_occurrences\": 300,\n"}
+,{"stream_name":"stdout","time":2058.729915628,"data":"    \"coverage\": 0.043333333333333335\n"}
+,{"stream_name":"stdout","time":2058.729919411,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.729922676,"data":"  \"citation_precision\": {\n"}
+,{"stream_name":"stdout","time":2058.729926034,"data":"    \"valid\": 49,\n"}
+,{"stream_name":"stdout","time":2058.72992937,"data":"    \"total\": 49,\n"}
+,{"stream_name":"stdout","time":2058.729932726,"data":"    \"precision\": 1.0\n"}
+,{"stream_name":"stdout","time":2058.729939781,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.729943218,"data":"  \"verdict\": {\n"}
+,{"stream_name":"stdout","time":2058.729946658,"data":"    \"correct\": 0,\n"}
+,{"stream_name":"stdout","time":2058.729950026,"data":"    \"total\": 0\n"}
+,{"stream_name":"stdout","time":2058.729953343,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.729956631,"data":"  \"questions_with_extras\": 7,\n"}
+,{"stream_name":"stdout","time":2058.729960105,"data":"  \"questions_with_references_for_review\": 1\n"}
+,{"stream_name":"stdout","time":2058.729963546,"data":"}\n"}
+,{"stream_name":"stdout","time":2058.729967244,"data":"hybrid_cpe {\n"}
+,{"stream_name":"stdout","time":2058.729970583,"data":"  \"results\": 18,\n"}
+,{"stream_name":"stdout","time":2058.729974188,"data":"  \"questions_requiring_cves\": 18,\n"}
+,{"stream_name":"stdout","time":2058.729977672,"data":"  \"asserted_cves\": {\n"}
+,{"stream_name":"stdout","time":2058.729981131,"data":"    \"questions_scored\": 18,\n"}
+,{"stream_name":"stdout","time":2058.72998448,"data":"    \"questions_unscored\": 0,\n"}
+,{"stream_name":"stdout","time":2058.7299879,"data":"    \"complete_questions\": 1,\n"}
+,{"stream_name":"stdout","time":2058.729991727,"data":"    \"matched_cve_occurrences\": 153,\n"}
+,{"stream_name":"stdout","time":2058.729998165,"data":"    \"scored_cve_occurrences\": 356,\n"}
+,{"stream_name":"stdout","time":2058.730001683,"data":"    \"coverage\": 0.4297752808988764\n"}
+,{"stream_name":"stdout","time":2058.730005058,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730008236,"data":"  \"nvd_references\": {\n"}
+,{"stream_name":"stdout","time":2058.730011713,"data":"    \"questions_scored\": 18,\n"}
+,{"stream_name":"stdout","time":2058.730015203,"data":"    \"questions_unscored\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730018607,"data":"    \"complete_questions\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730022103,"data":"    \"matched_cve_occurrences\": 33,\n"}
+,{"stream_name":"stdout","time":2058.730025723,"data":"    \"scored_cve_occurrences\": 356,\n"}
+,{"stream_name":"stdout","time":2058.730031042,"data":"    \"coverage\": 0.09269662921348315\n"}
+,{"stream_name":"stdout","time":2058.730034723,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730037966,"data":"  \"macro_cve\": {\n"}
+,{"stream_name":"stdout","time":2058.730041398,"data":"    \"precision\": 0.43333333333333335,\n"}
+,{"stream_name":"stdout","time":2058.730044866,"data":"    \"recall\": 0.22022707231040564,\n"}
+,{"stream_name":"stdout","time":2058.730048368,"data":"    \"f1\": 0.24170281883066858\n"}
+,{"stream_name":"stdout","time":2058.730052141,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730055565,"data":"  \"cve_set_questions_scored\": 18,\n"}
+,{"stream_name":"stdout","time":2058.73005858,"data":"  \"cve_set_exact_questions\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730073621,"data":"  \"cve_set_questions_with_errors\": 18,\n"}
+,{"stream_name":"stdout","time":2058.730077315,"data":"  \"verified_missing_cpe\": {\n"}
+,{"stream_name":"stdout","time":2058.73008078,"data":"    \"found\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730084143,"data":"    \"total\": 6,\n"}
+,{"stream_name":"stdout","time":2058.730087468,"data":"    \"found_cves\": []\n"}
+,{"stream_name":"stdout","time":2058.730090976,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730094262,"data":"  \"retrieval_recall_at_k\": {\n"}
+,{"stream_name":"stdout","time":2058.73009768,"data":"    \"k\": 30,\n"}
+,{"stream_name":"stdout","time":2058.73010096,"data":"    \"macro_recall\": 1.0,\n"}
+,{"stream_name":"stdout","time":2058.730108379,"data":"    \"questions_scored\": 18,\n"}
+,{"stream_name":"stdout","time":2058.730111976,"data":"    \"questions_unscored\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730115548,"data":"    \"complete_questions\": 18,\n"}
+,{"stream_name":"stdout","time":2058.730119025,"data":"    \"matched_cve_occurrences\": 356,\n"}
+,{"stream_name":"stdout","time":2058.730122573,"data":"    \"scored_cve_occurrences\": 356,\n"}
+,{"stream_name":"stdout","time":2058.730126053,"data":"    \"coverage\": 1.0\n"}
+,{"stream_name":"stdout","time":2058.730129431,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730132947,"data":"  \"citation_recall\": {\n"}
+,{"stream_name":"stdout","time":2058.73013633,"data":"    \"questions_scored\": 18,\n"}
+,{"stream_name":"stdout","time":2058.730139785,"data":"    \"questions_unscored\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730143067,"data":"    \"complete_questions\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730146427,"data":"    \"matched_cve_occurrences\": 8,\n"}
+,{"stream_name":"stdout","time":2058.730150036,"data":"    \"scored_cve_occurrences\": 356,\n"}
+,{"stream_name":"stdout","time":2058.730153172,"data":"    \"coverage\": 0.02247191011235955\n"}
+,{"stream_name":"stdout","time":2058.73015657,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730159809,"data":"  \"citation_precision\": {\n"}
+,{"stream_name":"stdout","time":2058.73016315,"data":"    \"valid\": 33,\n"}
+,{"stream_name":"stdout","time":2058.73016653,"data":"    \"total\": 36,\n"}
+,{"stream_name":"stdout","time":2058.730169947,"data":"    \"precision\": 0.9166666666666666\n"}
+,{"stream_name":"stdout","time":2058.7301732,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730176351,"data":"  \"verdict\": {\n"}
+,{"stream_name":"stdout","time":2058.73017973,"data":"    \"correct\": 0,\n"}
+,{"stream_name":"stdout","time":2058.730183151,"data":"    \"total\": 0\n"}
+,{"stream_name":"stdout","time":2058.730186446,"data":"  },\n"}
+,{"stream_name":"stdout","time":2058.730189703,"data":"  \"questions_with_extras\": 5,\n"}
+,{"stream_name":"stdout","time":2058.730193226,"data":"  \"questions_with_references_for_review\": 3\n"}
+,{"stream_name":"stdout","time":2058.730196826,"data":"}\n"}
+,{"stream_name":"stderr","time":2064.679872425,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":2064.679909225,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":2064.840172606,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":2064.840249827,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":2065.636379478,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":2065.74939739,"data":"[NbConvertApp] Writing 761574 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":2068.253306293,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":2068.958743396,"data":"[NbConvertApp] Writing 1043506 bytes to __results__.html\n"}
+]

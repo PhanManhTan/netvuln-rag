@@ -13,6 +13,35 @@ python -m evaluation.system_benchmark --cases artifacts/evaluation/openssh-syste
 
 This preflight checks inventory lookup and retrieval with a generation probe. Add `--run-model` to generate with the LLM configured in `.env`. The benchmark writes a mock collector snapshot for each request and saves results by case. The production [FastAPI adapter](../api/README.md) exposes the same RAG application over HTTP and can read a real collector.
 
+## Rescore QA100 against the frozen NVD records
+
+Run the rubric on saved output. It joins each result to its answer key by case ID and checks each required CVE individually. A citation earns credit when its URL is the NVD detail page for the matching CVE and that CVE applies to the question scope. The report records extra IDs and links for review.
+
+~~~bash
+python -m evaluation.qa_rubric --answers artifacts/evaluation/qa-22-revised/answers.jsonl \
+  --nvd artifacts/evaluation/qa-22-revised/nvd-evidence.jsonl \
+  --results .kaggle-outputs/qa100-revised/qa-system-results/results.jsonl \
+  --output .kaggle-outputs/qa100-revised/nvd-rubric.json
+~~~
+
+Save `asserted_cves`, `affected_cves`, `verdict`, `citations`, and `ranked_retrieved_cves` from each chat response. The version lists use `affected_cves` for macro-F1, while CVE lookups use `asserted_cves`. A missing or null array leaves the corresponding measure unscored. Cases with an empty required set use `expected_verdict`. Retrieval recall counts distinct CVEs before the cutoff. Citation recall requires both a correct prediction and its NVD link, and citation precision counts distinct CVE–URL pairs. The report includes metrics per question type and hashes the inputs for run comparisons.
+
+For the version-list pilot, pass `data/reference/nvd/version-gold/2026-12-11/answers.csv` as `--answers` and `nvd-record-index.jsonl` from the same directory as `--nvd`. The reviewed gold and both recorded CPE lookup families for nginx are in that snapshot.
+
+Run `python -m evaluation.version_benchmark --snapshot <snapshot-dir> --out <run-dir> --embedding-path <local-model-snapshot>` to compare cosine ranking against CPE filtering with cosine and BM25 rank fusion. Both modes share an embedding index built from the frozen NVD pages, the same generation client, and the same evidence budget. `config/products.version-gold.json` supplies the product aliases to both NVD normalization and question parsing. The report records the ranked CVEs before generation and the CVEs actually sent in the prompt. Use the `2026-12-11-expanded` snapshot as a separate cohort.
+
+The benchmark calls retrieval and `RAGChatbot` directly in Python and scores the saved responses. Use the FastAPI `/chat` endpoint for interactive demos.
+
+Select `--modes hybrid_structured` for the third benchmark arm. It filters the version matches by publication year or CVSS v3.1 severity in the question, packs one line per confirmed CVE, and constructs the CVE lists and NVD citations from the packed rows. The model writes a short summary. Use `--skip-summary` to verify the structured path on its own. Vector candidates missing CPE applicability are listed separately and scored as review coverage. Use `--show-answers` to print the question and final answer in the logs.
+
+### Compare LLM telemetry across systems
+
+Each version benchmark saves per-question `llm_requests` and aggregates them under `llm_usage` in `report.json`. Label checkpoints with `--model-stage base`, `--model-stage sft`, or `--model-stage rl` when comparing training stages.
+
+`python -m evaluation.llm_metrics --help` shows the export fields for one system or run. Pass native benchmark JSONL or an external JSONL file with one record per question. A single external request can use `id`, `input_tokens`, `output_tokens`, `latency_seconds`, `succeeded`, and optionally `ttft_seconds` and `finish_reason`. Use `llm_requests` for multiple attempts. Latency and TTFT are in seconds. The exporter writes one CSV row per question plus a JSON summary.
+
+Compare the same question IDs, suite, tokenizer revision, model settings, hardware and latency scope. Put capture boundaries such as `generation_call_wall` or `kaggle_question_log_wall` in `--latency-scope`. Blank CSV fields mark missing measurements. Aggregate throughput uses output tokens and wall time from the same successful requests.
+
 ## Build lab answers before generating questions
 
 Use a run's complete observed collector snapshot from the Ansible `summary.json`.
@@ -29,10 +58,10 @@ python -m evaluation.lab_dataset questions --answers artifacts/evaluation/lab-an
 The first command works offline. It builds CVE version checks. The second
 command uses the configured LLM or an explicit `--provider`. It sends the CVE,
 the device's network name (such as web server, DNS server, router, or switch),
-the software name, and optional topic hints. Vietnamese questions can keep
-standard English networking terms. Questions use short conversational wording,
-and source citations are part of the answer requirements. The question can use a device name
-or a software name that identifies one device in the snapshot. Start with
+the software name, and optional topic hints. It drafts short, conversational
+English questions from these hints. The reference version, verdict, and sources
+stay in the answer bank. The question can use a device name or a software name
+that identifies one device in the snapshot. Start with
 `--limit 2` to inspect a short run. Each question points to
 its answer by `case_id` and the case hash. Review that paraphrases preserve the
 intended scope.

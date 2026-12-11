@@ -1,0 +1,18 @@
+{
+  "source": "nvd",
+  "status": "completed",
+  "created_at": "2026-12-11T10:33:15.097327+00:00",
+  "updated_at": "2026-12-11T10:33:17.083910+00:00",
+  "product_id": "nginx",
+  "target_vendor": "f5",
+  "target_product": "nginx_open_source",
+  "target_cpe": "cpe:2.3:a:f5:nginx_open_source:*:*:*:*:*:*:*:*",
+  "api_url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+  "requested_limit": null,
+  "total_results": 39,
+  "downloaded": 39,
+  "stopped_early": false,
+  "pages": [
+    "page_0001.json"
+  ]
+}

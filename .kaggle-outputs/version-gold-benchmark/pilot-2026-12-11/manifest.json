@@ -1,0 +1,12 @@
+{
+  "snapshot": "data/reference/nvd/version-gold/2026-12-11",
+  "snapshot_sha256": "3321c7622c5672c6e764a599cbc245331d93a790e53a0db8ee0e7095483ae4a7",
+  "catalog_sha256": "7c496ea7088b04be9170f3d65ab90c130a82d91a79579b4df6d5a08d78950467",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "embedding_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+  "top_k": 30,
+  "context_chars": 6000,
+  "questions": 18
+}

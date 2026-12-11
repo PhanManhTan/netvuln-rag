@@ -116,7 +116,8 @@ def _run_with_evidence(
         trace = {
             field: response[field]
             for field in (
-                "verdict", "asserted_cves", "answer_format", "raw_answer", "output_error",
+                "verdict", "asserted_cves", "affected_cves", "ranked_retrieved_cves",
+                "answer_format", "raw_answer", "output_error",
                 "model_verdict", "model_asserted_cves", "rejected_cves", "rejected_source_ids",
                 "filtered_response", "verdict_source",
             ) if field in response

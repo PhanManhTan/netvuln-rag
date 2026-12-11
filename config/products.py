@@ -30,12 +30,19 @@ class ProductProfile(BaseModel):
     display_name: str
     aliases: tuple[str, ...] = ()
     cpe: str
+    cpe_aliases: tuple[str, ...] = ()
     version_strategy: Literal["numeric_branch_intervals"] = "numeric_branch_intervals"
     vendor_source: str | None = None
     versions: tuple[VersionTarget, ...] = ()
 
     @model_validator(mode="after")
     def validate_version_targets(self) -> "ProductProfile":
+        if self.cpe_aliases:
+            names = (self.cpe, *self.cpe_aliases)
+            if any(len(cpe.split(":")) != 13 or cpe.split(":")[:2] != ["cpe", "2.3"] for cpe in names):
+                raise ValueError(f"Invalid CPE alias for {self.product_id}")
+            if len(self.cpe_families) != len(names):
+                raise ValueError(f"Duplicate CPE family for {self.product_id}")
         labels = {target.version.lower() for target in self.versions}
         cpes = {target.cpe.lower() for target in self.versions}
         if len(labels) != len(self.versions) or len(cpes) != len(self.versions):
@@ -46,7 +53,7 @@ class ProductProfile(BaseModel):
                 len(parts) != 7
                 or parts[:2] != ["cpe", "2.3"]
                 or parts[2] not in {"a", "o", "h"}
-                or parts[3:5] != [self.vendor, self.product]
+                or tuple(parts[2:5]) not in self.cpe_families
                 or parts[5] in {"", "*", "-"}
             ):
                 raise ValueError(f"Version {target.version} cần CPE chính xác của {self.product_id}")
@@ -64,7 +71,12 @@ class ProductProfile(BaseModel):
 
     @property
     def all_aliases(self) -> tuple[str, ...]:
-        return tuple(dict.fromkeys((self.product, self.display_name.lower(), *self.aliases)))
+        cpe_products = tuple(cpe.split(":")[4] for cpe in self.cpe_aliases)
+        return tuple(dict.fromkeys((self.product, self.display_name.lower(), *self.aliases, *cpe_products)))
+
+    @property
+    def cpe_families(self) -> dict[tuple[str, ...], str]:
+        return {tuple(cpe.split(":")[2:5]): cpe for cpe in (self.cpe, *self.cpe_aliases)}
 
 
 class ProductCatalog(BaseModel):
