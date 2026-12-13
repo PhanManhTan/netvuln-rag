@@ -46,6 +46,7 @@ def test_dense_search_sends_text_to_cloud_inference(monkeypatch) -> None:
     settings = Settings(
         embedding_provider="qdrant_cloud",
         embedding_model="intfloat/multilingual-e5-small",
+        qdrant_url="https://example.test",
         embedding_query_prefix="query: ",
     )
     client = Mock()
@@ -62,7 +63,7 @@ def test_dense_search_sends_text_to_cloud_inference(monkeypatch) -> None:
 
 
 def test_dense_search_resolves_only_chunks_from_the_current_snapshot() -> None:
-    retriever = Retriever(Settings(embedding_provider="qdrant_cloud"))
+    retriever = Retriever(Settings(embedding_provider="qdrant_cloud", embedding_model="test-embedding"))
     current = TextChunk(
         chunk_id="current", record_id="openssh:CVE-2024-0001", vulnerability_id="CVE-2024-0001",
         product_id="openssh", vendor="openbsd", product="openssh", section="overview",
@@ -87,7 +88,7 @@ def test_local_embedding_uses_configured_device_and_cache(monkeypatch, tmp_path)
     constructor = Mock()
     monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(SentenceTransformer=constructor))
     settings = Settings(
-        embedding_provider="local", embedding_device="cpu", embedding_cache_dir=tmp_path,
+        embedding_provider="local", embedding_model="test-embedding", embedding_device="cpu", embedding_cache_dir=tmp_path,
         embedding_query_prefix="query: ",
     )
     retriever = Retriever(settings)

@@ -55,7 +55,7 @@ def test_gemini_reports_blocked_response(monkeypatch) -> None:
     response = Mock()
     response.json.return_value = {"promptFeedback": {"blockReason": "SAFETY"}}
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
-    client = LLMClient(Settings(gemini_api_key="test-key"))
+    client = LLMClient(Settings(gemini_api_key="test-key", gemini_model="test-gemini"))
 
     with pytest.raises(RuntimeError, match="SAFETY"):
         client.generate("", "What is affected?", provider="gemini")

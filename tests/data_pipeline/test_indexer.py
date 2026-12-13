@@ -58,6 +58,7 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
     settings = Settings(
         embedding_provider=provider,
         embedding_model="intfloat/multilingual-e5-small",
+        embedding_dimensions=384,
         embedding_document_prefix="passage: ",
     )
 
@@ -74,9 +75,19 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
         assert client.points[0].vector == [1.0, 0.0]
 
     bundle = tmp_path / "index-input.json"
-    monkeypatch.setattr(indexer, "get_settings", lambda: settings)
+    other_provider = "qdrant_cloud" if provider == "local" else "local"
+    monkeypatch.setattr(indexer, "get_settings", lambda: replace(
+        settings, embedding_provider=other_provider, embedding_model="fallback-model", embedding_dimensions=None,
+    ))
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "invalid-env-value")
     monkeypatch.setattr(indexer, "_connect", lambda _: pytest.fail("Preparing input must not open Qdrant"))
-    monkeypatch.setattr("sys.argv", ["data_pipeline.index", "--stage", "prepare", "--input", str(path), "--bundle", str(bundle)])
+    embedding_args = [
+        "--embedding-provider", provider, "--embedding-model", settings.embedding_model,
+        "--embedding-dimensions", str(settings.embedding_dimensions),
+    ]
+    monkeypatch.setattr("sys.argv", [
+        "data_pipeline.index", "--stage", "prepare", "--input", str(path), "--bundle", str(bundle), *embedding_args,
+    ])
     assert indexer.main() == 0
 
     prepared = indexer.IndexInput.model_validate_json(bundle.read_text(encoding="utf-8"))
@@ -87,7 +98,7 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
     monkeypatch.setattr(indexer, "_connect", lambda _: uploaded)
     monkeypatch.setattr(indexer, "_encode_local", lambda *args: pytest.fail("Push must reuse the saved input"))
     monkeypatch.setattr(indexer, "prepare_index_input", lambda *args: pytest.fail("Push must not read chunks"))
-    monkeypatch.setattr("sys.argv", ["data_pipeline.index", "--stage", "push", "--bundle", str(bundle)])
+    monkeypatch.setattr("sys.argv", ["data_pipeline.index", "--stage", "push", "--bundle", str(bundle), *embedding_args])
     assert indexer.main() == 0
     assert [point.model_dump(mode="json") for point in uploaded.points] == [
         point.model_dump(mode="json") for point in client.points

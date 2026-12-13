@@ -39,6 +39,7 @@ def test_rag_validates_cve_mentions_and_reports_only_cited_sources(answer, statu
     assert result["status"] == status
     assert [item["source_id"] for item in result["citations"]] == citations
     assert result["retrieved_evidence_cves"] == ["CVE-2024-0001", "CVE-2024-0002"]
+    assert "Cite supporting evidence by default" in llm.generate.call_args.args[0]
 
 
 def test_chat_uses_configured_context_budget_unless_overridden():

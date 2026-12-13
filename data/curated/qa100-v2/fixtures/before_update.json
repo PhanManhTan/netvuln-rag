@@ -1,0 +1,207 @@
+[
+  {
+    "device_id": "NS1",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "bind",
+        "component": "named",
+        "running": true,
+        "version": "9.18.19",
+        "package_version": "9.18.19",
+        "configuration": {
+          "recursion": true,
+          "dnssec_validation": true
+        },
+        "evidence": {
+          "deployment_role": "dns-resolver",
+          "version_raw": "BIND 9.18.19"
+        }
+      }
+    ]
+  },
+  {
+    "device_id": "NS2",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "bind",
+        "component": "named",
+        "running": true,
+        "version": "9.18.19",
+        "package_version": null,
+        "configuration": {
+          "recursion": true,
+          "dnssec_validation": true
+        },
+        "evidence": {
+          "deployment_role": "dns-resolver",
+          "version_raw": "BIND 9.18.19 (Extended Support Version)"
+        }
+      }
+    ]
+  },
+  {
+    "device_id": "WEB01",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "nginx",
+        "component": "nginx",
+        "running": true,
+        "version": "1.24.0",
+        "package_version": null,
+        "configuration": {
+          "modules": [
+            "http_ssl",
+            "http_v2",
+            "http_mp4"
+          ],
+          "mail_smtp_module_enabled": false,
+          "upstream_tls": true
+        },
+        "evidence": {
+          "deployment_role": "reverse-proxy",
+          "version_raw": "nginx/1.24.0"
+        }
+      }
+    ]
+  },
+  {
+    "device_id": "BASTION01",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "openssh",
+        "component": "sshd",
+        "running": true,
+        "version": "9.8p1",
+        "package_version": null,
+        "configuration": {
+          "DisableForwarding": true
+        },
+        "evidence": {
+          "deployment_role": "ssh-gateway",
+          "version_raw": "OpenSSH_9.8p1"
+        }
+      }
+    ]
+  },
+  {
+    "device_id": "ADMINLAPTOP01",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "openssh",
+        "component": "ssh",
+        "running": true,
+        "version": "9.6p1",
+        "package_version": null,
+        "configuration": {
+          "VerifyHostKeyDNS": true
+        },
+        "evidence": {
+          "deployment_role": "workstation",
+          "version_raw": "OpenSSH_9.6p1 Ubuntu-3ubuntu13"
+        }
+      }
+    ]
+  },
+  {
+    "device_id": "CIRUNNER03",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "openssh",
+        "component": "ssh",
+        "running": true,
+        "version": "9.3p1",
+        "package_version": null,
+        "configuration": {
+          "VerifyHostKeyDNS": false,
+          "proxy_command_enabled": false
+        },
+        "evidence": {
+          "deployment_role": "ci-runner",
+          "version_raw": "9.3p1"
+        }
+      }
+    ]
+  },
+  {
+    "device_id": "JUMPCLIENT02",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "openssh",
+        "component": "ssh",
+        "running": true,
+        "version": "9.9p2",
+        "package_version": null,
+        "configuration": {},
+        "evidence": {
+          "deployment_role": "workstation",
+          "version_raw": "9.9p2"
+        }
+      }
+    ]
+  },
+  {
+    "device_id": "DNSCACHE01",
+    "boot_id": "benchmark-simulation",
+    "management_ip": "192.0.2.10",
+    "collection_status": "collected",
+    "os": {
+      "name": "Linux"
+    },
+    "software": [
+      {
+        "product_id": "unbound",
+        "component": "unbound",
+        "running": true,
+        "version": "1.19.0",
+        "package_version": null,
+        "configuration": {},
+        "evidence": {
+          "deployment_role": "dns-resolver",
+          "version_raw": "1.19.0"
+        }
+      }
+    ]
+  }
+]

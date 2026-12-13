@@ -26,7 +26,7 @@ def run_cli(monkeypatch, tmp_path):
     (processed_dir / "chunks.jsonl").touch()
     settings = Settings(
         artifacts_dir=tmp_path, raw_data_dir=tmp_path / "raw", processed_data_dir=processed_dir,
-        default_product_id="openssh", groq_api_key="test-key",
+        default_product_id="openssh", groq_api_key="test-key", groq_model="test-groq",
     )
     questions = [
         {
@@ -307,7 +307,11 @@ def test_generation_records_provider_token_usage(monkeypatch, provider, payload,
     response = Mock()
     response.json.return_value = payload
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
-    llm = client.BenchmarkClient(Settings(gemini_api_key="test", openai_api_key="test"), 0, 0)
+    settings = Settings(
+        gemini_api_key="test", gemini_model="test-gemini", openai_api_key="test",
+        openai_model="test-openai", ollama_url="http://localhost:11434", ollama_model="test-ollama",
+    )
+    llm = client.BenchmarkClient(settings, 0, 0)
 
     assert llm.generate("", "Question", provider) == "answer"
     attempt, = llm.attempts

@@ -11,9 +11,8 @@ import requests
 from config.settings import Settings
 from config.products import ProductCatalog, ProductProfile, VersionTarget, get_product_catalog
 from data_pipeline import process as process_cli
-from data_pipeline.contracts import CrawlOptions
 from data_pipeline.crawl import crawl_product
-from data_pipeline.nvd import NVDAdapter
+from data_pipeline.nvd import CrawlOptions, NVDAdapter
 from data_pipeline.chunker import create_chunks
 from data_pipeline.schemas import VersionRule
 from data_pipeline.versioning import VersionMatcher
@@ -24,7 +23,7 @@ from evaluation.dataset import load_questions
 
 
 def test_nginx_cpe_alias_is_normalized_under_the_shared_product(tmp_path: Path) -> None:
-    nginx = get_product_catalog(Path("config/products.version-gold.json")).by_id("nginx")
+    nginx = get_product_catalog(Path("src/config/products.version-gold.json")).by_id("nginx")
     adapter = NVDAdapter(make_settings(tmp_path), nginx)
     cve = adapter._normalize({
         "id": "CVE-2024-0001",
@@ -347,19 +346,26 @@ def test_exact_cpe_crawl_drives_retrieval_and_evaluation(tmp_path: Path, monkeyp
     assert retriever.search("Demo SSH 9.7 có những CVE nào?").results == []
 
     original_chunks = (settings.processed_data_dir / chunks_path).read_bytes()
-    create_chunks = process_cli.create_chunks
-    monkeypatch.setattr(process_cli, "create_chunks", lambda record: create_chunks(record)[:1])
+    monkeypatch.setenv("CHUNK_SECTIONS", "applicability")
+    monkeypatch.setenv("CHUNK_MAX_CHARS", "80")
+    monkeypatch.setenv("CHUNK_OVERLAP_CHARS", "10")
     monkeypatch.setattr(process_cli, "get_settings", lambda: replace(settings, raw_data_dir=tmp_path / "missing-raw"))
-    monkeypatch.setattr("sys.argv", ["data_pipeline.process", "--rechunk"])
+    monkeypatch.setattr("sys.argv", [
+        "data_pipeline.process", "--rechunk", "--chunk-sections", "overview",
+        "--chunk-max-chars", "0", "--chunk-overlap-chars", "0",
+    ])
 
     assert process_cli.main() == 0
-    rebuilt, = process_cli.load_processed_manifest(settings)["products"]
+    rebuilt_manifest = process_cli.load_processed_manifest(settings)
+    assert rebuilt_manifest["chunking"] == {"sections": ["overview"], "max_chars": None, "overlap_chars": None}
+    rebuilt, = rebuilt_manifest["products"]
     assert rebuilt["input_runs"] == processed["input_runs"]
     assert rebuilt["structured_sha256"] == processed["structured_sha256"]
     assert rebuilt["chunk_count"] == 2 < processed["chunk_count"]
     assert rebuilt["chunks_path"] != processed["chunks_path"]
     assert (settings.processed_data_dir / chunks_path).read_bytes() == original_chunks
-    assert len(process_cli.resolve_processed_artifact(settings, rebuilt, "chunks").read_text(encoding="utf-8").splitlines()) == 2
+    rebuilt_chunks = process_cli.resolve_processed_artifact(settings, rebuilt, "chunks").read_text(encoding="utf-8")
+    assert [json.loads(line)["section"] for line in rebuilt_chunks.splitlines()] == ["overview", "overview"]
 
 
 def test_evaluation_rejects_truncated_version_crawl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

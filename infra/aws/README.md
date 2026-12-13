@@ -46,15 +46,20 @@ Sau đó, chạy Ansible trên MGMT để cài dịch vụ, kiểm tra chức n�
 
 ## Kiểm tra và đóng gói local
 
-Dùng Python môi trường dự án; aws extra có SDK/cfn-lint. Ansible control dùng
-Python 3.12 và [control-requirements.txt](control-requirements.txt).
+Dùng [môi trường uv đã activate](../../README.md#1-configure-the-project) và chạy từ thư mục gốc. Ansible control trên MGMT dùng Python 3.12 và [control-requirements.txt](control-requirements.txt). Các lệnh sau kiểm tra offline template, collector và cách API đọc inventory.
 
 ~~~bash
-python -m infra.aws.sources
-python -m pytest -q
+uv pip install -e ".[aws,test]"
+pytest -q tests/infra tests/collector tests/retrieval/test_inventory_chat.py
 cfn-lint infra/aws/netvuln.yaml
-python -m infra.aws.package
-python -m infra.aws.deploy --stack-name netvuln-exp-001
+~~~
+
+Để tạo thêm deployment plan, chuẩn bị các archive nguồn rồi đóng gói. Các lệnh sau ghi bundle và plan vào `artifacts/aws/package/`.
+
+~~~bash
+python infra/aws/sources.py
+python infra/aws/package.py
+python infra/aws/deploy.py --stack-name netvuln-exp-001
 ~~~
 
 Lệnh deploy trên chỉ ghi plan, **không gọi AWS**. Cache và artifact nằm trong
@@ -65,15 +70,21 @@ credentials, khóa riêng hoặc gold. Chưa có KB/RAG/scanner trong bundle.
 
 Bằng chứng build 16 bản trên Ubuntu 22.04 ở [build-results.json](audit/build-results.json).
 Các image kiểm tra tạm đã xóa theo yêu cầu; deployment không dùng chúng.
-Có thể build native bằng python -m infra.aws.build --help; EC2 dùng cùng recipe.
+Có thể build native bằng python infra/aws/build.py --help; EC2 dùng cùng recipe.
 Apt dependencies chưa khóa thành snapshot tái tạo binary từng bit; inventory ghi
 lại các package thực cài.
+
+Khi đã có log build ở `artifacts/aws/build-validation/`, đối chiếu chúng với manifest và source lock. Report mặc định được ghi vào `artifacts/aws/build-audit.json`.
+
+~~~bash
+python infra/aws/audit.py --build-results artifacts/aws/build-validation --output artifacts/aws/build-audit.json
+~~~
 
 Pilot local cho bản OpenSSH đã cài và đang chạy riêng trên loopback:
 
 ~~~bash
 ANSIBLE_HOME=/tmp/netvuln-ansible-home ANSIBLE_CONFIG=infra/ansible/ansible.cfg ansible-playbook -i localhost, infra/ansible/pilot.yml
-python -m evaluation.pilot
+python evaluation/benchmarks/pilot.py
 ~~~
 
 Playbook cần sudo để đọc tiến trình/cấu hình sshd root. Nó không tạo firewall,
@@ -89,7 +100,7 @@ cấp được ưu tiên hơn cùng biến trong `.env`; `--region` ghi đè l�
 EC2 dùng IAM role của stack để truy cập S3 và SSM.
 
 ~~~bash
-python -m infra.aws.deploy --stack-name netvuln-exp-001 --execute
+python infra/aws/deploy.py --stack-name netvuln-exp-001 --execute
 ~~~
 
 --execute triển khai một stack lab gồm **6 EC2, 1 NAT Gateway, EBS và tài nguyên liên quan**, chưa gồm

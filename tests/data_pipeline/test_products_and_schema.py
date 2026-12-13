@@ -1,8 +1,10 @@
 import json
+from pathlib import Path
 
 import pytest
 
 from config.products import get_product_catalog
+from config.settings import ChunkOptions
 from data_pipeline.schemas import CuratedRouterOSAdvisory, SourceReference, VersionRule, VulnerabilityRecord
 from data_pipeline.chunker import create_chunks
 
@@ -32,6 +34,7 @@ def test_storage_roots_are_portable_across_working_directories(tmp_path, monkeyp
     monkeypatch.setenv("ARTIFACTS_DIR", "portable-artifacts")
     monkeypatch.setenv("RAW_DATA_DIR", "legacy-raw")
     monkeypatch.setenv("PRODUCT_CONFIG_FILE", "config/products.json")
+    monkeypatch.setenv("RAG_PROMPTS_FILE", "rag/generation/prompts.en.json")
 
     settings = Settings()
 
@@ -39,10 +42,20 @@ def test_storage_roots_are_portable_across_working_directories(tmp_path, monkeyp
     assert settings.processed_data_dir == PROJECT_ROOT / "portable-data" / "processed"
     assert settings.curated_data_dir == PROJECT_ROOT / "portable-data" / "curated"
     assert settings.reference_data_dir == PROJECT_ROOT / "portable-data" / "reference"
-    assert settings.product_config_file == PROJECT_ROOT / "config" / "products.json"
+    assert settings.product_config_file == PROJECT_ROOT / "src" / "config" / "products.json"
+    assert settings.rag_prompts_file == PROJECT_ROOT / "src" / "rag" / "generation" / "prompts.en.json"
     assert settings.evaluation_questions_file == PROJECT_ROOT / "portable-artifacts" / "evaluation" / "questions.jsonl"
     page = settings.raw_product_source_dir("openssh", "nvd") / "run-1" / "page_0001.json"
     assert settings.source_file_reference(page) == "raw/openssh/nvd/run-1/page_0001.json"
+
+    override = settings.with_storage(data_dir=Path("chosen data"), artifacts_dir=tmp_path / "chosen artifacts")
+    assert override.raw_data_dir == PROJECT_ROOT / "chosen data" / "raw"
+    assert override.processed_data_dir == PROJECT_ROOT / "chosen data" / "processed"
+    assert override.curated_data_dir == PROJECT_ROOT / "chosen data" / "curated"
+    assert override.reference_data_dir == PROJECT_ROOT / "chosen data" / "reference"
+    assert override.evaluation_questions_file == tmp_path / "chosen artifacts" / "evaluation" / "questions.jsonl"
+    assert settings.with_storage(data_dir=Path("chosen data")).artifacts_dir == settings.artifacts_dir
+    assert settings.with_storage(artifacts_dir=tmp_path).raw_data_dir == settings.raw_data_dir
 
     monkeypatch.delenv("DATA_DIR")
     assert Settings().raw_data_dir == PROJECT_ROOT / "legacy-raw"
@@ -138,3 +151,12 @@ def test_chunks_are_traceable_to_one_rule_source() -> None:
     assert {chunk.source_id for chunk in chunks} == {source.source_id}
     assert {chunk.product_id for chunk in chunks} == {"fortios"}
     assert all(len(chunk.content_hash) == 64 for chunk in chunks)
+
+    split = create_chunks(record, options=ChunkOptions(sections=("applicability",), max_chars=32, overlap_chars=8))
+    assert len(split) > 1
+    assert len({chunk.chunk_id for chunk in split}) == len(split)
+    assert all(chunk.section == "applicability" and 8 < len(chunk.text) <= 32 for chunk in split)
+    assert all(chunk.source_id == source.source_id and chunk.source_url == source.url for chunk in split)
+    assert all(chunk.version_rule == rule and chunk.branch == rule.branch for chunk in split)
+    restored = split[0].text + "".join(chunk.text[8:] for chunk in split[1:])
+    assert restored == next(chunk.text for chunk in chunks if chunk.section == "applicability")

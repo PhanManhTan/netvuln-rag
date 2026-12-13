@@ -1,0 +1,152 @@
+"""Parse natural-language questions into structured retrieval intents."""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from config.products import ProductCatalog
+from rag.identifiers import find_cve_ids
+from rag.retrieval.models import ParsedQuery, QueryIntent
+
+
+EXPLICIT_VERSION_PATTERN = re.compile(
+    r"\b(?:phiên\s*bản|version)\s*v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
+    re.IGNORECASE,
+)
+CVSS_VERSION = re.compile(r"\bcvss\s*(?:(?:version|phiên bản)\s*)?v?(\d+(?:\.\d+)+)\b", re.I)
+CVSS_VERSION_INTENT = re.compile(r"\bcvss\s+(?:version|phiên bản)\b", re.I)
+CVSS_VERSIONS = {"4.0", "3.1", "3.0"}
+YEAR = r"(?:19|20)\d{2}\b(?!\.\d)"
+PUBLICATION_YEAR = re.compile(
+    rf"\b(?:(?:published|disclosed|công bố|phát hành)\s+(?:(?:in|during|trong)\s+)?(?:năm\s+)?"
+    rf"|(?:năm|year)\s*[:=]?\s*)({YEAR})", re.I,
+)
+PUBLICATION_INTENT = re.compile(
+    r"\b(?:năm|year|(?:published|disclosed)\s+(?:in|during|before|after|since|between)"
+    r"|(?:công bố|phát hành)\s+(?:trong|trước|sau|từ))\b", re.I,
+)
+YEAR_INTERVAL = re.compile(
+    rf"\b(?:before|after|since|between|from|trước|sau|từ)\s+(?:năm\s+)?{YEAR}"
+    rf"|\b{YEAR}\s*(?:[-–—/,]|to\b|through\b|and\b|or\b|đến\b|tới\b|và\b|hoặc\b)\s*{YEAR}", re.I,
+)
+SEVERITY_LABEL = re.compile(r"\bmức độ nghiêm trọng\b", re.I)
+GRADE = r"critical|high|medium|low|nghiêm trọng|cao|trung bình|thấp"
+SEVERITY = re.compile(
+    rf"\b(?:rated|severity(?:\s+(?:of|is))?|mức(?:\s+độ)?)\s*[:=]?\s*(?P<after>{GRADE})\b"
+    rf"|\b(?P<before>{GRADE})[\s-]+severity\b"
+    r"|\b(?:lỗ hổng|lỗi|cves?)(?:\s+bảo mật)?\s+(?P<implicit>nghiêm trọng)\b",
+    re.I,
+)
+SEVERITY_NAMES = {"nghiêm trọng": "critical", "cao": "high", "trung bình": "medium", "thấp": "low"}
+SEVERITY_INTENT = re.compile(r"\b(?:severity|mức|rated)\b", re.I)
+UNSUPPORTED_SEVERITY = re.compile(
+    rf"\b(?:not|không phải|at least|từ mức)\s+(?:mức\s+)?(?:{GRADE})\b"
+    rf"|\b(?:{GRADE})\s*(?:/|,|and\b|or\b|và\b|hoặc\b|đến\b)\s*(?:{GRADE})\b", re.I,
+)
+VIETNAMESE = re.compile(
+    r"\b(?:lỗ hổng|lỗi|của|có|nào|liệt kê|ảnh hưởng|công bố|phát hành|phiên bản|mức|năm|thống kê)\b", re.I,
+)
+FILTER_LABEL = r"(?:publication year|year|severity|năm công bố|năm|mức độ nghiêm trọng|mức độ|mức)"
+NO_FILTER_REQUESTED = re.compile(
+    rf"\b(?:any|all|mọi|bất kỳ)\s+{FILTER_LABEL}(?:s\b|\b)"
+    rf"|\b{FILTER_LABEL}\s+nào\s+cũng\s+được\b", re.I,
+)
+DISPLAY_FIELDS = re.compile(
+    rf"\b(?:include|show|display|kèm|hiển thị|ghi rõ)\s+(?:the\s+)?{FILTER_LABEL}\b"
+    rf"(?:\s*(?:and\b|và\b|,)\s*{FILTER_LABEL}\b)*"
+    r"(?=\s*(?:[.!?]|$|for each\b|của từng\b|cho từng\b))", re.I,
+)
+
+
+def _parse_filters(text: str) -> tuple[str | None, str | None, str | None, tuple[str, ...]]:
+    years = {match[1] for match in PUBLICATION_YEAR.finditer(text)}
+    year = next(iter(years)) if len(years) == 1 and not YEAR_INTERVAL.search(text) else None
+
+    severity_text = SEVERITY_LABEL.sub("severity", text)
+    levels = set()
+    for match in SEVERITY.finditer(severity_text):
+        grade = (match["after"] or match["before"] or match["implicit"]).casefold()
+        levels.add(SEVERITY_NAMES.get(grade, grade))
+    severity = next(iter(levels)) if len(levels) == 1 and not UNSUPPORTED_SEVERITY.search(severity_text) else None
+
+    cvss_versions = {match[1] for match in CVSS_VERSION.finditer(text)}
+    cvss_version = next(iter(cvss_versions)) if len(cvss_versions) == 1 and cvss_versions <= CVSS_VERSIONS else None
+    filter_intent = DISPLAY_FIELDS.sub("", NO_FILTER_REQUESTED.sub("", text))
+    unresolved = tuple(name for name, needs_value in (
+        ("published_year", year is None and (bool(years) or bool(PUBLICATION_INTENT.search(filter_intent)))),
+        ("severity", severity is None and (bool(levels) or bool(SEVERITY_INTENT.search(filter_intent)))),
+        ("cvss_version", cvss_version is None and (bool(cvss_versions) or bool(CVSS_VERSION_INTENT.search(text)))),
+    ) if needs_value)
+    return year, severity, cvss_version, unresolved
+
+
+def parse_query(
+    question: str,
+    default_product: str | None = None,
+    product_aliases: tuple[str, ...] = (),
+    catalog: ProductCatalog | None = None,
+) -> ParsedQuery:
+    """Parse a query using a configurable product profile."""
+    original = question.strip()
+    text = " ".join(unicodedata.normalize("NFC", original).split())
+    identifiers = find_cve_ids(text)
+    vulnerability_id = identifiers[0] if identifiers else None
+
+    alias_pairs: list[tuple[str, str]] = []
+    if catalog:
+        for profile in catalog.products:
+            alias_pairs.extend((alias, profile.product_id) for alias in profile.all_aliases)
+    else:
+        alias_pairs.extend((alias, default_product or alias.lower()) for alias in product_aliases if alias)
+    alias_pairs.sort(key=lambda item: len(item[0]), reverse=True)
+    product_id = next(
+        (
+            product_id
+            for alias, product_id in alias_pairs
+            if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", text, re.IGNORECASE)
+        ),
+        None,
+    )
+
+    year, severity, cvss_version, unresolved = _parse_filters(text)
+    version = None
+    match = EXPLICIT_VERSION_PATTERN.search(CVSS_VERSION.sub("", text))
+    if match:
+        version = match.group(1)
+    else:
+        for alias, alias_product_id in alias_pairs:
+            alias_pattern = re.compile(
+                rf"(?<!\w){re.escape(alias)}\s+v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
+                re.IGNORECASE,
+            )
+            match = alias_pattern.search(text)
+            if match:
+                version = match.group(1)
+                product_id = alias_product_id
+                break
+
+    if version and default_product:
+        product_id = product_id or default_product
+
+    if vulnerability_id and version:
+        intent = QueryIntent.VULNERABILITY_CHECK
+    elif product_id and version:
+        intent = QueryIntent.VERSION_INVENTORY
+    elif vulnerability_id:
+        intent = QueryIntent.VULNERABILITY_DETAIL
+    else:
+        intent = QueryIntent.SEMANTIC
+
+    return ParsedQuery(
+        original=original,
+        intent=intent,
+        vulnerability_id=vulnerability_id,
+        product_id=product_id,
+        version=version,
+        published_year=year,
+        severity=severity,
+        cvss_version=cvss_version,
+        language="vi" if VIETNAMESE.search(text) else "en",
+        unresolved_filters=unresolved,
+    )

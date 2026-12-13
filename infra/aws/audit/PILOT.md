@@ -68,7 +68,7 @@ Artifact nguyên gốc, được gitignore:
 
 [pilot-results.json](pilot-results.json) xuất metadata/chỉ số không chứa credentials.
 Chạy lại facts và pilot bằng lệnh trong [README](../README.md). Để chỉ audit kết
-quả đã có, dùng python -m evaluation.pilot --audit-only <thư-mục-lượt-chạy>.
+quả đã có, dùng python evaluation/benchmarks/pilot.py --audit-only <thư-mục-lượt-chạy>.
 Audit giữ nguyên raw answers và từ chối tái dựng context nếu hash manifest KB đổi.
 HTTPS demo chỉ được giữ để tái lập lượt cũ; luồng mặc định là facts qua Ansible.
 

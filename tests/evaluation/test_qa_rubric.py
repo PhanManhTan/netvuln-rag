@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from evaluation.qa_rubric import score_qa
+from evaluation.qa_rubric import VERSION_SOURCE_REVIEW, apply_version_source_review, score_qa
 
 
 FIRST = "CVE-2026-0001"
@@ -99,3 +101,19 @@ def test_version_questions_use_positive_claims_and_distinct_retrieval_ranks():
     assert summary["cve_set_exact_questions"] == 0
     assert summary["cve_set_questions_with_errors"] == 1
     assert summary["verified_missing_cpe"] == {"found": 1, "total": 1, "found_cves": [EXTRA]}
+
+
+def test_version_source_review_preserves_retrieval_membership_but_excludes_applicability_conflict():
+    conflict = "CVE-2024-6387"
+    answers = [{"case_id": "list", "product": "OpenSSH", "version": "9.8p1", "question_type": "list_by_version",
+                "must_include": [FIRST, conflict]}]
+    reviews = json.loads(VERSION_SOURCE_REVIEW.read_bytes())
+    reviewed = apply_version_source_review(answers, reviews)
+    records = [{"id": cve} for cve in (FIRST, conflict)]
+    row = {"id": "test", "case_id": "list", "affected_cves": [FIRST], "ranked_retrieved_cves": [FIRST]}
+    report = score_qa(reviewed, records, [row])
+    assert report["questions"][0]["source_conflicts"][conflict]["reason"] == "source_conflict"
+    assert report["questions"][0]["retrieval"]["missing"] == [conflict]
+    assert report["questions"][0]["cve_set"]["exact"]
+    assert score_qa(reviewed, records, [{**row, "affected_cves": [FIRST, conflict]}])["questions"][0]["cve_set"]["exact"]
+    assert "source_conflicts" not in answers[0]

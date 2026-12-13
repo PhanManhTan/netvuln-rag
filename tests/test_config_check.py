@@ -20,9 +20,12 @@ def test_chat_check_reports_missing_prerequisites_without_exposing_keys(tmp_path
     settings = Settings(
         processed_data_dir=tmp_path / "missing",
         embedding_provider="qdrant_cloud",
+        embedding_model="test-embedding",
+        embedding_dimensions=384,
         qdrant_api_key="synthetic-secret",
         qdrant_url="https://example.com",
         llm_provider="groq",
+        groq_model="test-groq",
         groq_api_key="",
     )
     monkeypatch.setattr(check, "get_settings", lambda: settings)
@@ -38,6 +41,7 @@ def test_local_check_reports_unavailable_cuda_device(tmp_path, monkeypatch, caps
     settings = Settings(
         processed_data_dir=tmp_path,
         embedding_provider="local",
+        embedding_model="test-embedding",
         embedding_device="cuda:2",
         embedding_cache_dir=tmp_path,
         qdrant_url="http://localhost:6333",

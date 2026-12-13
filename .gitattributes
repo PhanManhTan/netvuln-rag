@@ -2,4 +2,4 @@
 /data/reference/nvd/product-kb/** -text
 /data/reference/nvd/version-gold/** -text
 /data/reference/nvd/qa100/2026-12-11/nvd-response.json -text
-/config/products.version-gold.json -text
+/src/config/products.version-gold.json -text

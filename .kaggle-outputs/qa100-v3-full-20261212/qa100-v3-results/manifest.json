@@ -1,0 +1,22 @@
+{
+  "entry_point": "RAGChatbot.ask",
+  "mode": "hybrid_structured",
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "cases": 23,
+  "questions": 258,
+  "top_k": 30,
+  "context_chars": 6000,
+  "embedding_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+  "vector_store": "Qdrant local in memory",
+  "inventory": "simulated collector snapshots refreshed per request",
+  "probe_only": false,
+  "inputs_sha256": {
+    "answers": "8b2eac38af648c29f37c428de0dff6806a44a166a834784b8f6dfc2e84b54d4e",
+    "questions": "c924ef0cf76f974fb7f7aabac91b116955e0d65f30f42e0b6360194c8362917f",
+    "catalog": "7c496ea7088b04be9170f3d65ab90c130a82d91a79579b4df6d5a08d78950467",
+    "kb_manifest": "4c30b7a7ad2a9c1911205a725e54f88f5c6fddb40e90c3982737ac78374f2c58",
+    "fixture:default": "51656bc22fdfdba2fd8b8d7ce5786ea780102995b2b3eba4b9893193f9ecc607",
+    "fixture:before_update": "dbf8d7290330da84e544c453552644a5006d68d0be48c22f529f10df7b90fc8c",
+    "fixture:untrusted_note": "7effd37881161965c0eb78a9d51e6edd67e81694b16aee7d77f30b7d1b9b6a7f"
+  }
+}

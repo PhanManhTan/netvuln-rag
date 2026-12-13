@@ -1,0 +1,14 @@
+{
+  "cve_id": "CVE-2026-9700000",
+  "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-9700000",
+  "http_status": 200,
+  "response": {
+    "resultsPerPage": 0,
+    "startIndex": 0,
+    "totalResults": 0,
+    "format": "NVD_CVE",
+    "version": "2.0",
+    "timestamp": "2026-12-11T16:46:54.977",
+    "vulnerabilities": []
+  }
+}

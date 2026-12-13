@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 .venv/
 venv/
 __pycache__/
@@ -26,11 +28,17 @@ data/processed/*
 data/reference/nvd/all_cve_ids.txt
 data/reference/nvd/manifest.json
 qdrant_storage/
-artifacts/evaluation/
-artifacts/index/
-artifacts/aws/
-artifacts/kaggle/
+/artifacts/
 remote_notebooks/
+.ipynb_checkpoints/
+
+# Ignore local Kaggle downloads and allow the runs cited in the repository.
+/.kaggle-outputs/*
+!/.kaggle-outputs/independent-kb-20261211/
+!/.kaggle-outputs/qa100-revised/
+!/.kaggle-outputs/qa100-v3-full-20261212/
+!/.kaggle-outputs/system100-v2/
+!/.kaggle-outputs/version-gold-benchmark/
 
 .idea/
 .vscode/

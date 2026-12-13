@@ -9,7 +9,7 @@ from data_pipeline import prepare
 
 
 @pytest.mark.parametrize(("statuses", "expected"), [([0, 0], 0), ([2], 2), ([0, 1], 1)])
-def test_prepare_with_evaluation_propagates_status(monkeypatch, statuses, expected):
+def test_prepare_with_evaluation_propagates_status(monkeypatch, tmp_path, statuses, expected):
     settings = Settings()
     monkeypatch.setattr(prepare, "get_settings", lambda: settings)
     monkeypatch.setattr(prepare, "check_new_collection", Mock())
@@ -19,12 +19,16 @@ def test_prepare_with_evaluation_propagates_status(monkeypatch, statuses, expect
     monkeypatch.setattr(prepare, "build_index", index)
     runner = Mock(side_effect=[SimpleNamespace(returncode=status) for status in statuses])
     monkeypatch.setattr(prepare.subprocess, "run", runner)
-    monkeypatch.setattr(sys, "argv", ["prepare", "--product", "openssh", "--evaluate", "--eval-limit", "5"])
+    data_dir = tmp_path / "chosen data"
+    artifacts_dir = tmp_path / "chosen results"
+    storage_args = ["--data-dir", str(data_dir), "--artifacts-dir", str(artifacts_dir)]
+    monkeypatch.setattr(sys, "argv", ["prepare", "--product", "openssh", "--evaluate", "--eval-limit", "5", *storage_args])
 
     assert prepare.main() == expected
     index.assert_called_once()
+    assert index.call_args.args[0] == data_dir / "processed" / "chunks"
     commands = [
-        call([sys.executable, "-m", "evaluation.build", "--from-processed"], check=False),
-        call([sys.executable, "-m", "evaluation.run", "--modes", "llm_raw", "llm_bm25", "rag", "--limit", "5"], check=False),
+        call([sys.executable, "-m", "evaluation.build", "--from-processed", *storage_args], check=False),
+        call([sys.executable, "-m", "evaluation.run", "--modes", "llm_raw", "llm_bm25", "rag", *storage_args, "--limit", "5"], check=False),
     ]
     assert runner.call_args_list == commands[:len(statuses)]

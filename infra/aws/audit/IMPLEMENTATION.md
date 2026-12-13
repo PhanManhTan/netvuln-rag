@@ -78,5 +78,5 @@ bootstrap/network issues before signing off P2/P3. Then build independent review
 CVE labels and automate the full experiment. The local one-case pilot cannot
 replace those gates.
 
-See [deployment instructions](../README.md), [implementation plan](../../../proposal/implementation-plan.md)
+See [deployment instructions](../README.md), the [collector guide](../../../collector/README.md),
 and [AWS middlebox routing](https://docs.aws.amazon.com/vpc/latest/userguide/intra-vpc-route.html).

@@ -20,6 +20,14 @@ def response_stream(events, *, ndjson=False):
     return response
 
 
+@pytest.fixture
+def generation_settings():
+    return Settings(
+        groq_api_key="test", groq_model="test-groq", gemini_api_key="test", gemini_model="test-gemini",
+        openai_api_key="test", openai_model="test-openai", ollama_url="http://localhost:11434", ollama_model="test-ollama",
+    )
+
+
 @pytest.mark.parametrize(("provider", "events", "tokens"), [
     ("groq", [
         {"choices": [{"delta": {"role": "assistant", "reasoning": "internal"}}]},
@@ -48,11 +56,11 @@ def response_stream(events, *, ndjson=False):
         {"type": "response.completed", "response": {"usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15}}},
     ], 15),
 ])
-def test_stream_collects_text_and_final_usage_for_each_provider(monkeypatch, provider, events, tokens):
+def test_stream_collects_text_and_final_usage_for_each_provider(monkeypatch, generation_settings, provider, events, tokens):
     response = response_stream(events, ndjson=provider == "ollama")
     post = Mock(return_value=response)
     monkeypatch.setattr("rag.generation.client.requests.post", post)
-    llm = client.BenchmarkClient(Settings(groq_api_key="test", gemini_api_key="test", openai_api_key="test"), 0, 0)
+    llm = client.BenchmarkClient(generation_settings, 0, 0)
     chunks = []
     llm.on_chunk = chunks.append
 
@@ -72,7 +80,7 @@ def test_stream_collects_text_and_final_usage_for_each_provider(monkeypatch, pro
     response.close.assert_called_once()
 
 
-def test_text_is_emitted_before_next_event_and_ttft_ignores_metadata_and_reasoning(monkeypatch):
+def test_text_is_emitted_before_next_event_and_ttft_ignores_metadata_and_reasoning(monkeypatch, generation_settings):
     elapsed = [0.0]
     chunks = []
     response = Mock()
@@ -97,7 +105,7 @@ def test_text_is_emitted_before_next_event_and_ttft_ignores_metadata_and_reasoni
     response.iter_lines.side_effect = lines
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
     monkeypatch.setattr(client, "time", SimpleNamespace(monotonic=lambda: elapsed[0]))
-    llm = client.BenchmarkClient(Settings(groq_api_key="test"), 0, 0)
+    llm = client.BenchmarkClient(generation_settings, 0, 0)
     llm.on_chunk = chunks.append
     assert llm.generate("", "Question", "groq") == "Xin chào."
     assert llm.attempts[0]["ttft_seconds"] == 0.4
@@ -112,10 +120,10 @@ def test_text_is_emitted_before_next_event_and_ttft_ignores_metadata_and_reasoni
     ("gemini", [{"promptFeedback": {"blockReason": "SAFETY"}}], "SAFETY"),
     ("ollama", [{"message": {"content": "partial"}, "done": False}], "before completion"),
 ])
-def test_stream_failures_do_not_return_partial_text_as_a_completed_answer(monkeypatch, provider, events, message):
+def test_stream_failures_do_not_return_partial_text_as_a_completed_answer(monkeypatch, generation_settings, provider, events, message):
     response = response_stream(events, ndjson=provider == "ollama")
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
-    llm = client.BenchmarkClient(Settings(groq_api_key="test", gemini_api_key="test", openai_api_key="test"), 0, 0)
+    llm = client.BenchmarkClient(generation_settings, 0, 0)
     llm.on_chunk = lambda text: None
     with pytest.raises(RuntimeError, match=message):
         llm.generate("", "Question", provider)
@@ -123,7 +131,7 @@ def test_stream_failures_do_not_return_partial_text_as_a_completed_answer(monkey
     response.close.assert_called_once()
 
 
-def test_sse_multiline_events_comments_and_utf8_bytes(monkeypatch):
+def test_sse_multiline_events_comments_and_utf8_bytes(monkeypatch, generation_settings):
     response = Mock()
     response.iter_lines.return_value = iter([
         b": keepalive", b"event: message", b"data: {\"choices\":",
@@ -132,12 +140,12 @@ def test_sse_multiline_events_comments_and_utf8_bytes(monkeypatch):
     ])
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
     chunks = []
-    llm = LLMClient(Settings(groq_api_key="test"), on_chunk=chunks.append)
+    llm = LLMClient(generation_settings, on_chunk=chunks.append)
     assert llm.generate("", "Question", "groq") == "Tiếng Việt"
     assert chunks == ["Tiếng Việt"]
 
 
-def test_stream_http_failure_still_retries_and_closes_both_connections(monkeypatch):
+def test_stream_http_failure_still_retries_and_closes_both_connections(monkeypatch, generation_settings):
     limited = Mock()
     status = requests.Response()
     status.status_code = 429
@@ -148,7 +156,7 @@ def test_stream_http_failure_still_retries_and_closes_both_connections(monkeypat
     monkeypatch.setattr(client, "time", SimpleNamespace(
         monotonic=lambda: elapsed[0], sleep=lambda delay: elapsed.__setitem__(0, elapsed[0] + delay),
     ))
-    llm = client.BenchmarkClient(Settings(groq_api_key="test"), 0, 1)
+    llm = client.BenchmarkClient(generation_settings, 0, 1)
     llm.on_chunk = lambda text: None
     assert llm.generate("", "Question", "groq") == "Answer"
     assert len(llm.attempts) == 2
