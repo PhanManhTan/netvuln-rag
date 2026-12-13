@@ -245,16 +245,18 @@ def test_cli_runs_raw_baseline_from_pinned_pages_without_processed_data(monkeypa
     run.write_json(run_dir / "manifest.json", {"product_id": "openssh", "status": "completed", "version_queries": queries})
     load_manifest = Mock(side_effect=AssertionError("Raw mode must use the raw run directly"))
     monkeypatch.setattr(run, "load_processed_manifest", load_manifest)
-    monkeypatch.setattr(sys, "argv", [*sys.argv, "--modes", "llm_raw"])
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--modes", "llm_raw", "--model", "chosen-groq-model"])
 
     assert run.main() == 0
     load_manifest.assert_not_called()
+    assert {call.kwargs["json"]["model"] for call in requests.post.call_args_list} == {"chosen-groq-model"}
     prompts = [call.kwargs["json"]["messages"][-1]["content"] for call in requests.post.call_args_list]
     evidence = [prompt.split("Evidence:\n", 1)[1] for prompt in prompts]
     assert len(evidence) == 2 and evidence[0] == evidence[1]
     assert evidence[0].count(json.dumps(raw, separators=(",", ":"))) == 1
     output_dir, = run_cli.iterdir()
     summary = json.loads((output_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["model"] == "chosen-groq-model"
     assert summary["raw_runs"] == {"openssh": "test-snapshot"}
     assert summary["raw"]["evidence_cve_recall"] == 1.0
     assert summary["llm_usage"]["llm_raw"]["total_tokens"] == 54

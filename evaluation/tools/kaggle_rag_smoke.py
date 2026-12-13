@@ -211,7 +211,7 @@ def main() -> None:
     provider = settings.llm_provider.strip().lower()
     if provider not in LLMClient.supported_providers:
         parser.error(f"Unsupported LLM_PROVIDER: {provider}")
-    model = (args.model or LLMClient(settings).model_name(provider)).strip()
+    model = (LLMClient(settings).model_name(provider) if args.model is None else args.model).strip()
     if not model:
         parser.error(f"Set {provider.upper()}_MODEL or pass --model")
     runtime = {

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from config.products import get_product_catalog
-from config.settings import Settings, add_storage_arguments, get_settings
+from config.settings import Settings, add_qdrant_arguments, add_storage_arguments, get_settings
 from data_pipeline.nvd import get_source_adapter
 from data_pipeline.process import load_processed_manifest, processed_snapshot_paths
 from evaluation.dataset import load_questions, validate_question_runs
@@ -122,6 +122,7 @@ def _dataset(settings: Settings, dataset: Path) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     add_storage_arguments(parser, artifacts=True)
+    add_qdrant_arguments(parser)
     parser.add_argument("--stage", choices=("crawl", "index", "chat", "evaluate"), default="chat")
     parser.add_argument("--dataset", type=Path, help="Question file for the evaluate stage")
     parser.add_argument("--output-dir", type=Path, help="Output directory override for evaluation")
@@ -129,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         settings = get_settings().with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
+        settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
     except (OSError, ValueError) as exc:
         print(f"[FAIL] Settings: {exc}")
         return 1

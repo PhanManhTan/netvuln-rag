@@ -13,7 +13,7 @@ from typing import Any, Iterable, Literal
 from pydantic import BaseModel, Field, model_validator
 from qdrant_client import QdrantClient, models
 
-from config.settings import EMBEDDING_PROVIDERS, Settings, add_storage_arguments, get_settings
+from config.settings import EMBEDDING_PROVIDERS, Settings, add_qdrant_arguments, add_storage_arguments, get_settings
 from data_pipeline.process import processed_snapshot_paths
 from data_pipeline.schemas import TextChunk
 
@@ -270,6 +270,7 @@ def main() -> int:
     settings = get_settings()
     parser = argparse.ArgumentParser(description="Embed chunks and upsert vectors and source metadata into Qdrant")
     add_storage_arguments(parser, artifacts=True)
+    add_qdrant_arguments(parser)
     parser.add_argument("--stage", choices=("all", "prepare", "push"), default="all")
     parser.add_argument("--input", type=Path, help="Chunk file or directory for all or prepare")
     parser.add_argument("--bundle", type=Path, help="Input/output file for prepare or push (default: ARTIFACTS_DIR/index/points.json)")
@@ -280,6 +281,7 @@ def main() -> int:
     parser.add_argument("--embedding-dimensions", type=int, help="Override EMBEDDING_DIMENSIONS for Qdrant Cloud indexing")
     args = parser.parse_args()
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
+    settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
     if args.stage == "prepare" and args.recreate:
         parser.error("--recreate applies to an upload")
     if args.stage == "push" and args.input is not None:

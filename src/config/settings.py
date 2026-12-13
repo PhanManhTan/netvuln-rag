@@ -59,6 +59,11 @@ def add_storage_arguments(parser: ArgumentParser, *, artifacts: bool = False) ->
         parser.add_argument("--artifacts-dir", type=Path, help="Override ARTIFACTS_DIR (relative to the repository root or absolute)")
 
 
+def add_qdrant_arguments(parser: ArgumentParser) -> None:
+    parser.add_argument("--qdrant-url", type=str.strip, help="Override QDRANT_URL for this run")
+    parser.add_argument("--qdrant-collection", type=str.strip, help="Override QDRANT_COLLECTION for this run")
+
+
 @dataclass(frozen=True)
 class ChunkOptions:
     sections: tuple[str, ...] | None = None
@@ -294,6 +299,15 @@ class Settings:
         if artifacts_dir is not None:
             paths["artifacts_dir"] = _resolve_project_path(artifacts_dir)
         return replace(self, **paths) if paths else self
+
+    def with_qdrant(self, *, url: str | None = None, collection: str | None = None) -> Settings:
+        if url is None and collection is None:
+            return self
+        return replace(
+            self,
+            qdrant_url=self.qdrant_url if url is None else url,
+            qdrant_collection=self.qdrant_collection if collection is None else collection,
+        )
 
     def resolve_chunking(self) -> ChunkOptions:
         return self.chunking if self.chunking is not None else ChunkOptions.from_env()

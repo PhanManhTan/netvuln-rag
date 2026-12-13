@@ -15,13 +15,15 @@ Run the example scripts from the repository root with the [uv environment](../RE
 
 ## Local LLM for benchmarks
 
+The [OpenSSH local pipeline notebook](notebooks/openssh_local_pipeline.ipynb) runs the repository commands from a fresh NVD crawl through local generation and reports the scores on the resulting draft questions.
+
 Use a local LLM for benchmark runs. The main README's Groq profile is for a quick interactive demo. Start Ollama and download `qwen2.5:3b` to check the local setup. [Ollama model page](https://ollama.com/library/qwen2.5:3b)
 
 ```bash
 ollama pull qwen2.5:3b
 ```
 
-The starter `.env` includes these values. `--provider ollama` selects the local backend for the standard and Version Gold runners even when `LLM_PROVIDER=groq` in `.env`. For QA100, set `LLM_PROVIDER=ollama` in the benchmark terminal because that runner reads the generation provider from settings.
+The starter `.env` includes these values. `--provider ollama` selects the local backend for the standard and Version Gold runners even when `LLM_PROVIDER=groq` in `.env`. In the standard runner, `--model` selects a registered model for that run. For QA100, set `LLM_PROVIDER=ollama` in the benchmark terminal because that runner reads the generation provider from settings.
 
 ```dotenv
 OLLAMA_URL=http://localhost:11434

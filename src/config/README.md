@@ -8,6 +8,8 @@ Set a profile's `version_scheme` to `openssh_portable` when its release suffix i
 
 Use the [uv setup](../../README.md#1-configure-the-project) and activate `.venv` before running scripts. Set these options in `.env` on a laptop or as environment variables in a notebook.
 
+Explicit CLI arguments take precedence over their matching environment variables for a single run. Omit the arguments to reuse `.env`. Index, prepare, chatbot, configuration checks, and the standard benchmark accept `--qdrant-url` and `--qdrant-collection`.
+
 | Setting | Local service or device | Remote service |
 | --- | --- | --- |
 | `LLM_PROVIDER` | `ollama` with the configured `OLLAMA_URL` and `OLLAMA_MODEL` | `groq`, `gemini`, or `openai`. Set the selected provider's key in `GROQ_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` |
@@ -29,7 +31,7 @@ OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:3b
 ```
 
-To keep Groq for the quickstart and select Ollama for a single benchmark, pass `--provider ollama` where supported. The benchmark uses the checkpoint served under `OLLAMA_MODEL`. [Local benchmark commands](../../evaluation/README.md#local-llm-for-benchmarks)
+To keep Groq for the quickstart and select Ollama for a single standard benchmark, pass `--provider ollama`. Add `--model` to select a specific registered checkpoint, or use `OLLAMA_MODEL` in `.env`. [Local benchmark commands](../../evaluation/README.md#local-llm-for-benchmarks)
 
 ## Use an OpenSSH profile
 

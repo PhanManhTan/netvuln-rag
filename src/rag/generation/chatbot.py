@@ -8,7 +8,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
-from config.settings import EMBEDDING_PROVIDERS, Settings, add_storage_arguments, get_settings
+from config.settings import EMBEDDING_PROVIDERS, Settings, add_qdrant_arguments, add_storage_arguments, get_settings
 from rag.generation.answers import STRUCTURED_ANSWER_INSTRUCTION, find_citation_ids, parse_answer
 from rag.generation.client import LLMClient
 from rag.generation.structured_version_answer import build_structured_version_answer
@@ -331,6 +331,7 @@ def _print_response(response: dict[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Chat with NetVuln RAG")
     add_storage_arguments(parser)
+    add_qdrant_arguments(parser)
     parser.add_argument("--text", help="Send one question and exit")
     parser.add_argument("--provider", type=str.lower, choices=LLMClient.supported_providers, help="Override LLM_PROVIDER")
     parser.add_argument("--model", help="Override the generation model for the selected provider")
@@ -340,8 +341,11 @@ def main() -> int:
     parser.add_argument("--top-k", type=int)
     parser.add_argument("--stream", action="store_true", help="Show live LLM output before the final checked answer")
     args = parser.parse_args()
+    if args.top_k is not None and args.top_k < 1:
+        parser.error("--top-k must be positive")
 
     settings = get_settings().with_storage(data_dir=args.data_dir)
+    settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
     provider = (args.provider or settings.llm_provider).strip().lower()
     if args.model is not None:
         if provider not in LLMClient.supported_providers or not args.model.strip():
@@ -359,7 +363,7 @@ def main() -> int:
     chatbot = RAGChatbot(settings)
     if args.stream:
         chatbot.llm.on_chunk = lambda text: print(text, end="", flush=True)
-    top_k = args.top_k or settings.top_k
+    top_k = settings.top_k if args.top_k is None else args.top_k
 
     if args.text:
         if args.stream:

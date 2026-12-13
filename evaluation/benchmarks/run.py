@@ -8,6 +8,7 @@ import math
 import os
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from functools import partial
 from itertools import combinations
@@ -15,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from config.products import get_product_catalog
-from config.settings import add_storage_arguments, get_settings
+from config.settings import add_qdrant_arguments, add_storage_arguments, get_settings
 from data_pipeline.cve_catalog import load_catalog, load_catalog_manifest
 from data_pipeline.process import load_processed_manifest, resolve_processed_artifact
 from evaluation.baselines import Evidence, bm25_context, document_contexts, raw_contexts, raw_snapshot_ids
@@ -176,6 +177,7 @@ def main() -> int:
     settings = get_settings()
     parser = argparse.ArgumentParser(description=__doc__)
     add_storage_arguments(parser, artifacts=True)
+    add_qdrant_arguments(parser)
     parser.add_argument(
         "--dataset",
         type=Path,
@@ -198,6 +200,7 @@ def main() -> int:
         default=settings.llm_provider.strip().lower(),
     )
     parser.add_argument("--top-k", type=int, default=settings.top_k)
+    parser.add_argument("--model", type=str.strip, help="Override the model for the selected LLM provider")
     parser.add_argument("--limit", type=int, default=os.getenv("EVAL_LIMIT") or None)
     modes_group = parser.add_mutually_exclusive_group()
     modes_group.add_argument("--with-documents", action="store_true", help="Run LLM-only, fixed documents, and RAG")
@@ -213,8 +216,13 @@ def main() -> int:
     parser.add_argument("--stream", action="store_true", help="Print live LLM output and record time to first text delta")
     args = parser.parse_args()
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
+    settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
     if args.provider not in LLMClient.supported_providers:
         parser.error(f"Unsupported LLM provider: {args.provider}")
+    if args.model is not None:
+        if not args.model:
+            parser.error("--model must be nonempty")
+        settings = replace(settings, **{f"{args.provider}_model": args.model})
     if args.top_k < 1 or (args.limit is not None and args.limit < 1):
         parser.error("--top-k and --limit must be positive")
     if args.context_max_chars is not None and args.context_max_chars < 1:

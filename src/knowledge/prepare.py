@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from config.products import get_product_catalog
-from config.settings import add_storage_arguments, get_settings
+from config.settings import add_qdrant_arguments, add_storage_arguments, get_settings
 from data_pipeline.crawl import crawl_product
 from data_pipeline.index import build_index, check_new_collection
 from data_pipeline.process import add_chunk_arguments, apply_chunk_arguments, process_data
@@ -37,6 +37,7 @@ def main() -> int:
     parser.add_argument("--eval-limit", type=_positive_int, help="Maximum questions to benchmark with --evaluate")
     add_chunk_arguments(parser)
     add_storage_arguments(parser, artifacts=True)
+    add_qdrant_arguments(parser)
     args = parser.parse_args()
     if args.run != "latest" and not args.skip_crawl:
         parser.error("--run chỉ dùng được với --skip-crawl")
@@ -47,6 +48,7 @@ def main() -> int:
     if args.evaluate and args.limit is not None and not args.skip_crawl:
         parser.error("--evaluate requires a complete crawl. Use --eval-limit to shorten the benchmark.")
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
+    settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
     settings = apply_chunk_arguments(parser, args, settings)
     if not args.skip_index and not args.recreate_index:
         check_new_collection(settings)
@@ -88,6 +90,9 @@ def main() -> int:
     if build.returncode:
         return build.returncode
     command = [sys.executable, "-m", "evaluation.run", "--modes", "llm_raw", "llm_bm25", "rag", *storage_args]
+    for flag, value in (("--qdrant-url", args.qdrant_url), ("--qdrant-collection", args.qdrant_collection)):
+        if value is not None:
+            command.extend([flag, value])
     if args.eval_limit is not None:
         command.extend(["--limit", str(args.eval_limit)])
     print("[evaluation] comparing raw, BM25, and RAG", flush=True)

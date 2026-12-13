@@ -77,7 +77,8 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
     bundle = tmp_path / "index-input.json"
     other_provider = "qdrant_cloud" if provider == "local" else "local"
     monkeypatch.setattr(indexer, "get_settings", lambda: replace(
-        settings, embedding_provider=other_provider, embedding_model="fallback-model", embedding_dimensions=None,
+        settings, qdrant_url="http://localhost:6334", qdrant_collection="env-collection", embedding_provider=other_provider,
+        embedding_model="fallback-model", embedding_dimensions=None,
     ))
     monkeypatch.setenv("EMBEDDING_DIMENSIONS", "invalid-env-value")
     monkeypatch.setattr(indexer, "_connect", lambda _: pytest.fail("Preparing input must not open Qdrant"))
@@ -95,10 +96,19 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
         indexer.push_index_input(prepared, replace(settings, embedding_model="another-model"))
 
     uploaded = FakeClient()
-    monkeypatch.setattr(indexer, "_connect", lambda _: uploaded)
+
+    def connect_to_selected_qdrant(settings):
+        assert settings.qdrant_url == "http://127.0.0.1:6333"
+        assert settings.qdrant_collection == "cli-collection"
+        return uploaded
+
+    monkeypatch.setattr(indexer, "_connect", connect_to_selected_qdrant)
     monkeypatch.setattr(indexer, "_encode_local", lambda *args: pytest.fail("Push must reuse the saved input"))
     monkeypatch.setattr(indexer, "prepare_index_input", lambda *args: pytest.fail("Push must not read chunks"))
-    monkeypatch.setattr("sys.argv", ["data_pipeline.index", "--stage", "push", "--bundle", str(bundle), *embedding_args])
+    monkeypatch.setattr("sys.argv", [
+        "data_pipeline.index", "--stage", "push", "--bundle", str(bundle),
+        "--qdrant-url", "http://127.0.0.1:6333", "--qdrant-collection", "cli-collection", *embedding_args,
+    ])
     assert indexer.main() == 0
     assert [point.model_dump(mode="json") for point in uploaded.points] == [
         point.model_dump(mode="json") for point in client.points

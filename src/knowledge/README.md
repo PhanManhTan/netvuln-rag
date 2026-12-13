@@ -92,10 +92,10 @@ This reads the published `chunks.jsonl` files and saves `$ARTIFACTS_DIR/index/po
 ### Push to Qdrant
 
 ```bash
-python src/knowledge/index.py --stage push
+python src/knowledge/index.py --stage push --qdrant-url "http://127.0.0.1:6333"
 ```
 
-This reads the saved file and upserts into `QDRANT_COLLECTION` at `QDRANT_URL`. Qdrant Cloud Inference computes vectors during that upsert. Use `--bundle` on both commands to choose a different file or transfer it between machines. Keep the same embedding settings when pushing the file. Run `python src/knowledge/index.py` to prepare and push in one command.
+This reads the saved file and upserts into the selected Qdrant collection. `--qdrant-url` and `--qdrant-collection` take precedence over `QDRANT_URL` and `QDRANT_COLLECTION` in `.env`. Qdrant Cloud Inference computes vectors during the upsert. Use `--bundle` on both commands to choose a different file or transfer it between machines. Keep the same embedding settings when pushing the file. Run `python src/knowledge/index.py` to prepare and push in one command.
 
 ### Run all stages in order
 

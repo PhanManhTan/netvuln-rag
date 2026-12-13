@@ -1,0 +1,14 @@
+{
+  "id": "tnphanmnh/netvuln-local-full-pipeline",
+  "title": "NetVuln Local Full Pipeline",
+  "code_file": "openssh_local_pipeline.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
