@@ -88,12 +88,16 @@ def test_version_questions_use_positive_claims_and_distinct_retrieval_ranks():
                           for cve in (FIRST, SECOND, EXTRA)],
         },
         {"id": "q2", "case_id": "empty", "verdict": "insufficient_evidence", "affected_cves": []},
+        {"id": "q3", "case_id": "version", "status": "error", "output_error": "invalid_structured_answer"},
     ]
     report = score_qa(answers, records, results, retrieval_k=2)
     assert report["questions"][0]["extra_cve_review"] == {EXTRA: "verified_missing_cpe"}
     assert report["questions"][1]["cve_set"] is None
     summary = report["by_question_type"]["list_by_version"]
     assert summary["macro_cve"] == {"precision": 1.0, "recall": 0.5, "f1": 2 / 3}
+    assert summary["end_to_end_macro_cve"] == {"precision": 0.5, "recall": 0.25, "f1": 1 / 3}
+    assert summary["cve_set_questions_eligible"] == 2
+    assert summary["cve_set_questions_missing_prediction"] == 1
     assert summary["retrieval_recall_at_k"]["coverage"] == 1.0
     assert summary["citation_recall"]["coverage"] == 0.5
     assert summary["citation_precision"]["precision"] == 1.0

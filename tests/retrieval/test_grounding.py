@@ -5,6 +5,7 @@ import pytest
 
 from config.settings import Settings
 from data_pipeline.versioning import MatchStatus, VersionDecision
+from rag.generation.answers import VERSION_LIST_ANSWER_INSTRUCTION
 from rag.generation.chatbot import RAGChatbot
 from rag.retrieval.models import ParsedQuery, QueryIntent, SearchBundle, SearchResult
 from rag.retrieval.retriever import Retriever
@@ -40,6 +41,29 @@ def test_rag_validates_cve_mentions_and_reports_only_cited_sources(answer, statu
     assert [item["source_id"] for item in result["citations"]] == citations
     assert result["retrieved_evidence_cves"] == ["CVE-2024-0001", "CVE-2024-0002"]
     assert "Cite supporting evidence by default" in llm.generate.call_args.args[0]
+    assert VERSION_LIST_ANSWER_INSTRUCTION not in llm.generate.call_args.args[0]
+
+
+def test_version_inventory_uses_compact_cited_list_instructions():
+    settings = Settings(rag_retrieval_mode="hybrid_cpe")
+    retriever = Retriever(settings)
+    query = ParsedQuery("Which CVEs affect OpenSSH 9.7p1?", QueryIntent.VERSION_INVENTORY)
+    retriever.search = Mock(return_value=SearchBundle(
+        query=query,
+        results=[SearchResult("chunk", 1, "CVE-2024-6387", "applicability", "Affected", "https://example.test/advisory")],
+        version_matches=[VersionDecision("CVE-2024-6387", "9.7p1", MatchStatus.AFFECTED, "NVD membership")],
+    ))
+    llm = Mock()
+    llm.generate.return_value = json.dumps({
+        "verdict": "affected", "answer": "CVE-2024-6387 [S1]",
+        "asserted_cves": ["CVE-2024-6387"], "affected_cves": ["CVE-2024-6387"],
+    })
+
+    result = RAGChatbot(settings, retriever, llm).ask(query.original)
+
+    assert result["affected_cves"] == ["CVE-2024-6387"]
+    assert [item["source_id"] for item in result["citations"]] == ["S1"]
+    assert VERSION_LIST_ANSWER_INSTRUCTION in llm.generate.call_args.args[0]
 
 
 def test_chat_uses_configured_context_budget_unless_overridden():

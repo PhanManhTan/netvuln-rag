@@ -24,7 +24,7 @@ from pathlib import Path
 import rag.generation as _generation
 from data_pipeline.schemas import VulnerabilityRecord
 from data_pipeline.versioning import MatchStatus, VersionMatcher
-from rag.generation.answers import STRUCTURED_ANSWER_INSTRUCTION, parse_answer
+from rag.generation.answers import STRUCTURED_ANSWER_INSTRUCTION, VERSION_LIST_ANSWER_INSTRUCTION, parse_answer
 
 try:  # same helper the retriever uses for severity filters
     from rag.retrieval.retriever import selected_cvss
@@ -33,7 +33,7 @@ except ImportError:  # qdrant-client is not installed in lightweight environment
         return next((record.cvss_by_version[v] for v in ("4.0", "3.1", "3.0") if v in record.cvss_by_version), record.cvss)
 
 PROMPTS = json.loads((Path(_generation.__file__).parent / "prompts.json").read_text(encoding="utf-8"))
-SYSTEM = PROMPTS["rag_system_prompt"] + "\n\n" + STRUCTURED_ANSWER_INSTRUCTION
+SYSTEM = "\n\n".join((PROMPTS["rag_system_prompt"], STRUCTURED_ANSWER_INSTRUCTION, VERSION_LIST_ANSWER_INSTRUCTION))
 USER_TEMPLATE = PROMPTS["rag_user_template"]
 MATCHER = VersionMatcher()
 BRANCH = re.compile(r"^\d+\.\d+")

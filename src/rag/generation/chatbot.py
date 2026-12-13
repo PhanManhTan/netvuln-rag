@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from config.settings import EMBEDDING_PROVIDERS, Settings, add_qdrant_arguments, add_storage_arguments, get_settings
-from rag.generation.answers import STRUCTURED_ANSWER_INSTRUCTION, find_citation_ids, parse_answer
+from rag.generation.answers import (
+    STRUCTURED_ANSWER_INSTRUCTION, VERSION_LIST_ANSWER_INSTRUCTION, find_citation_ids, parse_answer,
+)
 from rag.generation.client import LLMClient
 from rag.generation.structured_version_answer import build_structured_version_answer
 from rag.identifiers import find_cve_ids
@@ -154,7 +156,10 @@ class RAGChatbot:
                 "Missing advisories do not establish that the device is safe.\n\n"
             )
         context, sources = self.retriever.format_context(bundle, max_chars=max(0, budget - len(inventory_context)))
-        response = self.answer_with_evidence(bundle.query.original, inventory_context + context, sources, provider)
+        response = self.answer_with_evidence(
+            bundle.query.original, inventory_context + context, sources, provider,
+            version_inventory=bundle.query.intent == QueryIntent.VERSION_INVENTORY,
+        )
         if service is not None:
             response.update(inventory_status="ready", device=asdict(service))
             if not sources or response["status"] == "error":
@@ -229,6 +234,8 @@ class RAGChatbot:
         context: str,
         sources: list[dict[str, str]],
         provider: str | None = None,
+        *,
+        version_inventory: bool = False,
     ) -> dict[str, Any]:
         allowed_ids = {source["vulnerability_id"].upper() for source in sources}
         metadata = {"retrieved_evidence_cves": sorted(allowed_ids)}
@@ -248,12 +255,11 @@ class RAGChatbot:
             }
 
         user_prompt = self.prompts["rag_user_template"].format(question=question, context=context)
+        system_prompt = self.prompts["rag_system_prompt"] + "\n\n" + STRUCTURED_ANSWER_INSTRUCTION
+        if version_inventory:
+            system_prompt += "\n\n" + VERSION_LIST_ANSWER_INSTRUCTION
         try:
-            raw_answer = self.llm.generate(
-                self.prompts["rag_system_prompt"] + "\n\n" + STRUCTURED_ANSWER_INSTRUCTION,
-                user_prompt,
-                provider,
-            )
+            raw_answer = self.llm.generate(system_prompt, user_prompt, provider)
         except Exception as exc:
             return {
                 "status": "error",

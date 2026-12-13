@@ -31,6 +31,11 @@ For questions about a software version, affected_cves is the subset of asserted_
 you identify as affecting the requested version within the requested filters.
 Use [] when there are no supported positive matches or the question has no version scope.
 """.strip()
+VERSION_LIST_ANSWER_INSTRUCTION = (
+    "For a version-list question, keep the introduction to one short sentence. "
+    "List each matching CVE once in answer, with its source label next to it. "
+    "Give per-CVE explanations only when requested. Keep the JSON fields above."
+)
 
 
 def find_citation_ids(answer: str) -> set[str]:

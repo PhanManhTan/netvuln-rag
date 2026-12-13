@@ -209,7 +209,9 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
                     with paths[mode].open("a", encoding="utf-8", newline="\n") as output:
                         output.write(json.dumps(row, ensure_ascii=False) + "\n")
                     results[mode].append(row)
-                    print(f"{mode} {len(results[mode])}/{len(questions)} {question['id']} {response['status']}", flush=True)
+                    output_error = response.get("output_error")
+                    detail = f" ({output_error})" if output_error else ""
+                    print(f"{mode} {len(results[mode])}/{len(questions)} {question['id']} {response['status']}{detail}", flush=True)
                     if requests:
                         print(f"generation: {json.dumps(requests)}", flush=True)
                     if args.show_answers:

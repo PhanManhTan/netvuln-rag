@@ -51,7 +51,8 @@ def score_version_answer(text: str, gold: set[str], evidence: dict[str, str]) ->
         return {"reward": FORMAT_FAILURE, "format_ok": 0.0}
     predicted = set(parsed.affected_cves)
     shown = set(evidence.values())
-    hallucinated = predicted - shown
+    hallucinated = set(find_cve_ids(parsed.answer)) - shown
+    unsupported_citations = find_citation_ids(parsed.answer) - evidence.keys()
     expected_verdict = "affected" if gold else "insufficient_evidence"
     parts = {
         "f1": _f1(predicted, gold),
@@ -60,11 +61,13 @@ def score_version_answer(text: str, gold: set[str], evidence: dict[str, str]) ->
         "citation": _citation_recall(parsed.answer, predicted & gold, evidence),
     }
     false_positives = (predicted & shown) - gold
-    penalty = min(1.0, HALLUCINATION_PENALTY * len(hallucinated)) + min(0.5, FALSE_POSITIVE_PENALTY * len(false_positives))
+    unsupported = len(hallucinated) + len(unsupported_citations)
+    penalty = min(1.0, HALLUCINATION_PENALTY * unsupported) + min(0.5, FALSE_POSITIVE_PENALTY * len(false_positives))
     reward = (W_F1 * parts["f1"] + W_EXACT * parts["exact"]
               + W_VERDICT * parts["verdict"] + W_CITE * parts["citation"] - penalty)
     return {"reward": max(-1.0, min(1.0, reward)), "format_ok": 1.0,
-            "hallucinated": float(len(hallucinated)), "false_positives": float(len(false_positives)), **parts}
+            "hallucinated": float(len(hallucinated)), "unsupported_citations": float(len(unsupported_citations)),
+            "false_positives": float(len(false_positives)), **parts}
 
 
 def _text(completion: Any) -> str:

@@ -37,6 +37,14 @@ def test_wrong_citation_label_loses_citation_credit():
     assert score_version_answer(wrong, GOLD, EVIDENCE)["citation"] == 0
 
 
+def test_grounding_penalizes_unsupported_cves_and_labels_in_answer_text():
+    text = "CVE-2024-0001 [S1]; CVE-2024-0002 [S2]; CVE-2099-0001 [S99]."
+    result = score_version_answer(answer(sorted(GOLD), text), GOLD, EVIDENCE)
+    assert result["exact"] == 1.0
+    assert result["hallucinated"] == result["unsupported_citations"] == 1
+    assert result["reward"] == 0.0
+
+
 def test_empty_gold_rewards_abstention_not_a_list():
     abstain = answer([], verdict="insufficient_evidence")
     assert score_version_answer(abstain, set(), EVIDENCE)["reward"] == 1.0

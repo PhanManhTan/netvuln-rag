@@ -3,9 +3,8 @@
     python training/grpo_train.py --data data/sft/version-list-v1 \
         --adapter artifacts/sft/qwen3-4b-version-v1 --output artifacts/rl/qwen3-4b-version-v1
 
-No human reference is needed: gold_affected comes from NVD CPE rules and
-evidence_map from the prompt itself. Start with --max-steps 100 and read the
-logged reward components before committing to a long run.
+Gold comes from NVD CPE rules and evidence_map from the prompt itself.
+Start with a short run and check reward variation and gradients in training_signal.json.
 """
 
 from __future__ import annotations
@@ -42,6 +41,8 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--generations", type=int, default=4)
+    parser.add_argument("--batch-size", type=int, help="Per-device training batch size. Defaults to --generations.")
+    parser.add_argument("--temperature", type=float, default=0.8, help="Sampling temperature for GRPO completions")
     parser.add_argument("--max-completion", type=int, default=1024)
     parser.add_argument("--max-prompt-length", type=int, default=5120)
     parser.add_argument("--max-steps", type=int, default=200)
@@ -49,6 +50,8 @@ def main() -> int:
     parser.add_argument("--lr", type=float, default=5e-6)
     parser.add_argument("--limit", type=int, help="Use only the first N prompts")
     args = parser.parse_args()
+    if args.temperature <= 0 or args.generations < 2 or (args.batch_size is not None and args.batch_size < 1):
+        parser.error("Use a positive temperature and batch size and at least two generations")
 
     import torch
     from datasets import Dataset
@@ -65,17 +68,34 @@ def main() -> int:
     model = PeftModel.from_pretrained(base, args.adapter, is_trainable=True)
     config = GRPOConfig(
         output_dir=str(args.output), learning_rate=args.lr, max_steps=args.max_steps,
-        per_device_train_batch_size=args.generations, gradient_accumulation_steps=args.gradient_accumulation,
+        per_device_train_batch_size=args.batch_size or args.generations,
+        gradient_accumulation_steps=args.gradient_accumulation,
         max_prompt_length=args.max_prompt_length,
         num_generations=args.generations, max_completion_length=args.max_completion,
-        temperature=0.8, beta=0.0, gradient_checkpointing=True, fp16=True, bf16=False,
-        logging_steps=2, save_steps=50, save_total_limit=2, report_to="none", seed=7)
+        temperature=args.temperature, mask_truncated_completions=True,
+        beta=0.0, gradient_checkpointing=True, fp16=True, bf16=False,
+        logging_steps=1, save_steps=50, save_total_limit=2, report_to="none", seed=7)
     trainer = GRPOTrainer(
         model=model, reward_funcs=[grpo_reward], args=config, processing_class=tokenizer,
         train_dataset=Dataset.from_list(load_prompts(args.data / "train.jsonl", args.limit)))
     trainer.train()
     trainer.save_model(str(args.output))
     trainer.save_state()
+    steps = [row for row in trainer.state.log_history if "frac_reward_zero_std" in row]
+    gradient_norms = [row["grad_norm"] for row in steps if row.get("grad_norm") is not None]
+    signal = {
+        "steps_logged": len(steps),
+        "steps_with_varied_rewards": sum(row["frac_reward_zero_std"] < 1.0 for row in steps),
+        "steps_reporting_gradient_norm": len(gradient_norms),
+        "steps_with_nonzero_gradient": sum(0 < norm < float("inf") for norm in gradient_norms),
+        "mean_truncated_completion_fraction": (
+            sum(row["completions/clipped_ratio"] for row in steps) / len(steps) if steps else None
+        ),
+    }
+    (args.output / "training_signal.json").write_text(json.dumps(signal, indent=2) + "\n", encoding="utf-8")
+    print(f"GRPO training signal: {json.dumps(signal)}", flush=True)
+    if steps and (not signal["steps_with_varied_rewards"] or (gradient_norms and not signal["steps_with_nonzero_gradient"])):
+        print("GRPO did not log a usable learning signal. Treat this adapter as a training pilot.", file=sys.stderr)
     return 0
 
 

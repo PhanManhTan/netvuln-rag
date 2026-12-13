@@ -219,6 +219,8 @@ def _score_set(required: set[str], predicted: set[str]) -> dict:
 def _summarize_questions(scored: list[dict], retrieval_k: int) -> dict:
     eligible = [row for row in scored if row["required_cves"]]
     sets = [row["cve_set"] for row in eligible if row["cve_set"] is not None]
+    cve_sets_expected = sum(bool(row["f1_required_cves"]) for row in eligible)
+    set_metrics = ("precision", "recall", "f1")
     verdicts = [row["verdict_correct"] for row in scored if row["verdict_correct"] is not None]
     citation_links = sum(row["citation_links"]["total"] for row in eligible)
     valid_links = sum(row["citation_links"]["valid"] for row in eligible)
@@ -233,7 +235,13 @@ def _summarize_questions(scored: list[dict], retrieval_k: int) -> dict:
         "questions_requiring_cves": len(eligible),
         "asserted_cves": _summarize_coverage(eligible, "asserted_cves"),
         "nvd_references": _summarize_coverage(eligible, "nvd_references"),
-        "macro_cve": {name: mean(row[name] for row in sets) if sets else None for name in ("precision", "recall", "f1")},
+        "macro_cve": {name: mean(row[name] for row in sets) if sets else None for name in set_metrics},
+        "end_to_end_macro_cve": {
+            name: sum(row[name] for row in sets) / cve_sets_expected if cve_sets_expected else None
+            for name in set_metrics
+        },
+        "cve_set_questions_eligible": cve_sets_expected,
+        "cve_set_questions_missing_prediction": cve_sets_expected - len(sets),
         "cve_set_questions_scored": len(sets),
         "cve_set_exact_questions": sum(row["exact"] for row in sets),
         "cve_set_questions_with_errors": sum(not row["exact"] for row in sets),
