@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -47,9 +48,13 @@ def main() -> int:
     parser.add_argument("--max-prompt-length", type=int, default=5120)
     parser.add_argument("--max-steps", type=int, default=200)
     parser.add_argument("--gradient-accumulation", type=int, default=8)
+    parser.add_argument("--precision", choices=("fp16", "bf16"), default=os.getenv("NETVULN_GPU_PRECISION") or "fp16",
+                        help="Override NETVULN_GPU_PRECISION (default: fp16)")
     parser.add_argument("--lr", type=float, default=5e-6)
     parser.add_argument("--limit", type=int, help="Use only the first N prompts")
     args = parser.parse_args()
+    if args.precision not in {"fp16", "bf16"}:
+        parser.error("NETVULN_GPU_PRECISION must be fp16 or bf16")
     if args.temperature <= 0 or args.generations < 2 or (args.batch_size is not None and args.batch_size < 1):
         parser.error("Use a positive temperature and batch size and at least two generations")
 
@@ -59,12 +64,16 @@ def main() -> int:
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     from trl import GRPOConfig, GRPOTrainer
 
+    bf16 = args.precision == "bf16"
+    if bf16 and not torch.cuda.is_bf16_supported(including_emulation=False):
+        parser.error("bf16 requires native CUDA support. Use --precision fp16 on T4.")
+    dtype = torch.bfloat16 if bf16 else torch.float16
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     base = AutoModelForCausalLM.from_pretrained(
-        args.model, device_map="auto", torch_dtype=torch.float16,
+        args.model, device_map="auto", torch_dtype=dtype,
         quantization_config=BitsAndBytesConfig(
             load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
-            bnb_4bit_compute_dtype=torch.float16))
+            bnb_4bit_compute_dtype=dtype))
     model = PeftModel.from_pretrained(base, args.adapter, is_trainable=True)
     config = GRPOConfig(
         output_dir=str(args.output), learning_rate=args.lr, max_steps=args.max_steps,
@@ -73,7 +82,7 @@ def main() -> int:
         max_prompt_length=args.max_prompt_length,
         num_generations=args.generations, max_completion_length=args.max_completion,
         temperature=args.temperature, mask_truncated_completions=True,
-        beta=0.0, gradient_checkpointing=True, fp16=True, bf16=False,
+        beta=0.0, gradient_checkpointing=True, fp16=not bf16, bf16=bf16,
         logging_steps=1, save_steps=50, save_total_limit=2, report_to="none", seed=7)
     trainer = GRPOTrainer(
         model=model, reward_funcs=[grpo_reward], args=config, processing_class=tokenizer,

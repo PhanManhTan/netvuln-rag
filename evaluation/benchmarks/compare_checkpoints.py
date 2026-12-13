@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from hashlib import file_digest
 from pathlib import Path
 from time import perf_counter
@@ -98,11 +99,17 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--embedding-path", type=Path, required=True)
     parser.add_argument("--embedding-device", default="cpu")
+    parser.add_argument("--precision", choices=("fp16", "bf16"), default=os.getenv("NETVULN_GPU_PRECISION") or "fp16",
+                        help="Override NETVULN_GPU_PRECISION (default: fp16)")
+    parser.add_argument("--quantization", choices=("nf4", "none"), default="nf4",
+                        help="Use unquantized weights with 'none' when GPU memory allows")
     parser.add_argument("--context-chars", type=int, required=True)
     parser.add_argument("--max-new-tokens", type=int, required=True)
     parser.add_argument("--top-k", type=int, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.precision not in {"fp16", "bf16"}:
+        parser.error("NETVULN_GPU_PRECISION must be fp16 or bf16")
     if min(args.context_chars, args.max_new_tokens, args.top_k) < 1:
         parser.error("Context budget, output budget and top-k must be positive")
     stages = [stage for stage in STAGES if stage in args.stages]
@@ -121,16 +128,23 @@ def main(argv: list[str] | None = None) -> None:
     if args.out.exists():
         parser.error(f"Choose a new output directory: {args.out}")
     if not torch.cuda.is_available():
-        parser.error("A CUDA GPU is required for the 4-bit model")
+        parser.error("A CUDA GPU is required for the checkpoint benchmark")
+    bf16 = args.precision == "bf16"
+    if bf16 and not torch.cuda.is_bf16_supported(including_emulation=False):
+        parser.error("bf16 requires native CUDA support. Use --precision fp16 on T4.")
+    dtype = torch.bfloat16 if bf16 else torch.float16
+    quantization = None
+    if args.quantization == "nf4":
+        quantization = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=dtype,
+        )
 
     expected_ids = [row["id"] for row in read_jsonl(args.snapshot / "questions.jsonl")]
     tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     model = AutoModelForCausalLM.from_pretrained(
-        args.model, revision=args.revision, device_map={"": 0}, torch_dtype=torch.float16,
-        quantization_config=BitsAndBytesConfig(
-            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
-            bnb_4bit_compute_dtype=torch.float16,
-        ),
+        args.model, revision=args.revision, device_map={"": 0}, torch_dtype=dtype,
+        quantization_config=quantization,
     ).eval()
     benchmark_args = [
         "--kb", str(args.kb), "--snapshot", str(args.snapshot), "--embedding-path", str(args.embedding_path),
@@ -158,6 +172,7 @@ def main(argv: list[str] | None = None) -> None:
 
     result = {
         "model": args.model, "model_revision": args.revision, "gpu": torch.cuda.get_device_name(0),
+        "precision": args.precision, "quantization": args.quantization, "embedding_device": args.embedding_device,
         "evaluation_mode": "hybrid_cpe", "context_chars": args.context_chars, "max_new_tokens": args.max_new_tokens,
         "adapter_weights_sha256": adapter_sha256, "comparison": comparison,
     }
