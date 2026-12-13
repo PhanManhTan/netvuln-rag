@@ -74,3 +74,22 @@ def test_ttft_uses_only_measured_attempts_and_preserves_missing_old_logs():
     old = summarize_performance([{"llm_requests": [{"succeeded": True, "latency_seconds": 1}]}])
     assert old["average_ttft_seconds"] is None
     assert format_performance(old, "average_ttft_seconds") == "NOT RECORDED"
+
+
+def test_per_token_metrics_use_matching_successful_attempts():
+    usage = summarize_performance([{"llm_requests": [
+        {"succeeded": True, "output_tokens": 11, "ttft_seconds": 0.5, "latency_seconds": 1.5},
+        {"succeeded": True, "output_tokens": 3, "ttft_seconds": 0.5, "latency_seconds": 1.5,
+         "prefill_seconds": 0.3, "decode_seconds": 0.6},
+        {"succeeded": True, "output_tokens": 1, "ttft_seconds": 0.5, "latency_seconds": 0.6,
+         "prefill_seconds": 0, "decode_seconds": 0.1},
+        {"succeeded": True, "output_tokens": 50, "latency_seconds": 0.5, "ttft_seconds": 2},
+        {"succeeded": False, "output_tokens": 50, "latency_seconds": 3, "ttft_seconds": 1,
+         "decode_seconds": 3},
+    ]}])
+    assert usage["average_tpot_seconds"] == pytest.approx(0.3)
+    assert usage["p95_tpot_seconds"] == pytest.approx(0.48)
+    assert usage["tpot_reported_attempts"] == 2
+    assert usage["average_prefill_seconds"] == pytest.approx(0.15)
+    assert usage["decode_seconds_per_token"] == pytest.approx(0.7 / 4)
+    assert usage["decode_reported_attempts"] == 2

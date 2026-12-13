@@ -18,6 +18,7 @@ from data_pipeline.product_kb import process_product_snapshot
 from evaluation.client import BenchmarkClient
 from evaluation.lab_dataset import read_jsonl
 from evaluation.llm_metrics import summarize_generation
+from evaluation.performance import PROVIDER_TIMING_FIELDS
 from evaluation.qa_rubric import VERSION_SOURCE_REVIEW, apply_version_source_review, read_answers, read_nvd_records, score_qa
 from rag.generation.chatbot import RAGChatbot
 from rag.retrieval.retriever import Retriever
@@ -61,7 +62,7 @@ class _TimedGeneration:
                 for field, key in (("input_tokens", "prompt_tokens"), ("output_tokens", "generated_tokens")):
                     if type(telemetry.get(key)) is int:
                         attempt[field] = telemetry[key]
-                for key in ("finish_reason", "ttft_seconds"):
+                for key in ("finish_reason", "ttft_seconds", *PROVIDER_TIMING_FIELDS):
                     if telemetry.get(key) is not None:
                         attempt[key] = telemetry[key]
                 if "input_tokens" in attempt and "output_tokens" in attempt:
@@ -156,6 +157,7 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
     metadata_path = args.out / "manifest.json"
     if args.resume:
         previous = _read(metadata_path)
+        previous.pop("measure_ttft", None)
         previous.setdefault("chunking", ChunkOptions().to_manifest())
         if previous != metadata:
             raise ValueError("The resumed benchmark must use the same inputs")

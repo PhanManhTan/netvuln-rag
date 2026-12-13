@@ -46,7 +46,8 @@ def generation_settings():
         {"message": {"thinking": "internal"}, "done": False},
         {"message": {"content": "Xin "}, "done": False},
         {"message": {"content": "chào."}, "done": False},
-        {"message": {"content": ""}, "done": True, "prompt_eval_count": 10, "eval_count": 5},
+        {"message": {"content": ""}, "done": True, "prompt_eval_count": 10, "eval_count": 5,
+         "prompt_eval_cached_count": 4, "prompt_eval_duration": 10_000_000, "eval_duration": 200_000_000},
     ], 15),
     ("openai", [
         {"type": "response.created", "response": {"usage": None}},
@@ -69,6 +70,10 @@ def test_stream_collects_text_and_final_usage_for_each_provider(monkeypatch, gen
     attempt, = llm.attempts
     assert attempt["succeeded"] is True
     assert attempt["total_tokens"] == tokens
+    if provider == "ollama":
+        assert attempt["cached_input_tokens"] == 4
+        assert attempt["prefill_seconds"] == 0.010
+        assert attempt["decode_seconds"] == 0.200
     assert 0 <= attempt["ttft_seconds"] <= attempt["latency_seconds"]
     assert post.call_args.kwargs["stream"] is True
     if provider == "gemini":

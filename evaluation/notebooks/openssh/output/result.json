@@ -1,0 +1,53 @@
+{
+  "run": "tnphanmnh/netvuln-local-full-pipeline",
+  "version": 7,
+  "model": "netvuln-qwen3:base",
+  "label_quality": "draft",
+  "attempted_questions": {
+    "rag": 231
+  },
+  "scored_questions": 225,
+  "metrics": {
+    "cve_exact_match_accuracy": 0.9733333333333334,
+    "cve_and_status_accuracy": 0.9733333333333334,
+    "cve_recall": 0.9794344473007712,
+    "evidence_cve_recall": 0.9794344473007712
+  },
+  "llm_usage": {
+    "attempts": 229,
+    "failed_attempts": 0,
+    "failed_request_rate": 0.0,
+    "status_reported_attempts": 229,
+    "request_latency_seconds": 1393.2026249289995,
+    "average_request_latency_seconds": 6.0838542573318755,
+    "p50_request_latency_seconds": 5.964435932000015,
+    "p95_request_latency_seconds": 7.713691696799923,
+    "p99_request_latency_seconds": 8.605764747079874,
+    "latency_reported_attempts": 229,
+    "average_ttft_seconds": null,
+    "p95_ttft_seconds": null,
+    "ttft_reported_attempts": 0,
+    "output_tokens_per_second": 26.68240737910931,
+    "throughput_reported_attempts": 229,
+    "input_tokens": 202546,
+    "output_tokens": 37174,
+    "total_tokens": 239720,
+    "reasoning_tokens": null,
+    "cached_input_tokens": 92886,
+    "reported_attempts": {
+      "input_tokens": 229,
+      "output_tokens": 229,
+      "total_tokens": 229,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 229
+    },
+    "saved_questions": 231,
+    "questions_with_request_logs": 231,
+    "request_log_coverage": 1.0,
+    "questions_with_llm_call": 229,
+    "retry_attempts": 0,
+    "average_total_tokens_per_question": 1037.7489177489178,
+    "average_pipeline_latency_seconds": 6.168553957415585,
+    "pipeline_latency_reported_questions": 231
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "run": "tnphanmnh/netvuln-qa100-full-pipeline",
+  "version": 1,
+  "model": {
+    "source_revision": "368dc4624ab3f37680ca3d6a6b6c9c83f01b7664",
+    "model_stage": "base",
+    "checkpoint": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "embedding_checkpoint": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "embedding_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "mode": "hybrid_structured",
+    "gpu": "Tesla T4",
+    "dtype": "float16",
+    "decoding": "greedy",
+    "max_new_tokens": 1024,
+    "versions": {
+      "torch": "2.11.0+cu130",
+      "transformers": "4.57.6",
+      "sentence-transformers": "5.7.0",
+      "qdrant-client": "1.19.1"
+    }
+  },
+  "by_evidence_scope": {
+    "nvd_only": {
+      "questions": 177,
+      "cases": 16,
+      "passed_cases": 6,
+      "failed_cases": 9,
+      "unobserved_cases": 1,
+      "case_accuracy": 0.375,
+      "passed_questions": 104,
+      "unobserved_questions": 20,
+      "cve_classifications": {
+        "affected": {
+          "passed": 89,
+          "failed": 6,
+          "unobserved": 0
+        },
+        "not_affected": {
+          "passed": 0,
+          "failed": 0,
+          "unobserved": 22
+        },
+        "unverified_missing_cpe": {
+          "passed": 162,
+          "failed": 0,
+          "unobserved": 48
+        },
+        "version_match": {
+          "passed": 360,
+          "failed": 0,
+          "unobserved": 0
+        }
+      },
+      "paraphrases_consistent": 8,
+      "paraphrase_cases_comparable": 12
+    },
+    "requires_vendor_advisory": {
+      "questions": 81,
+      "cases": 7,
+      "passed_cases": 0,
+      "failed_cases": 5,
+      "unobserved_cases": 2,
+      "case_accuracy": 0.0,
+      "passed_questions": 0,
+      "unobserved_questions": 22,
+      "cve_classifications": {
+        "affected": {
+          "passed": 12,
+          "failed": 0,
+          "unobserved": 33
+        },
+        "asserted": {
+          "passed": 24,
+          "failed": 12,
+          "unobserved": 0
+        },
+        "not_affected": {
+          "passed": 0,
+          "failed": 0,
+          "unobserved": 77
+        },
+        "unverified_missing_cpe": {
+          "passed": 0,
+          "failed": 0,
+          "unobserved": 110
+        },
+        "version_match": {
+          "passed": 0,
+          "failed": 0,
+          "unobserved": 968
+        }
+      },
+      "paraphrases_consistent": 0,
+      "paraphrase_cases_comparable": 3
+    }
+  },
+  "llm_usage": {
+    "attempts": 181,
+    "failed_attempts": 0,
+    "failed_request_rate": 0.0,
+    "status_reported_attempts": 181,
+    "request_latency_seconds": 2274.849946497,
+    "average_request_latency_seconds": 12.56823174860221,
+    "p50_request_latency_seconds": 10.374901181000041,
+    "p95_request_latency_seconds": 40.001079204999996,
+    "p99_request_latency_seconds": 48.55351596859989,
+    "latency_reported_attempts": 181,
+    "average_ttft_seconds": null,
+    "p95_ttft_seconds": null,
+    "ttft_reported_attempts": 0,
+    "output_tokens_per_second": 12.752489475040747,
+    "throughput_reported_attempts": 181,
+    "input_tokens": 181753,
+    "output_tokens": 29010,
+    "total_tokens": 210763,
+    "reasoning_tokens": null,
+    "cached_input_tokens": null,
+    "reported_attempts": {
+      "input_tokens": 181,
+      "output_tokens": 181,
+      "total_tokens": 181,
+      "reasoning_tokens": 0,
+      "cached_input_tokens": 0
+    },
+    "saved_questions": 258,
+    "questions_with_request_logs": 258,
+    "request_log_coverage": 1.0,
+    "questions_with_llm_call": 181,
+    "retry_attempts": 0,
+    "average_total_tokens_per_question": 816.9108527131783,
+    "average_pipeline_latency_seconds": 8.860136557496128,
+    "pipeline_latency_reported_questions": 258,
+    "finish_reasons": {
+      "stop": 181
+    }
+  }
+}

@@ -85,8 +85,10 @@ def _retry_after(value: str) -> float:
 class BenchmarkClient(LLMClient):
     """Apply one pacing schedule to requests from both benchmark modes."""
 
-    def __init__(self, settings: Settings, request_interval: float, max_retries: int) -> None:
-        super().__init__(settings)
+    def __init__(
+        self, settings: Settings, request_interval: float, max_retries: int, *, measure_ttft: bool = True,
+    ) -> None:
+        super().__init__(settings, on_chunk=(lambda _: None) if measure_ttft else None)
         self.request_interval = request_interval
         self.max_retries = max_retries
         self.wait_seconds = 0.0
@@ -100,13 +102,19 @@ class BenchmarkClient(LLMClient):
             finish_reason = _object(next(iter(payload.get("candidates") or []), {})).get("finishReason")
         elif provider == "ollama":
             finish_reason = payload.get("done_reason")
+            for key, field in (("prompt_eval_duration", "prefill_seconds"), ("eval_duration", "decode_seconds")):
+                duration = _count(payload.get(key))
+                if duration is not None:
+                    self.attempts[-1][field] = duration / 1_000_000_000
         else:
             finish_reason = _object(next(iter(payload.get("choices") or []), {})).get("finish_reason")
         if isinstance(finish_reason, str):
             self.attempts[-1]["finish_reason"] = finish_reason
 
     def _record_chunk(self, text: str) -> None:
-        self.attempts[-1].setdefault("ttft_seconds", time.monotonic() - self._request_started)
+        attempt = self.attempts[-1]
+        if "ttft_seconds" not in attempt:
+            attempt["ttft_seconds"] = time.monotonic() - self._request_started
         super()._record_chunk(text)
 
     def generate(self, system_prompt: str, user_prompt: str, provider: str | None = None) -> str:

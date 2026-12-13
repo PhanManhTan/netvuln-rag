@@ -18,6 +18,15 @@ from rag.retrieval.models import ParsedQuery, QueryIntent, SearchBundle, SearchR
 CVE = "CVE-2023-51384"
 
 
+def sse_response(events):
+    response = Mock()
+    response.iter_lines.return_value = [
+        line for event in events
+        for line in ["data: " + (event if isinstance(event, str) else json.dumps(event)), ""]
+    ]
+    return response
+
+
 @pytest.fixture
 def run_cli(monkeypatch, tmp_path):
     processed_dir = tmp_path / "processed"
@@ -52,11 +61,11 @@ def run_cli(monkeypatch, tmp_path):
     }]}
     monkeypatch.setattr(run, "get_settings", lambda: settings)
     monkeypatch.setattr(run, "load_processed_manifest", lambda _: manifest)
-    response = Mock()
-    response.json.return_value = {
-        "choices": [{"message": {"content": f"Affected by {CVE}."}}],
-        "usage": {"prompt_tokens": 20, "completion_tokens": 7, "total_tokens": 27},
-    }
+    response = sse_response([
+        {"choices": [{"delta": {"content": f"Affected by {CVE}."}}]},
+        {"usage": {"prompt_tokens": 20, "completion_tokens": 7, "total_tokens": 27}},
+        "[DONE]",
+    ])
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
     monkeypatch.setattr(
         sys, "argv",
@@ -152,15 +161,14 @@ def test_cli_compares_fixed_documents_and_counts_provider_tokens(monkeypatch, ru
         else:
             prompts["baseline"].append(prompt)
             input_tokens = 20
-        response = Mock()
-        response.json.return_value = {
-            "choices": [{"message": {"content": answer}}],
-            "usage": {
+        return sse_response([
+            {"choices": [{"delta": {"content": answer}}]},
+            {"usage": {
                 "prompt_tokens": input_tokens, "completion_tokens": 7,
                 "completion_tokens_details": {"reasoning_tokens": 3},
-            },
-        }
-        return response
+            }},
+            "[DONE]",
+        ])
 
     monkeypatch.setattr(run.Retriever, "search", search)
     monkeypatch.setattr("rag.generation.client.requests.post", post)
@@ -191,7 +199,8 @@ def test_cli_compares_fixed_documents_and_counts_provider_tokens(monkeypatch, ru
 
 
 @pytest.mark.parametrize("completed", [True, False])
-def test_streaming_cli_persists_ttft_usage_and_final_validation(monkeypatch, run_cli, capsys, completed):
+@pytest.mark.parametrize("show_draft", [True, False])
+def test_streaming_cli_persists_ttft_usage_and_final_validation(monkeypatch, run_cli, capsys, completed, show_draft):
     text = json.dumps({"verdict": "affected", "answer": f"Affected by {CVE}.", "asserted_cves": [CVE]})
     events = [
         {"choices": [{"delta": {"content": text[:20]}}]},
@@ -202,20 +211,21 @@ def test_streaming_cli_persists_ttft_usage_and_final_validation(monkeypatch, run
             {"choices": [], "x_groq": {"usage": {"prompt_tokens": 20, "completion_tokens": 7, "total_tokens": 27}}},
             "[DONE]",
         ])
-    response = Mock()
-    response.iter_lines.return_value = iter(
-        line for event in events
-        for line in ["data: " + (event if isinstance(event, str) else json.dumps(event)), ""]
-    )
-    monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
-    monkeypatch.setattr(sys, "argv", [*sys.argv, "--modes", "llm_only", "--stream", "--limit", "1"])
+    response = sse_response(events)
+    post = Mock(return_value=response)
+    monkeypatch.setattr("rag.generation.client.requests.post", post)
+    args = [*sys.argv, "--modes", "llm_only", "--limit", "1"]
+    monkeypatch.setattr(sys, "argv", [*args, "--stream"] if show_draft else args)
     assert run.main() == (0 if completed else 1)
+    assert post.call_args.kwargs["json"]["stream"] is True
     run_dir, = run_cli.iterdir()
     summary = json.loads((run_dir / "summary.json").read_text())
     row = json.loads((run_dir / "llm_only_results.jsonl").read_text())
     usage = summary["llm_usage"]["llm_only"]
-    assert summary["stream"] is True
+    assert summary["stream"] == show_draft
+    assert summary["measure_ttft"] is True
     assert usage["ttft_reported_attempts"] == 1
+    assert usage["tpot_reported_attempts"] == int(completed)
     assert usage["average_ttft_seconds"] >= 0
     assert usage["failed_attempts"] == (0 if completed else 1)
     if completed:
@@ -228,7 +238,9 @@ def test_streaming_cli_persists_ttft_usage_and_final_validation(monkeypatch, run
         assert summary["baseline"] is None
         assert usage["total_tokens"] is None
     output = capsys.readouterr().out
-    assert text in output and "LLM draft (streaming" in output and "Final result [" in output
+    assert (text in output) == show_draft
+    assert ("LLM draft (streaming" in output) == show_draft
+    assert ("Final result [" in output) == show_draft
     response.close.assert_called_once()
 
 
@@ -313,7 +325,7 @@ def test_generation_records_provider_token_usage(monkeypatch, provider, payload,
         gemini_api_key="test", gemini_model="test-gemini", openai_api_key="test",
         openai_model="test-openai", ollama_url="http://localhost:11434", ollama_model="test-ollama",
     )
-    llm = client.BenchmarkClient(settings, 0, 0)
+    llm = client.BenchmarkClient(settings, 0, 0, measure_ttft=False)
 
     assert llm.generate("", "Question", provider) == "answer"
     attempt, = llm.attempts

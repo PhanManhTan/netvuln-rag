@@ -9,10 +9,10 @@ from collections import Counter
 from pathlib import Path
 
 from evaluation.lab_dataset import read_jsonl
-from evaluation.performance import TOKEN_FIELDS, summarize_performance
+from evaluation.performance import PROVIDER_TIMING_FIELDS, TOKEN_FIELDS, summarize_performance
 
 
-OBSERVED_FIELDS = (*TOKEN_FIELDS, "latency_seconds", "ttft_seconds", "succeeded", "finish_reason")
+OBSERVED_FIELDS = (*TOKEN_FIELDS, *PROVIDER_TIMING_FIELDS, "latency_seconds", "ttft_seconds", "succeeded", "finish_reason")
 
 
 def summarize_generation(rows: list[dict]) -> dict:
@@ -71,8 +71,12 @@ def export_llm_metrics(rows: list[dict], metadata: dict, output: Path) -> dict:
             "input_tokens": usage["input_tokens"],
             "output_tokens": usage["output_tokens"],
             "total_tokens": usage["total_tokens"],
+            "cached_input_tokens": usage["cached_input_tokens"],
             "llm_wall_seconds": usage["request_latency_seconds"],
             "ttft_seconds": usage["average_ttft_seconds"],
+            "tpot_seconds": usage["average_tpot_seconds"],
+            "prefill_seconds": usage["average_prefill_seconds"],
+            "decode_seconds_per_token": usage["decode_seconds_per_token"],
             "output_tokens_per_second": usage["output_tokens_per_second"],
             "token_measurement_attempts": usage["reported_attempts"]["total_tokens"],
             "latency_measurement_attempts": usage["latency_reported_attempts"],

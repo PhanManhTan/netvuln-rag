@@ -29,6 +29,10 @@ data/reference/nvd/all_cve_ids.txt
 data/reference/nvd/manifest.json
 qdrant_storage/
 /artifacts/
+/netvuln-sft-rl.zip
+/data/sft/version-list-v1/
+/evaluation/notebooks/*/output/*
+!/evaluation/notebooks/*/output/result.json
 remote_notebooks/
 .ipynb_checkpoints/
 

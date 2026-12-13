@@ -10,6 +10,7 @@ from typing import Any
 
 
 TOKEN_FIELDS = ("input_tokens", "output_tokens", "total_tokens", "reasoning_tokens", "cached_input_tokens")
+PROVIDER_TIMING_FIELDS = ("prefill_seconds", "decode_seconds")
 PERFORMANCE_FIELDS = (
     ("input_tokens", "Input tokens"),
     ("output_tokens", "Output tokens"),
@@ -23,6 +24,9 @@ PERFORMANCE_FIELDS = (
     ("request_latency_seconds", "Total LLM time"),
     ("average_request_latency_seconds", "Mean LLM latency"),
     ("average_ttft_seconds", "Mean TTFT"),
+    ("average_tpot_seconds", "Mean client TPOT"),
+    ("average_prefill_seconds", "Mean model prefill"),
+    ("decode_seconds_per_token", "Model decode time/token"),
     ("output_tokens_per_second", "Observed output tok/s"),
 )
 RUN_PERFORMANCE_FIELDS = (
@@ -35,6 +39,7 @@ RUN_PERFORMANCE_FIELDS = (
     ("p95_request_latency_seconds", "LLM latency p95"),
     ("p99_request_latency_seconds", "LLM latency p99"),
     ("p95_ttft_seconds", "TTFT p95"),
+    ("p95_tpot_seconds", "Client TPOT p95"),
     ("average_pipeline_latency_seconds", "Mean pipeline latency"),
 )
 QUALITY_FIELDS = (
@@ -77,6 +82,17 @@ def summarize_usage(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
         and type(a.get("output_tokens")) is int and a["output_tokens"] >= 0
         and _duration(a.get("latency_seconds")) and a["latency_seconds"] > 0
     ]
+    tpot_samples = [
+        (a["latency_seconds"] - a["ttft_seconds"]) / (a["output_tokens"] - 1)
+        for a in speed_samples if a["output_tokens"] > 1
+        and _duration(a.get("ttft_seconds")) and a["ttft_seconds"] <= a["latency_seconds"]
+    ]
+    prefill_times = [a["prefill_seconds"] for a in recorded if _duration(a.get("prefill_seconds"))]
+    decode_samples = [
+        a for a in recorded if a.get("succeeded") is True
+        and type(a.get("output_tokens")) is int and a["output_tokens"] > 0
+        and _duration(a.get("decode_seconds"))
+    ]
     return {
         "attempts": count,
         "failed_attempts": sum(not status for status in statuses) if statuses or not count else None,
@@ -91,6 +107,16 @@ def summarize_usage(attempts: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "average_ttft_seconds": sum(first_text_times) / len(first_text_times) if first_text_times else None,
         "p95_ttft_seconds": _percentile(first_text_times, 0.95),
         "ttft_reported_attempts": len(first_text_times),
+        "average_tpot_seconds": sum(tpot_samples) / len(tpot_samples) if tpot_samples else None,
+        "p95_tpot_seconds": _percentile(tpot_samples, 0.95),
+        "tpot_reported_attempts": len(tpot_samples),
+        "average_prefill_seconds": sum(prefill_times) / len(prefill_times) if prefill_times else None,
+        "prefill_reported_attempts": len(prefill_times),
+        "decode_seconds_per_token": (
+            sum(a["decode_seconds"] for a in decode_samples) / sum(a["output_tokens"] for a in decode_samples)
+            if decode_samples else None
+        ),
+        "decode_reported_attempts": len(decode_samples),
         "output_tokens_per_second": (
             sum(a["output_tokens"] for a in speed_samples) / sum(a["latency_seconds"] for a in speed_samples)
             if speed_samples else None
@@ -132,10 +158,13 @@ def summarize_performance(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
 def format_performance(usage: dict[str, Any], key: str) -> str:
     value = usage.get(key)
     if value is None:
-        missing = key in TOKEN_FIELDS or usage.get("attempts") is None or ("ttft" in key and usage.get("attempts", 0) > 0)
+        timing = any(metric in key for metric in ("ttft", "tpot", "prefill", "decode"))
+        missing = key in TOKEN_FIELDS or usage.get("attempts") is None or (timing and usage["attempts"] > 0)
         return "NOT RECORDED" if missing else "N/A"
     if key in TOKEN_FIELDS:
         text = f"{value:,}"
+    elif "tpot" in key or key == "decode_seconds_per_token":
+        text = f"{value * 1000:.2f} ms/token"
     elif key.endswith("_seconds"):
         text = f"{value:.3f}s"
     elif key.endswith("_rate"):
@@ -155,6 +184,12 @@ def format_performance(usage: dict[str, Any], key: str) -> str:
         reported = usage.get("latency_reported_attempts")
     elif "ttft" in key:
         reported = usage.get("ttft_reported_attempts")
+    elif "tpot" in key:
+        reported = usage.get("tpot_reported_attempts")
+    elif key == "average_prefill_seconds":
+        reported = usage.get("prefill_reported_attempts")
+    elif key == "decode_seconds_per_token":
+        reported = usage.get("decode_reported_attempts")
     elif key in {"failed_attempts", "failed_request_rate"}:
         reported = usage.get("status_reported_attempts")
     if reported is not None and reported < denominator:

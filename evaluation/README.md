@@ -15,7 +15,7 @@ Run the example scripts from the repository root with the [uv environment](../RE
 
 ## Local LLM for benchmarks
 
-The [OpenSSH local pipeline notebook](notebooks/openssh_local_pipeline.ipynb) runs the repository commands from a fresh NVD crawl through local generation and reports the scores on the resulting draft questions.
+The [evaluation notebooks](notebooks/README.md) group OpenSSH, QA100 and Version Gold with their outputs. The OpenSSH notebook runs the repository commands from a fresh NVD crawl through local generation and scores the resulting draft questions.
 
 Use a local LLM for benchmark runs. The main README's Groq profile is for a quick interactive demo. Start Ollama and download `qwen2.5:3b` to check the local setup. [Ollama model page](https://ollama.com/library/qwen2.5:3b)
 
@@ -133,7 +133,7 @@ The 2026-12-11 Qwen3 pilot is archived with per-question responses and telemetry
 
 Each version benchmark saves per-question `llm_requests` and aggregates them under `llm_usage` in `report.json`. Label checkpoints with `--model-stage base`, `--model-stage sft`, or `--model-stage rl` when comparing training stages.
 
-`python evaluation/scoring/llm_metrics.py --help` shows the export fields for one system or run. Pass native benchmark JSONL or an external JSONL file with one record per question. A single external request can use `id`, `input_tokens`, `output_tokens`, `latency_seconds`, `succeeded`, and optionally `ttft_seconds` and `finish_reason`. Use `llm_requests` for multiple attempts. Latency and TTFT are in seconds. The exporter writes one CSV row per question plus a JSON summary.
+`python evaluation/scoring/llm_metrics.py --help` shows the options for exporting one system or run. Pass native benchmark JSONL or an external JSONL file with one record per question. A single external request can use `id`, `input_tokens`, `output_tokens`, `latency_seconds`, and `succeeded`. Optional fields include `cached_input_tokens`, `ttft_seconds`, `prefill_seconds`, `decode_seconds`, and `finish_reason`. Use `llm_requests` for multiple attempts. The exporter writes one CSV row per question plus a JSON summary.
 
 Compare the same question IDs, suite, tokenizer revision, model settings, hardware and latency scope. Put capture boundaries such as `generation_call_wall` or `kaggle_question_log_wall` in `--latency-scope`. Blank CSV fields mark missing measurements. Aggregate throughput uses output tokens and wall time from the same successful requests.
 
@@ -318,10 +318,10 @@ python evaluation/benchmarks/run.py --provider ollama --limit 5
 
 Use `--dataset` to run a reviewed file and `--limit` for a short smoke test. The runner matches each question's raw run against the processed manifest for the configured data source. Reports and per-question outputs are stored under `$ARTIFACTS_DIR/evaluation/<timestamp>/`.
 
-Add `--stream` to see raw LLM output as text deltas arrive, followed by the final validated answer and verdict.
+HTTP benchmark calls stream quietly by default to measure first-text latency and time per output token. Use `--stream` to also see raw LLM output as text deltas arrive, followed by the final validated answer and verdict.
 
 ```bash
-python evaluation/benchmarks/run.py --provider ollama --limit 5 --stream
+python evaluation/benchmarks/run.py --provider ollama --limit 5
 ```
 
 Streaming supports Groq, Gemini, Ollama and OpenAI. The live draft can contain the model's JSON envelope; scoring, CVE/citation filtering and saved answers still use the fully assembled, validated response. Stream completion is required: a dropped connection or provider error is recorded as a failed attempt, even if partial text was displayed. Provider usage is read from streaming events, including Groq's `x_groq.usage` and OpenAI's final response. HTTP retries retain the existing policy. `run.json` records whether streaming was enabled.
@@ -431,7 +431,11 @@ Each answer row includes `llm_requests` with token counts, duration, and success
 
 `output_tokens_per_second` is the sum of reported output tokens divided by the sum of their matching successful request durations; `throughput_reported_attempts` records its sample count. It includes network and request overhead, and output tokens may include reasoning. It is not a measurement of decoding speed alone. Failure, token and latency reporting counts are exported alongside their metrics. Monetary cost is not measured by this evaluator.
 
-With `--stream`, each request records `ttft_seconds`: elapsed time from request start to its first nonempty output text delta. This includes network time and excludes retrieval and deliberate pacing. Metadata, role-only chunks and reasoning-only events do not trigger TTFT; a JSON envelope's first text does. `average_ttft_seconds` and `p95_ttft_seconds` summarize measured attempts, with `ttft_reported_attempts` as their denominator. Failed attempts that emitted text retain their TTFT. Nonstreaming/older logs leave these metrics `null` and show `NOT RECORDED`; zero-call responses show `N/A`.
+The benchmark records `ttft_seconds` from request start to the first nonempty output text delta. This includes network time and excludes retrieval and deliberate pacing. A JSON opening brace counts as text. Metadata, role-only chunks, and reasoning-only events are skipped. The report shows mean and p95 TTFT, including failed attempts that emitted text. Custom generation clients can supply timing in `last_generation`.
+
+Client time per output token (TPOT) is `(latency_seconds - ttft_seconds) / (output_tokens - 1)` for successful requests with at least two output tokens. The report shows mean and p95 across those requests. This is an estimate because a text delta can contain multiple tokens and request latency includes final stream metadata.
+
+For Ollama, the benchmark saves the provider's `prompt_eval_duration` and `eval_duration` as `prefill_seconds` and `decode_seconds` in both streaming and nonstreaming runs. The report divides total decode time by the corresponding generated token count to get `decode_seconds_per_token`. It also records the mean prefill time for uncached prompt tokens. Each timing metric includes its sample count. Unavailable timings remain `null`. [Ollama chat API](https://docs.ollama.com/api/chat)
 
 `evidence_cve_recall` measures the fraction of expected CVE mentions present in the selected evidence. Compare it with answer `cve_recall` to see whether a missing CVE was available to the model. It is `null` for B0 and for slices without expected CVEs.
 

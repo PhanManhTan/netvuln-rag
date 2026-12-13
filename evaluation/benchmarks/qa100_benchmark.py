@@ -18,13 +18,13 @@ from collector.mock_inventory import build_mock_inventory
 from config.settings import get_settings, resolve_app_file
 from data_pipeline.index import prepare_index_input, push_index_input
 from data_pipeline.product_kb import process_product_snapshot
+from evaluation.client import BenchmarkClient
 from evaluation.lab_dataset import read_jsonl
 from evaluation.llm_metrics import summarize_generation
 from evaluation.qa100_rubric import score_qa100
 from evaluation.system_benchmark import PromptProbe
 from evaluation.version_benchmark import DEFAULT_CATALOG, MODES, _TimedGeneration
 from rag.generation.chatbot import RAGChatbot
-from rag.generation.client import LLMClient
 from rag.retrieval.retriever import Retriever
 
 
@@ -90,8 +90,17 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
         collector_url="", collector_snapshot_file=None,
     )
     args.out.mkdir(parents=True, exist_ok=False)
-    llm = generation_client if generation_client is not None else PromptProbe() if args.probe_only else LLMClient(settings)
-    recorded = _TimedGeneration(llm)
+    if generation_client is not None:
+        llm = generation_client
+    elif args.probe_only:
+        llm = PromptProbe()
+    else:
+        llm = BenchmarkClient(settings, request_interval=0, max_retries=0)
+    if isinstance(llm, BenchmarkClient):
+        recorded, attempts = llm, llm.attempts
+    else:
+        recorded = _TimedGeneration(llm)
+        attempts = recorded.requests
     manifest = _describe_run(args, len(gold), len(questions), fixtures, None if args.probe_only else llm.model_name())
     manifest["chunking"] = chunking.to_manifest()
     manifest["embedding_device"] = settings.embedding_device
@@ -119,13 +128,13 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
                 if args.show_answers:
                     print(f"[{number}/{len(questions)}] {question['id']} | question: {text}", flush=True)
                 start = perf_counter()
-                request_count = len(recorded.requests)
+                request_count = len(attempts)
                 try:
                     response = chatbot.ask(**question["request"])
                 except Exception as exc:
                     response = {"status": "error", "pipeline_error": type(exc).__name__}
                 row = {"id": question["id"], "case_id": question["case_id"], "question": text, "fixture": name,
-                       "response": response, "llm_requests": recorded.requests[request_count:],
+                       "response": response, "llm_requests": attempts[request_count:],
                        "latency_seconds": perf_counter() - start}
                 results.append(row)
                 target.write(json.dumps(row, ensure_ascii=False) + "\n")

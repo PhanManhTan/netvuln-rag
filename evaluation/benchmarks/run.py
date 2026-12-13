@@ -213,7 +213,7 @@ def main() -> int:
     parser.add_argument("--max-retries", type=int, default=os.getenv("EVAL_MAX_RETRIES") or 2,
                         help="Retries per transient LLM HTTP error")
     parser.add_argument("--require-reviewed", action="store_true", help="Reject draft questions without reviewed evidence-backed labels")
-    parser.add_argument("--stream", action="store_true", help="Print live LLM output and record time to first text delta")
+    parser.add_argument("--stream", action="store_true", help="Print live LLM output during the benchmark")
     args = parser.parse_args()
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
     settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
@@ -330,6 +330,7 @@ def main() -> int:
         "request_interval_seconds": interval,
         "max_retries": args.max_retries,
         "stream": args.stream,
+        "measure_ttft": True,
         "embedding_provider": settings.embedding_provider,
         "embedding_model": settings.embedding_model,
         "embedding_device": (settings.embedding_device or "auto") if settings.embedding_provider == "local" else None,
@@ -380,7 +381,7 @@ def run_benchmark(
                 waited_before = llm.wait_seconds
                 llm.attempts = []
                 question_started = time.perf_counter()
-                if llm.on_chunk is not None:
+                if metadata["stream"]:
                     print("LLM draft (streaming; final validation follows):", flush=True)
                 try:
                     row = runner(item)
@@ -402,7 +403,7 @@ def run_benchmark(
                 with paths[mode].open("a", encoding="utf-8", newline="\n") as file:
                     file.write(json.dumps(row, ensure_ascii=False) + "\n")
                 results[mode].append(row)
-                if llm.on_chunk is not None:
+                if metadata["stream"]:
                     print(f"\nFinal result [{row['predicted_status']}]:\n{row['answer'] or row['error']}", flush=True)
                 if interrupted:
                     raise KeyboardInterrupt
@@ -449,6 +450,8 @@ def run_benchmark(
             print(
                 f"LLM efficiency [{mode}]: tokens={format_performance(usage, 'total_tokens')}, "
                 f"mean latency={format_performance(usage, 'average_request_latency_seconds')}, "
+                f"mean TTFT={format_performance(usage, 'average_ttft_seconds')}, "
+                f"mean TPOT={format_performance(usage, 'average_tpot_seconds')}, "
                 f"failed attempts={format_performance(usage, 'failed_attempts')}/{usage['attempts']}",
                 flush=True,
             )

@@ -1,0 +1,18 @@
+{
+  "id": "tnphanmnh/netvuln-qa100-full-pipeline",
+  "title": "NetVuln QA100 Full Pipeline",
+  "code_file": "qa100_full_pipeline.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": []
+}
