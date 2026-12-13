@@ -242,5 +242,122 @@
       },
       "llm_usage": null
     }
-  ]
+  ],
+  "checkpoint_pilot": {
+    "kaggle_notebook": "tnphanmnh/netvuln-version-gold-checkpoints",
+    "kaggle_version": 1,
+    "run_status": "execution_timeout",
+    "execution_limit_seconds": 5400,
+    "exit_code": 137,
+    "evaluation": {
+      "snapshot_sha256": "38cf2e890fed8244bce0351360d7e152f753880a24e060a6ab3f2b640ab30388",
+      "kb_sha256": "4c30b7a7ad2a9c1911205a725e54f88f5c6fddb40e90c3982737ac78374f2c58",
+      "question_set_sha256": "9688def758c22f64c588780c8aaf39e8cb8b1bb4fdf5ac1ea1aa5cb8976a6892",
+      "catalog_sha256": "7c496ea7088b04be9170f3d65ab90c130a82d91a79579b4df6d5a08d78950467",
+      "top_k": 30,
+      "context_chars": 12000,
+      "modes": [
+        "hybrid_cpe"
+      ],
+      "embedding_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+    },
+    "stages": {
+      "base": {
+        "completed": true,
+        "questions_run": 18,
+        "questions_expected": 18,
+        "status_counts": {
+          "answered": 8,
+          "error": 10
+        },
+        "output_error_counts": {
+          "asserted_cve_missing_from_answer": 4,
+          "invalid_structured_answer": 6
+        },
+        "finish_reasons": {
+          "length": 6,
+          "stop": 12
+        },
+        "average_request_latency_seconds": 81.63383802622218,
+        "average_ttft_seconds": 5.3521100631110885,
+        "average_tpot_seconds": 0.11529185051935073,
+        "input_tokens": 50683,
+        "output_tokens": 11389,
+        "exact_cve_sets": 2,
+        "eligible_cve_sets": 18,
+        "end_to_end_macro_cve": {
+          "precision": 0.3333333333333333,
+          "recall": 0.2341258145855847,
+          "f1": 0.25167826270293064
+        },
+        "citation_precision": 1.0
+      },
+      "sft": {
+        "completed": true,
+        "questions_run": 18,
+        "questions_expected": 18,
+        "status_counts": {
+          "answered": 9,
+          "error": 9
+        },
+        "output_error_counts": {
+          "asserted_cve_missing_from_answer": 2,
+          "invalid_structured_answer": 7
+        },
+        "finish_reasons": {
+          "length": 7,
+          "stop": 11
+        },
+        "average_request_latency_seconds": 130.4755567146667,
+        "average_ttft_seconds": 5.995012146000034,
+        "average_tpot_seconds": 0.1669683269502624,
+        "input_tokens": 50683,
+        "output_tokens": 13413,
+        "exact_cve_sets": 8,
+        "eligible_cve_sets": 18,
+        "end_to_end_macro_cve": {
+          "precision": 0.5,
+          "recall": 0.4482758620689655,
+          "f1": 0.45161290322580644
+        },
+        "citation_precision": 1.0
+      },
+      "rl": {
+        "completed": false,
+        "questions_run": 2,
+        "questions_expected": 18,
+        "status_counts": {
+          "answered": 1,
+          "error": 1
+        },
+        "output_error_counts": {
+          "invalid_structured_answer": 1
+        },
+        "finish_reasons": {
+          "length": 1,
+          "stop": 1
+        },
+        "average_request_latency_seconds": 114.50841072349976,
+        "average_ttft_seconds": 9.002211572500073,
+        "average_tpot_seconds": 0.16802445444968747,
+        "input_tokens": 7888,
+        "output_tokens": 1252
+      }
+    },
+    "grpo_training": {
+      "steps": 4,
+      "observed_gradient_norms": [
+        0.0,
+        0.0
+      ],
+      "observed_reward_group_tie_fractions": [
+        1.0,
+        1.0
+      ]
+    },
+    "rl_partial": {
+      "raw_answers_identical_to_sft": 2,
+      "questions_run": 2
+    }
+  }
 }
