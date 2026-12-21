@@ -44,21 +44,25 @@ def _citation_recall(answer: str, cves: set[str], evidence: dict[str, str]) -> f
     return len(cited & cves) / len(cves)
 
 
-def score_version_answer(text: str, gold: set[str], evidence: dict[str, str]) -> dict[str, float]:
+def score_version_answer(text: str, gold: set[str], evidence: dict[str, str],
+                         gold_asserted: set[str] | None = None) -> dict[str, float]:
     """Score one completion. `evidence` maps source labels (S1...) to the CVE shown there."""
     parsed = parse_answer(text)
     if parsed.error or not parsed.structured or parsed.affected_cves is None or parsed.verdict is None:
         return {"reward": FORMAT_FAILURE, "format_ok": 0.0}
     predicted = set(parsed.affected_cves)
+    # A correction can cite a record while leaving the list of matching releases empty.
+    required = gold if gold_asserted is None else gold_asserted
+    asserted = set(parsed.asserted_cves or ())
     shown = set(evidence.values())
     hallucinated = set(find_cve_ids(parsed.answer)) - shown
     unsupported_citations = find_citation_ids(parsed.answer) - evidence.keys()
     expected_verdict = "affected" if gold else "insufficient_evidence"
     parts = {
         "f1": _f1(predicted, gold),
-        "exact": float(predicted == gold),
+        "exact": float(predicted == gold and asserted == required),
         "verdict": float(parsed.verdict == expected_verdict),
-        "citation": _citation_recall(parsed.answer, predicted & gold, evidence),
+        "citation": _citation_recall(parsed.answer, required, evidence),
     }
     false_positives = (predicted & shown) - gold
     unsupported = len(hallucinated) + len(unsupported_citations)
@@ -78,10 +82,11 @@ def _text(completion: Any) -> str:
     return ""
 
 
-def grpo_reward(prompts, completions, gold_affected, evidence_map, **_):
+def grpo_reward(prompts, completions, gold_affected, evidence_map, gold_asserted=None, **_):
     """TRL GRPOTrainer reward function; extra dataset columns arrive as keyword lists."""
     rewards = []
-    for completion, gold, evidence in zip(completions, gold_affected, evidence_map):
+    expected = gold_affected if gold_asserted is None else gold_asserted
+    for completion, gold, evidence, claims in zip(completions, gold_affected, evidence_map, expected, strict=True):
         evidence = json.loads(evidence) if isinstance(evidence, str) else evidence
-        rewards.append(score_version_answer(_text(completion), set(gold), evidence)["reward"])
+        rewards.append(score_version_answer(_text(completion), set(gold), evidence, set(claims))["reward"])
     return rewards

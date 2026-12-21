@@ -1,0 +1,15 @@
+{
+  "base-test.jsonl": "6acfc98302e2ca99284ee0d1450a84af103eaf8de5c1c8ab089c67b95458ef06",
+  "groups.json": "34ad99d7dc6ea4ff6d25b9865a0b95ceb0ae14f8a940cd1cdfa3637da2088427",
+  "grpo/adapter_config.json": "8330f0f2c3075f56cb1d9c0836cd1f341b1cd9be3945491299e1f7e2f25b4ffb",
+  "grpo/adapter_model.safetensors": "837f2b2b63b650a1a0e0dc7bd24222617873e03b2870fcc07e0559f5d118adbd",
+  "grpo-test.jsonl": "6d2a02e8a60ab63a779391bc2f95076f3180c43ac31440fcb159d856885daff5",
+  "grpo-validation.jsonl": "a5fb2f56c8410df0b076aff412424b84c68ef5147c8ca3c448bd04e24ad9e74a",
+  "run.json": "8fb0e6e12fd15af1164b251e064f5b55790e6bec8e332516d8e75e96326c4c0c",
+  "scores.json": "a3bee20912ad828eaa8233ff866c15b208b5e53e392fced00b0300db9d33c0c2",
+  "sft/adapter_config.json": "8330f0f2c3075f56cb1d9c0836cd1f341b1cd9be3945491299e1f7e2f25b4ffb",
+  "sft/adapter_model.safetensors": "e8d9a22f4e80efdaae6748dd975f820e1cb19f537cb75a7fe664f971240c318d",
+  "sft-loss.json": "a6181796f29d45b30f1aea5157390805a63359db7654c9e158b978c13c0b85f9",
+  "sft-test.jsonl": "34023e885fc7bdf184da6e435ceb39c12f66e119f6efd7e2268bfabae2076697",
+  "sft-validation.jsonl": "f8d97e677fec9cc9e5feac8ba61ce8819a36d222000015c71cfd27980287eec6"
+}

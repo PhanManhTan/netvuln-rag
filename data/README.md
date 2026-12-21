@@ -1,5 +1,7 @@
 # Data directories
 
+For the course review, start with [nt539/](nt539/). It contains the English questions, labels, frozen rules, global ID list, model responses and offline verifier. Run `python data/nt539/verify.py` from the repository root. The dated directories below preserve the inputs and previous experiments referenced by the project.
+
 Paths are relative to `DATA_DIR`, which defaults to this directory.
 
 | Path | Contents |

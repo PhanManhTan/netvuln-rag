@@ -30,7 +30,10 @@ def load_prompts(path: Path, limit: int | None) -> list[dict]:
             continue
         row = json.loads(line)
         meta = row["metadata"]
+        messages = row["messages"]
+        target = json.loads(messages[2]["content"]) if len(messages) > 2 else {}
         rows.append({"prompt": row["messages"][:2], "gold_affected": meta["gold_affected"],
+                     "gold_asserted": target.get("asserted_cves", meta["gold_affected"]),
                      "evidence_map": json.dumps(meta["evidence_map"])})
     return rows[:limit] if limit else rows
 

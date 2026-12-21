@@ -16,6 +16,16 @@ def test_exact_cited_answer_gets_full_reward():
     assert score_version_answer(answer(sorted(GOLD)), GOLD, EVIDENCE)["reward"] == 1.0
 
 
+def test_correcting_a_false_premise_requires_the_matching_source():
+    claim = EVIDENCE["S1"]
+    good = json.dumps({"answer": f"{claim} [S1] has a different publication year.",
+                       "asserted_cves": [claim], "affected_cves": [], "verdict": "insufficient_evidence"})
+    empty = answer([], verdict="insufficient_evidence")
+    assert score_version_answer(good, set(), EVIDENCE, {claim})["reward"] == 1.0
+    assert score_version_answer(empty, set(), EVIDENCE, {claim})["reward"] < 1.0
+    assert score_version_answer(good.replace("[S1]", "[S2]"), set(), EVIDENCE, {claim})["reward"] < 1.0
+
+
 def test_missing_cve_scores_lower_than_exact():
     partial = score_version_answer(answer(["CVE-2024-0001"]), GOLD, EVIDENCE)["reward"]
     assert 0 < partial < 1

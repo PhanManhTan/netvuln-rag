@@ -1,5 +1,23 @@
 # NetVuln RAG
 
+## NT539 experiments
+
+Start with the [offline review guide](data/nt539/). The repository includes [1,200 labeled examples](data/nt539/training/), [paired model answers](data/nt539/qa/), [routing predictions](data/nt539/router/) and [scores](data/nt539/results/summary.json). Run these commands with Python 3.10+ from a checkout. No credentials, model downloads or vector database are required.
+
+```sh
+python data/nt539/verify.py
+python data/nt539/show_case.py CVE-2016-10012-01
+```
+
+| Experiment | Result | Interpretation |
+| --- | --- | --- |
+| Groq GPT-OSS-120B on 18 version questions without CVE IDs | Structured RAG matched 18/18 draft sets and 356/356 claim links. LLM only abstained on 18/18. | No asserted IDs fell outside the 450,599-ID snapshot. The baseline returned no IDs, so the per-ID rate is undefined. |
+| Qwen3.5-2B intent routing | 34/120 with instructions and 59/120 with examples | Only 6/26 device actions were correct with examples. Keep backend validation. |
+| Deterministic application checks | 21/21 with no mention of CVE | Version and inventory queries, false premises, missing data and out-of-scope requests were tested with optional models disabled. |
+| Kaggle Qwen2.5-1.5B with evidence supplied | Base 0/96, SFT 75/96, SFT + GRPO 75/96 under strict JSON and citation scoring | SFT scored 29/32 on false premises and 24/24 on missing evidence, but only 22/40 on supported cases. GRPO gave no net test gain. |
+
+The English dataset includes 500 supported questions, 400 false premises and 300 insufficient-evidence cases. Each split uses separate CVE families. The [guide](data/nt539/README.md#generation-data) explains how templates and inventory affect the results.
+
 NetVuln RAG answers questions about CVEs for a software version or a device in the inventory. It looks up NVD records and returns answers with citations through a CLI or an HTTP API.
 
 ## 1. Configure the project
