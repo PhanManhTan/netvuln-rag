@@ -18,6 +18,8 @@ python data/nt539/show_case.py CVE-2016-10012-01
 
 The English dataset includes 500 supported questions, 400 false premises and 300 insufficient-evidence cases. Each split uses separate CVE families. The [guide](data/nt539/README.md#generation-data) explains how templates and inventory affect the results.
 
+In the [matched RL follow-up](data/nt539/learning.md), GRPO and RLOO each scored 76/96 on the reused test set. Both tied SFT at 74/96 on validation. RLOO corrected two false premises but lost one supported case. Four of 14 fully rewarded year corrections per method omitted the actual year. A separate version filter raised exact affected sets for supported SFT questions from 22/40 to 28/40. The ordered router prompt recognized all five out-of-scope cases in a 30-question check and incorrectly rejected three other requests.
+
 NetVuln RAG answers questions about CVEs for a software version or a device in the inventory. It looks up NVD records and returns answers with citations through a CLI or an HTTP API.
 
 ## 1. Configure the project

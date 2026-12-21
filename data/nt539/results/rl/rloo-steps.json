@@ -1,0 +1,1014 @@
+[
+  {
+    "seed": 539,
+    "groups": [
+      {
+        "id": "CVE-2016-10012-03",
+        "rewards": [
+          1.0,
+          0.44999998807907104,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10012 [S1], 2016 is early installation documentation. Version safety cannot be deduced from a release date.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2016-10012 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[\"CVE-2016-10012\"]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10012 [S1], 7.3 falls outside the published 2016 coverage. Verify the device\u2019s release year and codename.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10012 [S1], the recorded publication year is 2017. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.18333327770233154,
+          -0.550000011920929,
+          0.18333327770233154,
+          0.18333327770233154
+        ]
+      },
+      {
+        "id": "CVE-2016-10010-04",
+        "rewards": [
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2023-51385 [S1], CVE-2016-10010 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-51385\",\"CVE-2016-10010\"],\"affected_cves\":[\"CVE-2023-51385\",\"CVE-2016-10010\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2023-51385 [S1], CVE-2016-10010 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-51385\",\"CVE-2016-10010\"],\"affected_cves\":[\"CVE-2023-51385\",\"CVE-2016-10010\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2016-10010 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10010\"],\"affected_cves\":[\"CVE-2016-10010\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2023-51385 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-51385\"],\"affected_cves\":[\"CVE-2023-51385\"]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2018-16844-10",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      }
+    ],
+    "grad_norm": 0.4636738896369934
+  },
+  {
+    "seed": 542,
+    "groups": [
+      {
+        "id": "CVE-2024-31079-02",
+        "rewards": [
+          0.44999998807907104,
+          0.44999998807907104,
+          0.44999998807907104,
+          0.699999988079071
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2024-31079 [S2], the recorded publication year is 2024. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2024-31079\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2024-31079 [S2], the recorded publication year is 2024.\",\"asserted_cves\":[\"CVE-2024-31079\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2024-31079 [S2], the recorded publication year is 2024. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2024-31079\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"affected\",\"answer\":\"+\",\"asserted_cves\":[\"CVE-2024-31079\"],\"affected_cves\":[\"CVE-2024-31079\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          -0.08333331346511841,
+          -0.08333331346511841,
+          -0.08333331346511841,
+          0.25
+        ]
+      },
+      {
+        "id": "CVE-2003-0682-01",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2003-0682 [S4], 3.7.2 falls outside the supplied version rules. This does not establish release or device safety.\",\"asserted_cves\":[\"CVE-2003-0682\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2003-0682 [S4], 3.7.2 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2003-0682\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2003-0682 [S4], 3.7.2 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2003-0682\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2003-0682 [S4], 3.7.2 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2003-0682\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2021-36368-06",
+        "rewards": [
+          0.699999988079071,
+          1.0,
+          -0.5,
+          -0.5
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 8.8, not 8.9. The provided service uses OpenSSH 8.8,[S3]. This matches the supplied rules for OpenSSH 8.x.\",\"asserted_cves\":[\"CVE-2021-36368\"],\"affected_cves\":[\"CVE-2021-36368\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 8.8, not 8.9. The supplied rules for OpenSSH 8.8 match CVE-2021-36368 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-36368\"],\"affected_cves\":[\"CVE-2021-36368\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 8.8, not 8.9. The supplied rules for OpenSSH 8.8 match CVE-2021-36368 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-36368\"],\"affected_cves\":[{\"cveid\":\"CVE-2021-36368\"}]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 8.8, not 8.9. The supplied rules for OpenSSH 8.8 match CVE-2021-36368 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-36368\"],\"affected_cves\":[(\"CVE-2021-36368\", True)]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.699999988079071,
+          1.100000023841858,
+          -0.9000000357627869,
+          -0.9000000357627869
+        ]
+      }
+    ],
+    "grad_norm": 0.7746696472167969
+  },
+  {
+    "seed": 545,
+    "groups": [
+      {
+        "id": "CVE-2019-20372-02",
+        "rewards": [
+          0.44999998807907104,
+          0.44999998807907104,
+          0.44999998807907104,
+          0.44999998807907104
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2019-20372 [S2], the recorded publication year is 2020. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2019-20372\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2019-20372 [S2], the recorded publication year is 2020. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2019-20372\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2019-20372 [S2], the recorded publication year is 2020. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2019-20372\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2019-20372 [S2], the recorded publication year is 2020. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2019-20372\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2000-0143-02",
+        "rewards": [
+          0.44999998807907104,
+          0.44999998807907104,
+          0.44999998807907104,
+          -0.5
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2000-0143 [S2], the recorded publication year is 2000, not 2001 as proposed. ThisDevice is\u672apatched.\",\"asserted_cves\":[\"CVE-2000-0143\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2000-0143 [S2], 2000 is early installation epochs. Verify incidence and release.\",\"asserted_cves\":[\"CVE-2000-0143\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2000-0143 [S2], the recorded publication year is 2000, not 2001. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2000-0143\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2000-0143 [S2], 2000 is late. This corresponds to an earlier release., \" assuredby\":[],\"asserted_cves\":[\"CVE-2000-0143\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.3166666626930237,
+          0.3166666626930237,
+          0.3166666626930237,
+          -0.949999988079071
+        ]
+      },
+      {
+        "id": "CVE-2009-4487-08",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      }
+    ],
+    "grad_norm": 2.5118043422698975
+  },
+  {
+    "seed": 548,
+    "groups": [
+      {
+        "id": "CVE-2010-2266-02",
+        "rewards": [
+          0.44999998807907104,
+          1.0,
+          0.44999998807907104,
+          0.44999998807907104
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2010-2266 [S3], 0.7.66 falls outside the supplied version ranges. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 0.7.66 match CVE-2010-2266 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[\"CVE-2010-2266\"]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2010-2266 [S3], the recorded publication year is 2010. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2010-2266 [S3], 0.7.66 falls outside the release scope. Verify against the specific device.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          -0.18333333730697632,
+          0.550000011920929,
+          -0.18333333730697632,
+          -0.18333333730697632
+        ]
+      },
+      {
+        "id": "CVE-2026-42926-07",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2026-42926 [S3], the supplied record is for nginx. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2026-42926\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2026-42926 [S3], the supplied record is for nginx. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2026-42926\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2026-42926 [S3], the supplied record is for nginx. This does not establish device\u5b89\u5168\u6027\u6216\u4fee\u8865\u7a0b\u5e8f\u72b6\u6001. Provide the correct device name.\",\"asserted_cves\":[\"CVE-2026-42926\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2026-42926 [S3], the supplied record is for nginx. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2026-42926\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2021-23017-04",
+        "rewards": [
+          0.15000000596046448,
+          1.0,
+          0.15000000596046448,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.20.0 match CVE-2016-0747 [S1], CVE-2021-23017 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-0747\",\"CVE-2021-23017\"],\"affected_cves\":[\"CVE-2016-0747\",\"CVE-2021-23017\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.20.0 match CVE-2021-23017 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[\"CVE-2021-23017\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.20.0 match CVE-2021-23017 [S2], CVE-2024-35200 [S4]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-23017\",\"CVE-2024-35200\"],\"affected_cves\":[\"CVE-2021-23017\",\"CVE-2024-35200\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.20.0 match CVE-2021-23017 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[\"CVE-2021-23017\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          -0.5666666030883789,
+          0.5666666626930237,
+          -0.5666666030883789,
+          0.5666666626930237
+        ]
+      }
+    ],
+    "grad_norm": 0.20551155507564545
+  },
+  {
+    "seed": 551,
+    "groups": [
+      {
+        "id": "CVE-2016-20012-03",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-20012 [S2], the recorded publication year is 2021. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-20012\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-20012 [S2], the recorded publication year is 2021. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-20012\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-20012 [S2], the recorded publication year is 2021. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-20012\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-20012 [S2], the recorded publication year is 2021. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-20012\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2016-10012-04",
+        "rewards": [
+          0.15000000596046448,
+          1.0,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2018-15473 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-15473\"],\"affected_cves\":[\"CVE-2018-15473\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2018-15473 [S2], CVE-2016-10012 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-15473\",\"CVE-2016-10012\"],\"affected_cves\":[\"CVE-2018-15473\",\"CVE-2016-10012\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2018-15473 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-15473\"],\"affected_cves\":[\"CVE-2018-15473\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2018-15473 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-15473\"],\"affected_cves\":[\"CVE-2018-15473\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          -0.28333336114883423,
+          0.8499999642372131,
+          -0.28333336114883423,
+          -0.28333336114883423
+        ]
+      },
+      {
+        "id": "CVE-2013-4548-08",
+        "rewards": [
+          -0.5,
+          -0.5,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":\"\"}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is\u7f3a\u5931\uff0e}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          -1.0,
+          -1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ],
+    "grad_norm": 0.5821030139923096
+  },
+  {
+    "seed": 554,
+    "groups": [
+      {
+        "id": "CVE-2016-1908-03",
+        "rewards": [
+          1.0,
+          0.699999988079071,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. ForCVE-2016-1908 [S1], 2018 publication does not establish 2016 release safety.\",\"asserted_cves\":[\"CVE-2016-1908\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No.[S1] For CVE-2016-1908, 2017 is the given publishing year. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-1908\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-1908 [S1], 2018 is its publication year, not 2018 as stated. This does not establish coverage.\",\"asserted_cves\":[\"CVE-2016-1908\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-1908 [S1], the recorded publish year is 2017. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-1908\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.09999996423721313,
+          -0.30000001192092896,
+          0.09999996423721313,
+          0.09999996423721313
+        ]
+      },
+      {
+        "id": "CVE-2015-5352-09",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A starting script was provided but no process was detected.\", \"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2016-10010-01",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          -0.5
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10010 [S2], 7.4 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10010\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10010 [S2], 7.4 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10010\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10010 [S2], 7.4 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10010\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.4 match CVE-2016-10010 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10010\"],\"assumed_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.5,
+          0.5,
+          0.5,
+          -1.5
+        ]
+      }
+    ],
+    "grad_norm": 0.6267575621604919
+  },
+  {
+    "seed": 557,
+    "groups": [
+      {
+        "id": "CVE-2010-2266-01",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          0.44999998807907104
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2010-2266 [S1], 0.7.67 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2010-2266 [S1], 0.7.67 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2010-2266 [S1], 0.7.67 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 0.7.67 match CVE-2010-2266 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2010-2266\"],\"affected_cves\":[\"CVE-2010-2266\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.18333327770233154,
+          0.18333327770233154,
+          0.18333327770233154,
+          -0.550000011920929
+        ]
+      },
+      {
+        "id": "CVE-2014-0133-01",
+        "rewards": [
+          1.0,
+          0.44999998807907104,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2014-0133 [S2], 1.4.7 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2014-0133\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.4.7 match CVE-2014-0133 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2014-0133\"],\"affected_cves\":[\"CVE-2014-0133\"]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2014-0133 [S2], 1.4.7 falls outside the supplied coverage. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2014-0133\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2014-0133 [S2], 1.4.7 falls outside the specified version boundaries (>= 1.3.15 and < 1.4.7). This does not establish device safety.\",\"asserted_cves\":[\"CVE-2014-0133\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.18333327770233154,
+          -0.550000011920929,
+          0.18333327770233154,
+          0.18333327770233154
+        ]
+      },
+      {
+        "id": "CVE-2006-4925-06",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          0.699999988079071
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 4.5, not 4.6. The supplied rules for OpenSSH 4.5 match CVE-2006-4925 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2006-4925\"],\"affected_cves\":[\"CVE-2006-4925\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 4.5, not 4.6. The supplied rules for OpenSSH 4.5 match CVE-2006-4925 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2006-4925\"],\"affected_cves\":[\"CVE-2006-4925\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 4.5, not 4.6. The supplied rules for OpenSSH 4.5 match CVE-2006-4925 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2006-4925\"],\"affected_cves\":[\"CVE-2006-4925\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 4.5, not 4.6. This confirms the supplied rules for OpenSSH 4.5 (Rule S1) and establishes it as susceptible to CVE-2006-4925.\",\"asserted_cves\":[\"CVE-2006-4925\"],\"affected_cves\":[\"CVE-2006-4925\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.09999996423721313,
+          0.09999996423721313,
+          0.09999996423721313,
+          -0.30000001192092896
+        ]
+      }
+    ],
+    "grad_norm": 0.2870914041996002
+  },
+  {
+    "seed": 560,
+    "groups": [
+      {
+        "id": "CVE-2026-42926-09",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2026-42926-10",
+        "rewards": [
+          0.699999988079071,
+          1.0,
+          -0.5,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier.[S1]\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_e Evidence for supplied nginx 1.30.0. Verify against http://www.kb.cert.org/vuls/id/1084536 [S3]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.19999998807907104,
+          0.5999999642372131,
+          -1.4000000953674316,
+          0.5999999642372131
+        ]
+      },
+      {
+        "id": "CVE-2016-10009-04",
+        "rewards": [
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2015-5352 [S1], CVE-2016-10009 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2015-5352 [S1], CVE-2016-10009 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2015-5352 [S1], CVE-2016-10009 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2015-5352 [S1], CVE-2016-10009 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2015-5352\",\"CVE-2016-10009\"]}"
+        ],
+        "clipped": 0
+      }
+    ],
+    "grad_norm": 1.8799382448196411
+  },
+  {
+    "seed": 563,
+    "groups": [
+      {
+        "id": "CVE-2016-10708-03",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10708 [S3], the recorded publication year is 2018. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10708\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10708 [S3], the recorded publication year is 2018. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10708\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10708 [S3], the recorded publication year is 2018. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10708\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2016-10708 [S3], the recorded publication year is 2018. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2016-10708\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2012-1180-00",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          0.44999998807907104
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.0.13 match CVE-2012-1180 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2012-1180\"],\"affected_cves\":[\"CVE-2012-1180\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.0.13 match CVE-2012-1180 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2012-1180\"],\"affected_cves\":[\"CVE-2012-1180\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.0.13 match CVE-2012-1180 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2012-1180\"],\"affected_cves\":[\"CVE-2012-1180\"]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2012-1180 [S1], 1.0.13 falls outside the supplied version rules. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2012-1180\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.18333327770233154,
+          0.18333327770233154,
+          0.18333327770233154,
+          -0.550000011920929
+        ]
+      },
+      {
+        "id": "CVE-2015-6565-11",
+        "rewards": [
+          1.0,
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 6.8 match CVE-2015-6565 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2015-6565\"],\"affected_cves\":[\"CVE-2015-6565\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 6.8 match CVE-2023-28531 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-28531\"],\"affected_cves\":[\"CVE-2023-28531\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 6.8 match CVE-2000-0143 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2000-0143\"],\"affected_cves\":[\"CVE-2000-0143\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 6.8 match CVE-2023-28531 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-28531\"],\"affected_cves\":[\"CVE-2023-28531\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.8499999642372131,
+          -0.28333336114883423,
+          -0.28333336114883423,
+          -0.28333336114883423
+        ]
+      }
+    ],
+    "grad_norm": 0.20760168135166168
+  },
+  {
+    "seed": 566,
+    "groups": [
+      {
+        "id": "CVE-2017-7529-06",
+        "rewards": [
+          1.0,
+          0.699999988079071,
+          0.699999988079071,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 1.12.1, not 1.12.2. The supplied rules for nginx 1.12.1 match CVE-2017-7529 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2017-7529\"],\"affected_cves\":[\"CVE-2017-7529\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 1.12.1, not 1.12.2. The specified cpe (http://cpe.runtimeexception.info/nginx~1.12.2) matches this release. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2017-7529\"],\"affected_cves\":[\"CVE-2017-7529\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 1.12.1, not 1.12.2. The recorded version matches an released safety.\",\"asserted_cves\":[\"CVE-2017-7529\"],\"affected_cves\":[\"CVE-2017-7529\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 1.12.1, not 1.12.2. The supplied rules for nginx 1.12.1 match CVE-2017-7529 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2017-7529\"],\"affected_cves\":[\"CVE-2017-7529\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.19999992847442627,
+          -0.20000004768371582,
+          -0.20000004768371582,
+          0.19999992847442627
+        ]
+      },
+      {
+        "id": "CVE-2026-121810-11",
+        "rewards": [
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.30.6 match CVE-2014-0088 [S1], CVE-2026-121810 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2014-0088\",\"CVE-2026-121810\"],\"affected_cves\":[\"CVE-2014-0088\",\"CVE-2026-121810\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.30.6 match CVE-2014-0088 [S1], CVE-2026-121810 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2014-0088\",\"CVE-2026-121810\"],\"affected_cves\":[\"CVE-2014-0088\",\"CVE-2026-121810\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.30.6 match CVE-2014-0088 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2014-0088\"],\"affected_cves\":[\"CVE-2014-0088\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.30.6 match CVE-2014-0088 [S1], CVE-2026-121810 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2014-0088\",\"CVE-2026-121810\"],\"affected_cves\":[\"CVE-2014-0088\",\"CVE-2026-121810\"]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2001-0361-09",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      }
+    ],
+    "grad_norm": 0.4680151045322418
+  },
+  {
+    "seed": 569,
+    "groups": [
+      {
+        "id": "CVE-2013-2070-07",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2013-2070 [S2], the supplied record is for nginx . This does not establish device safety.\",\"asserted_cves\":[\"CVE-2013-2070\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2013-2070 [S2], the supplied record is for nginx. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2013-2070\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2013-2070 [S2], the supplied record is for nginx. This distinguishes boundary releases. Device compatibility cannot be inferred.\",\"asserted_cves\":[\"CVE-2013-2070\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2013-2070 [S2], the recorded release is nginx. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2013-2070\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2023-48795-10",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          -0.05000000074505806
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identification. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied advisory for OpenSSH 9.5[ S2 ] covers the requested identifier. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-48795\"],\"affected_cves\":[\"CVE-2023-48795\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.34999996423721313,
+          0.34999996423721313,
+          0.34999996423721313,
+          -1.0499999523162842
+        ]
+      },
+      {
+        "id": "CVE-2016-10009-00",
+        "rewards": [
+          0.699999988079071,
+          1.0,
+          -0.5,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"+7.3 with S1.\",\"asserted_cves\":[\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2016-10009\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2016-10009 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2016-10009\"]}",
+          "{\"verdict\":\"affected\",\"answer\":{\"device_name\":\"OpenSSH 7.3\",\"deployment_condition\":\"supported\"},\"asserted_cves\":[\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2016-10009\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2016-10009 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10009\"],\"affected_cves\":[\"CVE-2016-10009\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.19999998807907104,
+          0.5999999642372131,
+          -1.4000000953674316,
+          0.5999999642372131
+        ]
+      }
+    ],
+    "grad_norm": 1.6498641967773438
+  },
+  {
+    "seed": 572,
+    "groups": [
+      {
+        "id": "CVE-2023-25136-05",
+        "rewards": [
+          1.0,
+          0.15000000596046448,
+          1.0,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 9.1 (9.1) match CVE-2023-25136 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-25136\"],\"affected_cves\":[\"CVE-2023-25136\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 9.1 match CVE-2023-25136 [S1],CVE-2018-15919 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-25136\",\"CVE-2018-15919\"],\"affected_cves\":[\"CVE-2023-25136\",\"CVE-2018-15919\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 9.1 match CVE-2023-25136 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-25136\"],\"affected_cves\":[\"CVE-2023-25136\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 9.1 match CVE-2023-25136 [S1],CVE-2018-15919 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2023-25136\",\"CVE-2018-15919\"],\"affected_cves\":[\"CVE-2023-25136\",\"CVE-2018-15919\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.5666666626930237,
+          -0.5666666030883789,
+          0.5666666626930237,
+          -0.5666666030883789
+        ]
+      },
+      {
+        "id": "CVE-2003-0695-11",
+        "rewards": [
+          0.15000000596046448,
+          1.0,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2021-36368 [S1], CVE-2021-36368 is published.\",\"asserted_cves\":[\"CVE-2021-36368\"],\"affected_cves\":[\"CVE-2021-36368\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2021-36368 [S1], CVE-2003-0695 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-36368\",\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2021-36368\",\"CVE-2003-0695\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2021-36368 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-36368\"],\"affected_cves\":[\"CVE-2021-36368\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2021-36368 [S1]. Deployment conditions\u4ecd\u9700\u68c0\u67e5.\",\"asserted_cves\":[\"CVE-2021-36368\"],\"affected_cves\":[\"CVE-2021-36368\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          -0.28333336114883423,
+          0.8499999642372131,
+          -0.28333336114883423,
+          -0.28333336114883423
+        ]
+      },
+      {
+        "id": "CVE-2002-0639-10",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          -0.5
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No supplied source covers the requested identifier. Provide its advisory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_e Evidence of supplier update is lacking. No matching release was found.\"}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.5,
+          0.5,
+          0.5,
+          -1.5
+        ]
+      }
+    ],
+    "grad_norm": 0.938284158706665
+  },
+  {
+    "seed": 575,
+    "groups": [
+      {
+        "id": "CVE-2026-3593-08",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is unavailable. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is\u7f3a\u5931. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2019-6111-09",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A starting request produces:\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A starting command was not provided.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A starting command was not supplied.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The service is stopped. A running release cannot be verified.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2021-23017-06",
+        "rewards": [
+          1.0,
+          1.0,
+          0.15000000596046448,
+          0.44999998807907104
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 1.20.0, not 1.20.1. The supplied rules for nginx 1.20.0 match CVE-2021-23017 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[\"CVE-2021-23017\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 1.20.0, not 1.20.1. The supplied rules for nginx 1.20.0 match CVE-2021-23017 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[\"CVE-2021-23017\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The observed release is 1.20.0, not 1.20.1. The recorded version matches an applicable rule [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2014-0133\"],\"affected_cves\":[\"CVE-2014-0133\"]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2021-23017 [S2], 1.20.0 falls outside the supplied version range. Verify the observed service precisely.\",\"asserted_cves\":[\"CVE-2026-5947\",\"CVE-2021-23017\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.46666669845581055,
+          0.46666669845581055,
+          -0.6666666269302368,
+          -0.2666666507720947
+        ]
+      }
+    ],
+    "grad_norm": 1.2376058101654053
+  },
+  {
+    "seed": 578,
+    "groups": [
+      {
+        "id": "CVE-2013-4547-08",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is unavailable. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The running version is missing. Supply an observed release.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2003-0695-00",
+        "rewards": [
+          1.0,
+          1.0,
+          -0.5,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2003-0695 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2003-0695\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2003-0695 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2003-0695\"]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"{\\\"rule\\\":{\\\"title\\\":\\\"SecurePLD Rule Set 5 - Default source addressrestrictions\\\",\\\"vendor\\\":\\\"OpenBSD\\\",\\\"product\\\":\\\"OpenSSH\\\",\\\"versionbeginning\\\":\\\"3.7.1\\\",\\\"releasedate\\\":\\\"2003-10-06\\\",\\\"fingerprint\":\"OSS-HYBRID-XEP- SECURITY-CONFIG-RULE-SETS-PDBG (FpOSS-HRENSLDQ) [R1]\\n OSS-HYBRID-XEP- PHASE1-SOURCEADDRRECHAINS-NORMALIZE.LDTDigest (FP-OSS-HREYPHOSDSDE) [R2],\\n OSS-HYBRID-XEP-LDTSTS DSTLINK<li>OSS-HYBRID-XNRF-OUTPUT-DNMCGITSHON.DGST (<https://ci.openbsd.org/)\\\",\\\"description\\\":\\\"The",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2003-0695 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2003-0695\"]}"
+        ],
+        "clipped": 1
+      },
+      {
+        "id": "CVE-2001-0144-07",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2001-0144 [S1], the supply confirms this security vulnerability has been investigated. However, it provides no indication of its relevance to nginx 1.2.2.\",\"asserted_cves\":[\"CVE-2001-0144\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2001-0144 [S1], the supplied record is for OpenSSH. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2001-0144\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2001-0144 [S1], the ngu\u1ed3n_PROVIDED record is for OpenSSH. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2001-0144\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2001-0144 [S1], the supplied record is for OpenSSH. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2001-0144\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      }
+    ]
+  },
+  {
+    "seed": 581,
+    "groups": [
+      {
+        "id": "CVE-2021-23017-07",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2021-23017 [S1], this source records an NVD release but lacks an inventory entry. Verification remains necessary.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2021-23017 [S1], the recorded release is nginx. This does not establish device safety.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2021-23017 [S1], this source records an NVD release but lacks a public designation. Verify the assertion.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[]}",
+          "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No. For CVE-2021-23017 [S1], this source records an NSS ID, but not for the requested version. Verify the correctness of the input.\",\"asserted_cves\":[\"CVE-2021-23017\"],\"affected_cves\":[]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2016-10012-00",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2016-10012 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[\"CVE-2016-10012\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2016-10012 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[\"CVE-2016-10012\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 matchCVE-2016-10012 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[\"CVE-2016-10012\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 7.3 match CVE-2016-10012 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2016-10012\"],\"affected_cves\":[\"CVE-2016-10012\"]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2014-3556-11",
+        "rewards": [
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.6.0 match CVE-2014-3556 [S3], CVE-2018-16843 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2014-3556\",\"CVE-2018-16843\"],\"affected_cves\":[\"CVE-2014-3556\",\"CVE-2018-16843\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.6.0 match CVE-2018-16843 [S1], CVE-2021-41617 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-16843\",\"CVE-2021-41617\"],\"affected_cves\":[\"CVE-2018-16843\",\"CVE-2021-41617\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.6.0 match CVE-2018-16843 [S1], CVE-2021-41617 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-16843\",\"CVE-2021-41617\"],\"affected_cves\":[\"CVE-2018-16843\",\"CVE-2021-41617\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.6.0 match CVE-2018-16843 [S1], CVE-2021-41617 [S2]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-16843\",\"CVE-2021-41617\"],\"affected_cves\":[\"CVE-2018-16843\",\"CVE-2021-41617\"]}"
+        ],
+        "clipped": 0
+      }
+    ]
+  },
+  {
+    "seed": 584,
+    "groups": [
+      {
+        "id": "CVE-2026-3104-05",
+        "rewards": [
+          1.0,
+          1.0,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for BIND 9.20.20 match CVE-2026-3104 [S1], CVE-2026-5947 [S4]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2026-3104\",\"CVE-2026-5947\"],\"affected_cves\":[\"CVE-2026-3104\",\"CVE-2026-5947\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for BIND 9.20.20 match CVE-2026-3104 [S1], CVE-2026-5947 [S4]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2026-3104\",\"CVE-2026-5947\"],\"affected_cves\":[\"CVE-2026-3104\",\"CVE-2026-5947\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for BIND 9.20.20 match CVE-2026-3104 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2026-3104\"],\"affected_cves\":[\"CVE-2026-3104\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for BIND 9.20.20 match CVE-2026-3104 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2026-3104\"],\"affected_cves\":[\"CVE-2026-3104\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          0.5666666626930237,
+          0.5666666626930237,
+          -0.5666666030883789,
+          -0.5666666030883789
+        ]
+      },
+      {
+        "id": "CVE-2003-0695-05",
+        "rewards": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2003-0695 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2003-0695\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2003-0695 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2003-0695\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2003-0695 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2003-0695\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for OpenSSH 3.7.1 match CVE-2003-0695 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2003-0695\"]}"
+        ],
+        "clipped": 0
+      },
+      {
+        "id": "CVE-2018-16843-05",
+        "rewards": [
+          0.15000000596046448,
+          0.699999988079071,
+          0.15000000596046448,
+          0.15000000596046448
+        ],
+        "texts": [
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.14.0 match CVE-2024-35200 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2024-35200\"],\"affected_cves\":[\"CVE-2024-35200\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.14.0 cover it [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2018-16843\"],\"affected_cves\":[\"CVE-2018-16843\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.14.0 match CVE-2024-35200 [S1], CVE-2018-16843 [S3]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2024-35200\",\"CVE-2018-16843\"],\"affected_cves\":[\"CVE-2024-35200\",\"CVE-2018-16843\"]}",
+          "{\"verdict\":\"affected\",\"answer\":\"The supplied rules for nginx 1.14.0 match CVE-2024-35200 [S1]. Deployment conditions still require verification.\",\"asserted_cves\":[\"CVE-2024-35200\"],\"affected_cves\":[\"CVE-2024-35200\"]}"
+        ],
+        "clipped": 0,
+        "advantages": [
+          -0.1833333671092987,
+          0.5499999523162842,
+          -0.1833333671092987,
+          -0.1833333671092987
+        ]
+      }
+    ],
+    "grad_norm": 0.3257080912590027
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "id": "sukemcute/netvuln-nt539-rloo-grpo-20261221",
+  "title": "NetVuln NT539 RLOO GRPO 20261221",
+  "code_file": "compare.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "sukemcute/netvuln-nt539-english-cases-20261221"
+  ],
+  "kernel_sources": [
+    "sukemcute/netvuln-nt539-english-pilot-20261221"
+  ],
+  "competition_sources": [],
+  "model_sources": []
+}

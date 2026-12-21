@@ -1,5 +1,7 @@
 # NT539 experiment pack
 
+See the [paired GRPO and RLOO run, reward walkthrough and router diagnostics](learning.md). Both RL variants scored 76/96 against SFT's 75/96 on the reused test set. All three tied at 74/96 on validation, retaining SFT. The original pilot below used a smaller training budget.
+
 This directory is the entry point for the 21 December 2026 experiments. A checkout includes the English questions, expected answers, evidence, model responses, catalog and scores. The offline checks need Python 3.10+ only. They never start a model, contact a service or load an environment file.
 
 ```sh

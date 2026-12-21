@@ -16,10 +16,19 @@ def show(key):
             print(item["messages"][1]["content"])
             print("\nExpected answer")
             print(json.dumps(json.loads(item["messages"][2]["content"]), indent=2))
-            for path in sorted((ROOT / "results/kaggle").glob(f"*-{split}.jsonl")):
+            for path in sorted((ROOT / "results").glob(f"*/*-{split}.jsonl")):
                 prediction = next(row for row in read(path) if row["id"] == key)
-                print(f"\n{path.stem} (exact={prediction['exact']})")
+                print(f"\n{path.parent.name}/{path.stem} (exact={prediction['exact']})")
                 print(prediction["raw"])
+            if split == "train":
+                for file in sorted((ROOT / "results/rl").glob("*-steps.json")):
+                    for step in json.loads(file.read_bytes()):
+                        for group in step["groups"]:
+                            if group["id"] == key:
+                                print(f"\n{file.stem} (rewards={group['rewards']})")
+                                print("Advantages", group.get("advantages", "No update"))
+                                for index, text in enumerate(group["texts"], 1):
+                                    print(f"Sample {index}", text)
             return
     for item in read(ROOT / "qa/questions.jsonl"):
         if item["id"] == key:

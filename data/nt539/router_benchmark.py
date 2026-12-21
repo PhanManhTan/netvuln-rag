@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import json
+import re
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -29,13 +30,30 @@ def score(rows):
                 confusion={f"{a}->{b}": count for (a, b), count in sorted(pairs.items())})
 
 
-def run(port, out):
-    inputs = json.loads((ROOT / "inputs.json").read_bytes())
+def inventory_mentions(question, inventory):
+    """Resolve literal names without guessing a target from software or the requested task."""
+    def mentioned(name):
+        return bool(name and re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", question, re.I))
+
+    devices, groups = set(), set()
+    for device, fields in inventory.items():
+        if mentioned(device) or any(map(mentioned, fields.get("aliases", []))):
+            devices.add(device)
+        groups.update(name for name in fields.get("groups", []) if mentioned(name))
+    return {"matching_devices": sorted(devices), "matching_groups": sorted(groups)}
+
+
+def run(port, out, contrast=False, mentions_only=False):
+    source = ROOT / "contrast" if contrast else ROOT
+    inputs = json.loads((source / "inputs.json").read_bytes())
     out.mkdir(exist_ok=True, parents=True)
-    for mode in ("instruction", "few_shot"):
+    modes = ("few_shot", "priority", "mentions") if contrast else ("instruction", "few_shot")
+    for mode in (("mentions",) if mentions_only else modes):
         rows = []
         for case in inputs["cases"]:
             payload = {"question": case["question"], "collector_snapshot": inputs["inventories"][case["inventory"]]}
+            if mode == "mentions":
+                payload.update(inventory_mentions(payload["question"], payload["collector_snapshot"]))
             body = dict(messages=[dict(role="system", content=inputs[mode]),
                                   dict(role="user", content=json.dumps(payload, ensure_ascii=False, sort_keys=True,
                                                                         separators=(",", ":")))],
@@ -53,7 +71,7 @@ def run(port, out):
             except (ValueError, TypeError):
                 actual = "invalid"
             rows.append(dict(id=case["id"], expected=case["expected"], actual=actual))
-            if len(rows) % 10 == 0:
+            if len(rows) % 10 == 0 or len(rows) == len(inputs["cases"]):
                 print(mode, len(rows), score(rows)["correct"], flush=True)
                 save(out / f"{mode}.json", {"summary": score(rows), "rows": rows})
 
@@ -62,5 +80,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18087)
     parser.add_argument("--out", type=Path, default=Path("artifacts/nt539-public/router"))
+    parser.add_argument("--contrast", action="store_true", help="Use the 30 scope contrast questions")
+    parser.add_argument("--mentions-only", action="store_true", help="Replay the inventory hint variant alone")
     args = parser.parse_args()
-    run(args.port, args.out)
+    contrast = args.contrast or args.mentions_only
+    run(args.port, args.out / "contrast" if contrast else args.out, contrast, args.mentions_only)

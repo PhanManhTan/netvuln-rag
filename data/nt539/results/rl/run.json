@@ -1,0 +1,30 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "hashes": {
+    "test": "b4bfbf2876edad3774019e12addc950f9f7c6d937be9d7f118279388435698b7",
+    "train": "cf8ed387da7bbd7d93edb953e8106aaf4a559995f950efc0d65b60f576566d9f",
+    "validation": "b94108879829d326a7af0d5f85e700a084b0ea2d16790ce33fd96ce8e22b2693"
+  },
+  "seed": 539,
+  "sft_sha256": "e8d9a22f4e80efdaae6748dd975f820e1cb19f537cb75a7fe664f971240c318d",
+  "gpu": "Tesla T4",
+  "chosen_on_validation": "sft",
+  "validation": {
+    "sft": 74,
+    "grpo": 74,
+    "rloo": 74
+  },
+  "groups_per_method": 48,
+  "samples_per_group": 4,
+  "steps": {
+    "grpo": {
+      "updates": 13,
+      "active": 24
+    },
+    "rloo": {
+      "updates": 14,
+      "active": 25
+    }
+  }
+}

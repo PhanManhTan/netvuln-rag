@@ -171,7 +171,7 @@ def paired(questions, rules, catalog):
     return result
 
 
-def generation_flags(item, text):
+def grade_completion(item, text):
     """Independently regrade a saved completion without importing the GPU runner."""
     try:
         reply = json.loads(text)
@@ -190,13 +190,18 @@ def generation_flags(item, text):
         grounded = (cited == set(CVE.findall(answer)) == set(gold["asserted_cves"])
                     and all(labels.get(label) == cid for cid, label in refs)
                     and len(refs) == len(re.findall(r"\[S\d+\]", answer)))
-        return correct, grounded
+        mentioned = set(reply["asserted_cves"] + reply["affected_cves"]) | set(CVE.findall(answer))
+        unsupported = bool(mentioned - set(labels.values()))
+        return correct, grounded, .15 + .55 * correct + .30 * grounded - .5 * unsupported
     except (KeyError, ValueError, TypeError):
-        return False, False
+        return False, False, -.5
 
 
-def check_pilot():
-    folder = ROOT / "results/kaggle"
+def generation_flags(item, text):
+    return grade_completion(item, text)[:2]
+
+
+def verify_outputs(folder, stages):
     checksums = json.loads((folder / "checksums.json").read_bytes())
     for file in folder.glob("*.json*"):
         if file.name != "checksums.json":
@@ -208,13 +213,14 @@ def check_pilot():
     scores = json.loads((folder / "scores.json").read_bytes())
     train_questions = {r["metadata"]["question"] for r in read(ROOT / "training/train.jsonl")}
     breakdown = {}
-    for name in ("sft-validation", "grpo-validation", "base-test", "sft-test", "grpo-test"):
+    for name in stages:
         split = name.split("-")[1]
         expected = indexed(read(ROOT / "training" / f"{split}.jsonl"))
         answers = indexed(read(folder / f"{name}.jsonl"))
         check(expected.keys() == answers.keys(), f"Incomplete {name}")
         by_category = {}
         scenarios = Counter()
+        supported_errors = Counter()
         fenced = parsed = verdict_matches = unwrapped_exact = 0
         new_questions = {"exact": 0, "n": 0}
         for key, row in answers.items():
@@ -237,6 +243,25 @@ def check_pilot():
             check((claims, grounded, claims and grounded) ==
                   (row["claims_exact"], row["grounded"], row["exact"]), f"Invalid score for {name}/{key}")
             cat = item["metadata"]["category"]
+            if cat == "supported" and not row["exact"]:
+                expected_ids = set(item["metadata"]["gold_affected"])
+                if not isinstance(decoded, dict) or not isinstance(decoded.get("affected_cves"), list) or not all(
+                    isinstance(v, str) for v in decoded["affected_cves"]
+                ):
+                    error = "invalid_structure"
+                else:
+                    ids = set(decoded["affected_cves"])
+                    if not ids:
+                        error = "empty_match_set"
+                    elif ids == expected_ids:
+                        error = "verdict_claim_or_citation"
+                    elif ids < expected_ids:
+                        error = "missing_ids"
+                    elif expected_ids < ids:
+                        error = "extra_ids"
+                    else:
+                        error = "missing_and_extra"
+                supported_errors[error] += 1
             bucket = by_category.setdefault(cat, {"exact": 0, "n": 0})
             bucket["n"] += 1
             bucket["exact"] += row["exact"]
@@ -246,18 +271,180 @@ def check_pilot():
         totals = {k: sum(r[k] for r in answers.values()) for k in ("exact", "claims_exact", "grounded", "clipped")}
         check(scores[name] == dict(n=len(expected), **totals), name)
         breakdown[name] = dict(**scores[name], by_category=by_category, unseen_question_text=new_questions,
+                               supported_errors=dict(supported_errors),
                                errors_by_scenario=dict(scenarios), markdown_fences=fenced,
                                parsed_after_unwrapping=parsed, exact_after_unwrapping=unwrapped_exact,
                                verdict_matches_after_unwrapping=verdict_matches)
+    return run, breakdown
+
+
+def check_pilot():
+    folder = ROOT / "results/kaggle"
+    run, breakdown = verify_outputs(folder, ("sft-validation", "grpo-validation", "base-test", "sft-test", "grpo-test"))
     losses = json.loads((folder / "sft-loss.json").read_bytes())
     groups = json.loads((folder / "groups.json").read_bytes())
     check(len(losses) == math.ceil(run["train_rows"]/8) and all(map(math.isfinite, losses)), "SFT loss")
     check(len(groups) == run["groups"] and sum("grad_norm" in g for g in groups) == run["updates"], "GRPO groups")
     check(all(math.isfinite(g.get("grad_norm", 0)) and all(map(math.isfinite, g["rewards"])) for g in groups),
           "Nonfinite GRPO results")
-    chosen = max(("sft", "grpo"), key=lambda s: scores[s+"-validation"]["exact"])
+    chosen = max(("sft", "grpo"), key=lambda s: breakdown[s+"-validation"]["exact"])
     check(chosen == run["chosen_on_validation"], "Adapter selection")
     return dict(selected=chosen, groups=len(groups), updates=run["updates"], results=breakdown)
+
+
+def group_advantages(rewards, method):
+    """Reconstruct the relative training signals from a single group of completions."""
+    n = len(rewards)
+    mean = sum(rewards) / n
+    std = math.sqrt(sum((r - mean) ** 2 for r in rewards) / n)
+    if std <= 1e-5:
+        return []
+    if method == "grpo":
+        return [(r - mean) / (std + 1e-6) for r in rewards]
+    if method == "rloo":
+        return [r - (sum(rewards) - r) / (n - 1) for r in rewards]
+    raise ValueError(method)
+
+
+def check_rl(pilot):
+    folder = ROOT / "results/rl"
+    run, breakdown = verify_outputs(folder, ("grpo-validation", "rloo-validation", "grpo-test", "rloo-test"))
+    previous = ROOT / "results/kaggle"
+    hashes = json.loads((previous / "checksums.json").read_bytes())
+    check(run["sft_sha256"] == hashes["sft/adapter_model.safetensors"], "Unexpected starting adapter")
+    check(run["groups_per_method"] == 48 and run["samples_per_group"] == 4, "Unexpected RL budget")
+    train = indexed(read(ROOT / "training/train.jsonl"))
+    publication_year = {r["cve"]: r["published"][:4] for r in read(ROOT / "rules.jsonl")}
+    counts = Counter()
+    scheduled = []
+    for key, row in train.items():
+        scenario = row["metadata"]["scenario"]
+        if counts[scenario] < 4:
+            scheduled.append(key)
+            counts[scenario] += 1
+    validation = {"sft": pilot["results"]["sft-validation"]["exact"]}
+    parent = indexed(read(previous / "sft-test.jsonl"))
+    stats = {}
+    for method in ("grpo", "rloo"):
+        steps = json.loads((folder / f"{method}-steps.json").read_bytes())
+        groups = [g for step in steps for g in step["groups"]]
+        check([g["id"] for g in groups] == scheduled and len(steps) == 16, method)
+        for i, step in enumerate(steps):
+            check(step["seed"] == run["seed"] + 3*i and len(step["groups"]) == 3, method)
+            check(any("advantages" in g for g in step["groups"]) == ("grad_norm" in step), method)
+            check(math.isfinite(step.get("grad_norm", 0)), "Invalid gradient norm")
+        full_credit = year_omitted = 0
+        for g in groups:
+            rewards = [grade_completion(train[g["id"]], text)[2] for text in g["texts"]]
+            meta = train[g["id"]]["metadata"]
+            if meta["scenario"] == "false_year":
+                for raw, reward in zip(g["texts"], rewards):
+                    if reward == 1.0:
+                        full_credit += 1
+                        prose = CVE.sub("", json.loads(raw)["answer"])
+                        year_omitted += publication_year[meta["family"]] not in re.findall(r"\b\d{4}\b", prose)
+            check(len(rewards) == len(g["rewards"]) == 4 and
+                  all(abs(a-b) < 1e-5 for a, b in zip(rewards, g["rewards"])), "Rollout reward mismatch")
+            advantages = [] if g["clipped"] else group_advantages(rewards, method)
+            logged = g.get("advantages", [])
+            check(len(advantages) == len(logged) and all(abs(a-b) < 1e-4 for a, b in zip(advantages, logged)),
+                  "Advantage mismatch")
+        stats[method] = dict(active=sum("advantages" in g for g in groups),
+                             updates=sum("grad_norm" in s for s in steps))
+        check(stats[method] == run["steps"][method], method)
+        multi = [g for g in groups if len(train[g["id"]]["metadata"]["gold_affected"]) > 1]
+        stats[method]["multi_match_groups"] = len(multi)
+        stats[method]["active_multi_match_groups"] = sum("advantages" in g for g in multi)
+        stats[method]["full_credit_year_corrections"] = full_credit
+        stats[method]["full_credit_missing_year"] = year_omitted
+        stats[method]["clipped_groups"] = sum(bool(g["clipped"]) for g in groups)
+        validation[method] = breakdown[method+"-validation"]["exact"]
+        rows = indexed(read(folder / f"{method}-test.jsonl"))
+        stats[method]["gains_over_sft"] = [k for k in rows if rows[k]["exact"] and not parent[k]["exact"]]
+        stats[method]["losses_vs_sft"] = [k for k in rows if parent[k]["exact"] and not rows[k]["exact"]]
+    chosen = max(validation, key=validation.get)
+    check(validation == run["validation"] and chosen == run["chosen_on_validation"], "Validation selection")
+    return dict(selected=chosen, steps=stats, results=breakdown)
+
+
+def filter_proposed_ids(proposed, evidence, product, version, rules):
+    """Remove unsupported proposals using only the supplied records and resolved release."""
+    return {cid for cid in proposed if cid in evidence and rules[cid]["product"] == product
+            and matches(rules[cid], version)}
+
+
+def check_version_filter(rules, split, file):
+    """Score affected sets only. This diagnostic does not rewrite answers or add missing IDs."""
+    items = indexed(read(ROOT / "training" / f"{split}.jsonl"))
+    answers = indexed(read(file))
+    totals = Counter(dict(n=0, before=0, after=0, correct_ids_removed=0, wrong_ids_removed=0))
+    for key, item in items.items():
+        meta = item["metadata"]
+        if meta["category"] != "supported":
+            continue
+        proposed = set(json.loads(answers[key]["raw"])["affected_cves"])
+        kept = filter_proposed_ids(proposed, set(meta["evidence_map"].values()),
+                                   meta["product_id"], meta["version"], rules)
+        gold = set(meta["gold_affected"])
+        totals["n"] += 1
+        totals["before"] += proposed == gold
+        totals["after"] += kept == gold
+        totals["correct_ids_removed"] += len((proposed - kept) & gold)
+        totals["wrong_ids_removed"] += len((proposed - kept) - gold)
+    return dict(totals)
+
+
+def check_contrast():
+    folder = ROOT / "router/contrast"
+    cases = indexed(json.loads((folder / "inputs.json").read_bytes())["cases"])
+    check(len(cases) == 30 and set(Counter(r["expected"] for r in cases.values()).values()) == {5},
+          "Expected five examples of each action")
+    result = {}
+    for name in ("few_shot", "priority", "mentions"):
+        run = json.loads((folder / (name + ".json")).read_bytes())
+        rows = indexed(run["rows"])
+        check(rows.keys() == cases.keys() and all(rows[k]["expected"] == cases[k]["expected"] for k in rows),
+              f"Contrast inputs changed for {name}")
+        stats = score(run["rows"])
+        check(run["summary"] == stats, name)
+        stats["incorrect_rejections"] = sum(
+            r["actual"] == "out_of_scope" and r["expected"] != "out_of_scope" for r in rows.values())
+        result[name] = stats
+    return result
+
+
+def data_profile(rules, questions):
+    """Contrast training coverage with the observed question and answer sizes."""
+    sizes = [len(q["expected_cves"]) for q in questions.values()]
+    result = {"paired_answer_size": {"min": min(sizes), "max": max(sizes)}}
+    for split in SPLITS:
+        items = read(ROOT / "training" / f"{split}.jsonl")
+        predictions = {} if split == "train" else indexed(read(ROOT / "results/kaggle" / f"sft-{split}.jsonl"))
+        verdicts, lists, boundaries, passes = Counter(), Counter(), Counter(), Counter()
+        for item in items:
+            meta = item["metadata"]
+            verdicts[json.loads(item["messages"][2]["content"])["verdict"]] += 1
+            if not CVE.search(meta["question"]):
+                size = len(meta["gold_affected"])
+                lists[str(size)] += 1
+                if predictions:
+                    passes["list_multiple" if size > 1 else "list_single"] += predictions[item["id"]]["exact"]
+            if meta["category"] == "supported":
+                blocks = rules[meta["family"]]["rules"]
+                v = meta["version"]
+                if any(v in b["rule"].get("exact_versions", []) for b in blocks):
+                    kind = "exact_version"
+                elif any(v == b["rule"].get("version_end_including") for b in blocks):
+                    kind = "inclusive_upper"
+                else:
+                    kind = "neighbor"
+                boundaries[kind] += 1
+                if predictions:
+                    passes[kind] += predictions[item["id"]]["exact"]
+        result[split] = dict(verdicts=dict(verdicts), id_free_by_match_count=dict(lists),
+                             max_sources=max(len(i["metadata"]["evidence_map"]) for i in items),
+                             supported_boundaries=dict(boundaries), sft_passes=dict(passes) if predictions else None)
+    return result
 
 
 def verify():
@@ -301,6 +488,13 @@ def verify():
         stats["remaining_90_correct"] = remaining["correct"]
         report["router"][name] = stats
     report["kaggle"] = check_pilot()
+    report["rl_comparison"] = check_rl(report["kaggle"])
+    report["contrast"] = check_contrast()
+    report["data_profile"] = data_profile(rules, qs)
+    report["proposed_id_filter"] = {
+        split: check_version_filter(rules, split, ROOT / "results/kaggle" / f"sft-{split}.jsonl")
+        for split in ("validation", "test")
+    }
     return report
 
 

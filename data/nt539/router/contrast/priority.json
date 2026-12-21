@@ -1,0 +1,184 @@
+{
+  "summary": {
+    "questions": 30,
+    "correct": 19,
+    "macro_f1": 0.61503774003774,
+    "recall": {
+      "clarify": 0.6,
+      "device": 0.2,
+      "multiple": 0.4,
+      "out_of_scope": 1.0,
+      "public_cve": 0.6,
+      "version": 1.0
+    },
+    "out_of_scope_accepted": 0,
+    "invalid": 0,
+    "confusion": {
+      "clarify->clarify": 3,
+      "clarify->multiple": 1,
+      "clarify->out_of_scope": 1,
+      "device->clarify": 1,
+      "device->device": 1,
+      "device->out_of_scope": 2,
+      "device->version": 1,
+      "multiple->clarify": 3,
+      "multiple->multiple": 2,
+      "out_of_scope->out_of_scope": 5,
+      "public_cve->clarify": 2,
+      "public_cve->public_cve": 3,
+      "version->version": 5
+    }
+  },
+  "rows": [
+    {
+      "id": "contrast-01",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "contrast-02",
+      "expected": "out_of_scope",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "contrast-03",
+      "expected": "device",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "contrast-04",
+      "expected": "clarify",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "contrast-05",
+      "expected": "multiple",
+      "actual": "multiple"
+    },
+    {
+      "id": "contrast-06",
+      "expected": "public_cve",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-07",
+      "expected": "device",
+      "actual": "device"
+    },
+    {
+      "id": "contrast-08",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "contrast-09",
+      "expected": "out_of_scope",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "contrast-10",
+      "expected": "multiple",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-11",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-12",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "contrast-13",
+      "expected": "device",
+      "actual": "version"
+    },
+    {
+      "id": "contrast-14",
+      "expected": "multiple",
+      "actual": "multiple"
+    },
+    {
+      "id": "contrast-15",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "contrast-16",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-17",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "contrast-18",
+      "expected": "out_of_scope",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "contrast-19",
+      "expected": "public_cve",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-20",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-21",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "contrast-22",
+      "expected": "device",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "contrast-23",
+      "expected": "multiple",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-24",
+      "expected": "out_of_scope",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "contrast-25",
+      "expected": "clarify",
+      "actual": "multiple"
+    },
+    {
+      "id": "contrast-26",
+      "expected": "device",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-27",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "contrast-28",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "contrast-29",
+      "expected": "multiple",
+      "actual": "clarify"
+    },
+    {
+      "id": "contrast-30",
+      "expected": "out_of_scope",
+      "actual": "out_of_scope"
+    }
+  ]
+}
