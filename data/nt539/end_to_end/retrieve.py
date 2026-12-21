@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 from qdrant_client import QdrantClient
 
-DATA, OUT = map(Path,sys.argv[1:3])
-sys.path.insert(0,str(DATA/"src"))
+if __name__ in {"__main__", "retrieve"}:
+    sys.path.insert(0, str(Path(sys.argv[1]) / "src"))
 from collector.models import CollectorInventory
 from config.settings import Settings
 from data_pipeline.index import IndexInput, push_index_input
@@ -16,8 +16,6 @@ from rag.generation.pipeline import RAG
 from rag.generation.scope import ScopeRouter
 from rag.retrieval.retriever import Retriever
 
-cases = [json.loads(x) for x in (DATA/"questions.jsonl").read_bytes().splitlines()]
-vectors = json.loads((DATA/"vectors.json").read_bytes())
 clock = datetime(2026,12,11,10,0,tzinfo=timezone.utc)
 
 
@@ -34,8 +32,11 @@ def inventory(item):
 
 
 class QueryVectors:
+    def __init__(self, path):
+        self.vectors = json.loads(path.read_bytes())
+
     def encode(self, text, normalize_embeddings=True):
-        return np.array(vectors[text],dtype=np.float32)
+        return np.array(self.vectors[text],dtype=np.float32)
 
 
 class Capture:
@@ -47,7 +48,7 @@ class Capture:
         return '{"action":"clarify"}'
 
 
-def classify(prompts, model, tokenizer):
+def classify(prompts, model, tokenizer, **chat_options):
     import torch
     labels = ["device","version","public_cve","multiple","clarify","out_of_scope"]
     paths = [tokenizer.encode(json.dumps(dict(action=x),separators=(",",":")),add_special_tokens=False)
@@ -55,7 +56,7 @@ def classify(prompts, model, tokenizer):
     result=[]
     for offset in range(0,len(prompts),6):
         batch = [tokenizer.apply_chat_template(p,add_generation_prompt=True,tokenize=True,
-                    return_dict=False) for p in prompts[offset:offset+6]]
+                    return_dict=False, **chat_options) for p in prompts[offset:offset+6]]
         width = max(map(len,batch))
         pad = tokenizer.pad_token_id
         ids = torch.tensor([[pad]*(width-len(p))+p for p in batch],device="cuda")
@@ -76,15 +77,8 @@ def classify(prompts, model, tokenizer):
 
 def run_retrieval(model, tokenizer, model_name, *, smoke=False):
     """Share the loaded base model across both tasks. Route before attaching answer adapters."""
-    messages=[]
-    capture=ScopeRouter(Capture(messages),model_name)
-    for case in cases:
-        capture.decide(case["question"],inventory(case["inventory"]),None)
-    if smoke:
-        actions=["clarify"]*len(messages)
-    else:
-        actions=classify(messages,model,tokenizer)
-
+    DATA, OUT = map(Path,sys.argv[1:3])
+    cases = [json.loads(x) for x in (DATA/"questions.jsonl").read_bytes().splitlines()]
     index=IndexInput.model_validate_json((DATA/"points.json").read_bytes())
     catalog = DATA / "src/config/products.json"
     if not catalog.exists():
@@ -96,9 +90,27 @@ def run_retrieval(model, tokenizer, model_name, *, smoke=False):
         collector_url="",collector_snapshot_file=None,top_k=20,min_score=0.0)
     db=QdrantClient(":memory:")
     push_index_input(index,settings,client=db,require_new_collection=True)
-    retriever=Retriever(settings,client=db,embedding_model=QueryVectors(),rank_structured=True)
+    retriever=Retriever(settings,client=db,embedding_model=QueryVectors(DATA/"vectors.json"),rank_structured=True)
     assert len(retriever.records)==322 and len(index.points)==2518
 
+
+    try:
+        retrieve_cases(cases, OUT, retriever, model, tokenizer, model_name, smoke=smoke)
+    finally:
+        db.close()
+
+
+def retrieve_cases(cases, output, retriever, model, tokenizer, model_name, *, smoke=False, **chat_options):
+    """Route the synthetic questions once and share the verified evidence across answer arms."""
+    settings = retriever.settings
+    messages=[]
+    capture=ScopeRouter(Capture(messages),model_name)
+    for case in cases:
+        capture.decide(case["question"],inventory(case["inventory"]),None)
+    if smoke:
+        actions=["clarify"]*len(messages)
+    else:
+        actions=classify(messages,model,tokenizer, **chat_options)
 
     class Decision:
         def generate_ollama_json(self,system,user,model,schema):
@@ -106,18 +118,17 @@ def run_retrieval(model, tokenizer, model_name, *, smoke=False):
             return json.dumps(dict(action=action))
 
 
-    with (OUT/"retrieval.jsonl").open("w") as f:
+    with (output/"retrieval.jsonl").open("w") as f:
         for i,(case,action) in enumerate(zip(cases,actions,strict=True)):
             app=RAG(settings,retriever=retriever,summarize_structured=False,
                     inventory_reference_time=clock,frozen_inventory=inventory(case["inventory"]))
             app.scope_router.client=Decision()
-            out=app.ask(case["question"],top_k=20)
+            out=app.ask(case["question"],top_k=settings.top_k)
             row=dict(id=case["id"],action=action,status=out["status"],answer=out["answer"],
                      version=out.get("parsed_query",{}).get("version"),citations=out["citations"],
                      affected=out["affected_cves"],candidates=out.get("unverified_cve_candidates",[]))
             assert set(row["affected"])=={c["vulnerability_id"] for c in row["citations"]}
             f.write(json.dumps(row)+"\n")
-    db.close()
     print("Retrieval complete",len(cases),flush=True)
 
 

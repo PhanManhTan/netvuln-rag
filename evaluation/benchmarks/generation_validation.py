@@ -1,0 +1,159 @@
+"""Rebuild the frozen KB and compare the four published Qwen checkpoints on 39 cases."""
+
+from __future__ import annotations
+
+import argparse
+from contextlib import closing
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from huggingface_hub import snapshot_download
+from qdrant_client import QdrantClient
+
+from config.settings import DEFAULT_PRODUCT_CONFIG, ChunkOptions, Settings
+from data.nt539.end_to_end.qwen35.load_adapter import BASE, REPO, REVISION, load_adapter
+from data.nt539.end_to_end.retrieve import retrieve_cases
+from data.nt539.end_to_end.score import STAGES, evaluate_saved, rows
+from data_pipeline.index import prepare_index_input, push_index_input
+from data_pipeline.product_kb import process_product_snapshot
+from rag.retrieval.retriever import Retriever, ranking_metadata
+
+
+ADAPTER_REVISION = "08205f19d50ec103aa0198aa5309d4ee3416e0a9"
+KB = Path("data/reference/nvd/product-kb/2026-12-11")
+MINILM = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+MINILM_REVISION = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+FROZEN = Path("data/nt539/end_to_end/frozen-input.zip")
+CONTRACT = (
+    "Answer published vulnerability questions. Use the current running version for a device. "
+    "Do not infer exposure or patch status from a version alone. Return one JSON object with verdict, "
+    "answer, asserted_cves and affected_cves. The last two fields must be arrays of CVE IDs. "
+    "Use verdict affected for matches, out_of_scope for off-topic requests or a product without a version or "
+    "device, insufficient_evidence if unable to establish a match. List every supported ID in the answer. "
+    "Use exactly four keys. verdict is a string. answer must be ONE plain string, never an array or object. "
+    "asserted_cves and affected_cves are arrays of strings. No Markdown, extra keys or text outside JSON. "
+    "For a verified list, include every supplied match exactly once in answer and once in each array, "
+    "in source order. If there is no evidence, use empty arrays. "
+)
+CITE = (
+    "Cite each CVE immediately with its [S#] source label. Use only the supplied evidence. "
+    'Example of the shape only, replace the placeholders with actual IDs and labels: '
+    '{"verdict":"affected","answer":"CVE-YYYY-NNNN [S1], CVE-YYYY-MMMM [S2]",'
+    '"asserted_cves":["CVE-YYYY-NNNN","CVE-YYYY-MMMM"],"affected_cves":["CVE-YYYY-NNNN","CVE-YYYY-MMMM"]}'
+)
+DIRECT = "Cite each CVE immediately with its full NVD detail URL. Never invent a reference. "
+
+
+def messages(case, evidence):
+    """Keep the baseline blind to the retrieval result, including the scope decision."""
+    text = case["question"]
+    if case["inventory"]:
+        text += "\nCollector: " + json.dumps(case["inventory"], separators=(",", ":"))
+    if evidence is not None:
+        text += f'\nVerified release: {evidence["version"]}\nVerified matches for the requested filters:\n'
+        text += "\n".join("[{source_id}] {vulnerability_id} | {url}".format(**item)
+                          for item in evidence["citations"])
+    return [{"role": "system", "content": CONTRACT + (DIRECT if evidence is None else CITE)},
+            {"role": "user", "content": text}]
+
+
+def generate(stage, cases, records, model, tokenizer, output, batch_size):
+    import torch
+
+    pending, answers = [], []
+    for case in cases:
+        key = case["id"]
+        evidence = None if stage == "llm" else records[key]
+        if evidence is not None and evidence["status"] != "answered":
+            answers.append(dict(id=key, suite="application", gate=evidence["status"], raw=None, clipped=False))
+            continue
+        chat = messages(case, evidence)
+        tokens = tokenizer.apply_chat_template(chat, add_generation_prompt=True, tokenize=True,
+                                               return_dict=False, enable_thinking=False)
+        pending.append((key, tokens, sha256(json.dumps(chat, sort_keys=True).encode()).hexdigest()))
+    pending.sort(key=lambda row: len(row[1]))
+    pad, eos = tokenizer.pad_token_id, tokenizer.eos_token_id
+    for offset in range(0, len(pending), batch_size):
+        batch = pending[offset:offset + batch_size]
+        width = max(len(row[1]) for row in batch)
+        ids = torch.tensor([[pad] * (width - len(t)) + t for _, t, _ in batch], device=model.device)
+        with torch.inference_mode():
+            out = model.generate(input_ids=ids, attention_mask=ids.ne(pad), do_sample=False, use_cache=True,
+                                 max_new_tokens=1600, eos_token_id=eos, pad_token_id=pad)
+        for (key, tokens, digest), tail in zip(batch, out[:, width:].tolist(), strict=True):
+            clipped = eos not in tail
+            if not clipped:
+                tail = tail[:tail.index(eos)]
+            answers.append(dict(id=key, suite="application", gate=None, clipped=clipped, prompt_sha256=digest,
+                                input_tokens=len(tokens), output_tokens=len(tail),
+                                raw=tokenizer.decode(tail, skip_special_tokens=True)))
+        print(stage, offset + len(batch), "/", len(pending), flush=True)
+    (output / f"{stage}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in answers), encoding="utf8")
+
+
+def run(args):
+    import torch
+    from transformers import set_seed
+
+    if not torch.cuda.is_available():
+        raise RuntimeError("Use a Kaggle GPU to run the full Qwen comparison.")
+    set_seed(539)
+    output = args.out.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    embedding = snapshot_download(MINILM, revision=MINILM_REVISION,
+                                  ignore_patterns=["onnx/*", "openvino/*", "*.h5", "*.ot", "tf_model.*"])
+    with TemporaryDirectory() as work, closing(QdrantClient(":memory:")) as db:
+        folder = Path(work)
+        with ZipFile(FROZEN) as archive:
+            cases = list(map(json.loads, archive.read("questions.jsonl").splitlines()))
+        settings = Settings(product_config_file=DEFAULT_PRODUCT_CONFIG, processed_data_dir=folder / "processed",
+                            embedding_provider="local", embedding_model=embedding, embedding_device="cuda:0",
+                            embedding_document_prefix="", embedding_query_prefix="", min_score=0,
+                            collector_url="", collector_snapshot_file=None, qdrant_collection="validation",
+                            chunking=ChunkOptions(max_tokens=args.chunk_tokens), rag_scope_model=BASE,
+                            rag_retrieval_mode="hybrid_structured", top_k=args.top_k, rag_reranker=args.reranker)
+        products = process_product_snapshot(KB, settings)
+        index = prepare_index_input(settings.chunks_data_dir, settings)
+        count = push_index_input(index, settings, client=db, require_new_collection=True)
+        print("Rebuilt product snapshot", [(p["product_id"], p["record_count"]) for p in products],
+              "Qdrant points", count, flush=True)
+        tokenizer, model = load_adapter("sft", revision=ADAPTER_REVISION, device="cuda:0")
+        model.load_adapter(REPO, adapter_name="grpo", subfolder="grpo", revision=ADAPTER_REVISION)
+        model.eval()
+        with model.disable_adapter():
+            engine = Retriever(settings, client=db)
+            retrieve_cases(cases, output, engine, model, tokenizer, BASE, enable_thinking=False)
+            records = {row["id"]: row for row in rows(output / "retrieval.jsonl")}
+            for stage in STAGES[:2]:
+                generate(stage, cases, records, model, tokenizer, output, args.batch_size)
+        for stage, adapter in zip(STAGES[2:], ("default", "grpo"), strict=True):
+            model.set_adapter(adapter)
+            generate(stage, cases, records, model, tokenizer, output, args.batch_size)
+        run_info = dict(model=BASE, revision=REVISION, adapter_revision=ADAPTER_REVISION,
+                        embedding_revision=MINILM_REVISION, top_k=settings.top_k, chunk_tokens=args.chunk_tokens,
+                        structured_ranking=ranking_metadata(settings), gpu=torch.cuda.get_device_name(), seed=539,
+                        router=BASE, application_only=True, points=count, products=[
+                            {k: p[k] for k in ("product_id", "record_count", "chunk_count")} for p in products
+                        ], kb_manifest=sha256((KB / "manifest.json").read_bytes()).hexdigest())
+        (output / "run.json").write_text(json.dumps(run_info, indent=2), encoding="utf8")
+        # Labels and the global ID catalog are opened only after all four prediction files exist.
+        with ZipFile(FROZEN) as archive:
+            for name in ("gold.json", "catalog/manifest.json", "catalog/all_cve_ids.txt"):
+                archive.extract(name, folder)
+        report = evaluate_saved(folder, output, write=True)
+        print("Verified evidence", report["verified_backend"], flush=True)
+        for stage in STAGES:
+            print(stage, report["application"][stage]["all"], flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--chunk-tokens", type=int, default=128)
+    parser.add_argument("--top-k", type=int, default=20)
+    parser.add_argument("--reranker", choices=("none", "cross_encoder"), default="cross_encoder")
+    parser.add_argument("--batch-size", type=int, default=8)
+    run(parser.parse_args())

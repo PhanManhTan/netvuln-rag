@@ -2,6 +2,9 @@
 
 | Evaluation | Notebook | Experiment links |
 | --- | --- | --- |
+| Chunking, hybrid retrieval and version matching | [Retrieval validation](retrieval-validation/retrieval-validation.ipynb) | 8 index variants and 7 cutoffs |
+| Candidate depth and reranking | [Ranking validation](ranking-validation/ranking-validation.ipynb) | Paired top-five evidence and larger pools |
+| End-to-end Qwen3.5-2B | [Generation validation](generation-validation/generation-validation.ipynb) | LLM only, RAG, SFT and GRPO on 39 questions |
 | Classroom walkthrough | [From NVD to a cited answer](demo/demo.ipynb) | [Four Qwen3.5-2B conditions](../../data/nt539/end_to_end/qwen35/results/table.md) |
 | OpenSSH full pipeline | [OpenSSH](openssh/openssh_local_pipeline.ipynb) | [Kaggle v7](https://www.kaggle.com/code/tnphanmnh/netvuln-local-full-pipeline?scriptVersionId=382256615) |
 | Chunk retrieval and reranking | [Retrieval suite](retrieval-suite/retrieval_suite.ipynb) | [Kaggle](https://www.kaggle.com/code/sukemcute/netvuln-retrieval-benchmark-suite) |
