@@ -87,6 +87,9 @@ def test_baseline_does_not_receive_verified_evidence():
         {"source_id": "S1", "vulnerability_id": "CVE-2024-0001", "url": "https://example.org/1"},
     ]}
     assert messages(case, None)[1]["content"] == case["question"]
+    assert "own knowledge" in messages(case, None)[0]["content"]
+    assert "If there is no evidence, use empty arrays" not in messages(case, None)[0]["content"]
+    assert "own knowledge" not in messages(case, evidence)[0]["content"]
     assert "CVE-2024-0001" in messages(case, evidence)[1]["content"]
 
 

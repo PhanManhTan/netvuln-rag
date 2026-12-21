@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from collector.models import CollectorInventory
 
 INSTRUCTION = (
-    "Route an English question for a published-CVE lookup system. Read the question and the full Collector snapshot. "
+    "Route an English or Vietnamese question for a published-CVE lookup system. Read the question and the full Collector snapshot. "
     "Return one JSON object with these keys: intent, scope, target_ids, product_id, version, cve_id, filters, reason. "
     "The filters object contains published_year and severity. Use null for unset scalar fields and [] for unset target_ids. "
     "Use check_cve for one named CVE against devices, a group, the fleet, or an explicit software version. "

@@ -49,7 +49,8 @@ UNSUPPORTED_SEVERITY = re.compile(
     rf"|\b(?:{GRADE})\s*(?:/|,|and\b|or\b|và\b|hoặc\b|đến\b)\s*(?:{GRADE})\b", re.I,
 )
 VIETNAMESE = re.compile(
-    r"\b(?:lỗ hổng|lỗi|của|có|nào|liệt kê|ảnh hưởng|công bố|phát hành|phiên bản|mức|năm|thống kê)\b", re.I,
+    r"\b(?:lỗ hổng|lỗi|của|có|nào|liệt kê|ảnh hưởng|công bố|phát hành|phiên bản|mức|năm|thống kê|"
+    r"là gì|cho biết|giải thích|mô tả|tóm tắt|thiết bị|máy chủ|quét|vẽ|cho tôi|đã vá|trên|cảnh báo)\b", re.I,
 )
 FILTER_LABEL = r"(?:publication year|year|severity|năm công bố|năm|mức độ nghiêm trọng|mức độ|mức)"
 NO_FILTER_REQUESTED = re.compile(

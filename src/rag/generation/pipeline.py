@@ -48,6 +48,13 @@ INVENTORY_PROBLEMS = {
     "ambiguous": "Multiple devices or components match. Please specify the device or software to check.",
     "incomplete": "The inventory is incomplete or stale, or the running service could not be confirmed.",
 }
+INVENTORY_PROBLEMS_VI = {
+    "not_configured": "Cần kết nối Collector để kiểm tra phiên bản đang chạy trên thiết bị.",
+    "unavailable": "Hiện chưa thể đọc dữ liệu từ Collector.",
+    "unknown_device": "Không xác định được thiết bị trong danh sách. Vui lòng cung cấp tên thiết bị.",
+    "ambiguous": "Có nhiều thiết bị hoặc thành phần phù hợp. Vui lòng chỉ rõ một đối tượng.",
+    "incomplete": "Dữ liệu chưa đầy đủ, đã cũ hoặc chưa xác nhận được phiên bản dịch vụ đang chạy.",
+}
 FILTER_QUESTIONS = {
     "en": {
         "published_year": "Which publication year should I use? Please give one four-digit year.",
@@ -66,6 +73,15 @@ SCOPE_CLARIFICATIONS = {
     "ambiguous_target": "Please specify one device or one software release.",
     "multiple_targets": "Please ask about one product and version at a time.",
     "unsupported_filter": "Please specify a supported filter, such as one publication year or severity.",
+}
+
+
+SCOPE_CLARIFICATIONS_VI = {
+    "unclear_intent": "Vui lòng chỉ rõ mã CVE, phần mềm kèm phiên bản hoặc thiết bị cần kiểm tra.",
+    "unknown_target": "Vui lòng chỉ rõ một thiết bị có trong danh sách.",
+    "ambiguous_target": "Vui lòng chọn một thiết bị hoặc một phiên bản phần mềm.",
+    "multiple_targets": "Vui lòng hỏi từng sản phẩm và phiên bản một.",
+    "unsupported_filter": "Vui lòng chọn một năm công bố hoặc một mức độ nghiêm trọng.",
 }
 
 
@@ -134,14 +150,16 @@ class RAG:
                 action = self.scope_router.decide(question, inventory, device_id, provider=provider)
             except (RequestException, RuntimeError):
                 return self._scope_response(
-                    "error", "router_unavailable", "The scope router is unavailable. Please try again."
+                    "error", "router_unavailable",
+                    "Không thể phân loại câu hỏi. Vui lòng thử lại." if query.language == "vi"
+                    else "The scope router is unavailable. Please try again."
                 )
             except ValueError:
-                return self._scope_clarification("unclear_intent")
+                return self._scope_clarification("unclear_intent", query.language)
 
         scope = resolve_scope(query, action, inventory, device_id)
         if scope.action == "clarify":
-            return self._scope_clarification(scope.reason)
+            return self._scope_clarification(scope.reason, query.language)
         if scope.action == "out_of_scope":
             message = (
                 "Hãy hỏi về CVE đã công bố, kèm tên phần mềm và phiên bản cụ thể, tên thiết bị hoặc một mã CVE."
@@ -151,7 +169,7 @@ class RAG:
             return self._scope_response("out_of_scope", scope.reason, message)
         if scope.action == "device":
             if inventory is None:
-                return self._inventory_problem(inventory_problem)
+                return self._inventory_problem(inventory_problem, language=query.language)
             return self._ask_device(
                 question,
                 provider,
@@ -198,8 +216,9 @@ class RAG:
             "citations": [],
         }
 
-    def _scope_clarification(self, reason: str) -> dict[str, Any]:
-        return self._scope_response("clarification_needed", reason, SCOPE_CLARIFICATIONS[reason])
+    def _scope_clarification(self, reason: str, language: str = "en") -> dict[str, Any]:
+        prompts = SCOPE_CLARIFICATIONS_VI if language == "vi" else SCOPE_CLARIFICATIONS
+        return self._scope_response("clarification_needed", reason, prompts[reason])
 
     def _ask_device(
         self,
@@ -222,10 +241,12 @@ class RAG:
         )
         service = selection.service
         if service is None:
-            return self._inventory_problem(selection.status, selection.device_ids)
+            return self._inventory_problem(selection.status, selection.device_ids, query.language)
         if service.product_id not in {p.product_id for p in self.retriever.catalog.products}:
             return self._scope_response(
-                "out_of_scope", "unsupported_product", "This software is outside the product catalog."
+                "out_of_scope", "unsupported_product",
+                "Phần mềm này nằm ngoài danh mục hỗ trợ." if query.language == "vi"
+                else "This software is outside the product catalog."
             )
         scoped = replace(
             query,
@@ -239,11 +260,11 @@ class RAG:
         return self.answer_search(bundle, provider, max_context_chars=max_context_chars, service=service)
 
     @staticmethod
-    def _inventory_problem(status: str, device_ids: tuple[str, ...] = ()) -> dict[str, Any]:
+    def _inventory_problem(status: str, device_ids: tuple[str, ...] = (), language: str = "en") -> dict[str, Any]:
         return {
             "status": "insufficient_evidence",
             "verdict": "insufficient_evidence",
-            "answer": INVENTORY_PROBLEMS[status],
+            "answer": (INVENTORY_PROBLEMS_VI if language == "vi" else INVENTORY_PROBLEMS)[status],
             "asserted_cves": [],
             "affected_cves": [],
             "citations": [],
@@ -261,7 +282,7 @@ class RAG:
     ) -> dict[str, Any]:
         query = bundle.query
         if query.multiple_targets:
-            return self._scope_clarification("multiple_targets")
+            return self._scope_clarification("multiple_targets", query.language)
         if query.needs_filter_clarification:
             questions = FILTER_QUESTIONS[query.language]
             return self._with_retrieval_trace(
@@ -395,13 +416,22 @@ class RAG:
         # The summary is optional. Preserve the complete cited inventory on failure.
         levels = {line.split("|")[1].strip().lower() for line in context.splitlines() if line.count("|") == 2}
         claims = set(re.findall(r"\b(?:low|medium|high|critical)\b", summary.lower()))
-        unsupported = language == "en" and (
+        if language == "vi":
+            grades = {"nghiêm trọng": "critical", "cao": "high", "trung bình": "medium", "thấp": "low"}
+            normalized = re.sub(r"\bmức độ nghiêm trọng\b", "mức", summary.casefold())
+            claims.update(grades[word] for word in re.findall(
+                r"\b(nghiêm trọng|cao|trung bình|thấp)\b", normalized
+            ))
+        unsupported = (
             not claims <= levels
             or len(summary) > 280
-            or "\n" in summary
+            or len(summary.splitlines()) != 1
+            or (language == "vi" and not re.search(r"[àáảãạăâèéẻẽẹêìíỉĩịòóỏõọôơùúủũụưỳýỷỹỵđẠ-ỹ]", summary.casefold()))
             or re.search(
                 r"\d|[{}\[\]]|\b(?:all|none|only|safe|patched|fixed|secure|unaffected|"
-                r"exploitable|compromised|confirmed exposure|no vulnerabilities)\b",
+                r"exploitable|compromised|confirmed exposure|no vulnerabilities|tất cả|toàn bộ|duy nhất|"
+                r"an toàn|đã (?:được )?(?:vá|sửa|khắc phục|xâm nhập)|không (?:có|còn) (?:lỗi|lỗ hổng|cve)|"
+                r"không (?:bị )?ảnh hưởng|chắc chắn|có thể (?:bị )?khai thác|đã bị ảnh hưởng)\b",
                 summary,
                 re.IGNORECASE,
             )
@@ -432,7 +462,8 @@ class RAG:
                 "affected_cves": [],
                 "answer_format": "deterministic",
                 "verdict_source": "no_evidence",
-                "answer": ("There is insufficient evidence in the indexed advisories to reach a conclusion."),
+                "answer": ("Chưa đủ bằng chứng trong kho để kết luận." if parse_query(question).language == "vi"
+                           else "There is insufficient evidence in the indexed advisories to reach a conclusion."),
                 **metadata,
                 "citations": [],
             }

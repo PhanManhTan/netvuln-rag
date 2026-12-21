@@ -1,4 +1,4 @@
-"""Regression cases from the English router and version-list pilot."""
+"""Regression cases for bilingual routing and version summaries."""
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -93,6 +93,44 @@ def test_one_release_with_alias_and_cvss_is_unambiguous():
     question = "Which CVEs affect BIND 9.18.19 (BIND9) with CVSS version 3.1?"
     assert rag.ask(question)["status"] == "answered"
     rag.retriever.search.assert_called_once_with(question, None)
+
+
+@pytest.mark.parametrize(("question", "status"), [
+    ("BIND có lỗ hổng nào?", "out_of_scope"),
+    ("Quét OpenSSH 9.8p1 để tìm lỗ hổng", "out_of_scope"),
+    ("CVE nào ảnh hưởng đến tất cả máy chủ?", "clarification_needed"),
+    ("Có CVE nào mới cho nginx 1.24.0 hôm qua?", "clarification_needed"),
+    ("CVE nào ảnh hưởng OpenSSH 9.8p1 và BIND 9.18.19?", "clarification_needed"),
+])
+def test_vietnamese_gates_keep_the_language(question, status):
+    rag = make_rag("version")
+    response = rag.ask(question)
+    assert response["status"] == status
+    assert any(word in response["answer"] for word in ("Hãy", "Vui lòng"))
+    rag.retriever.search.assert_not_called()
+
+
+@pytest.mark.parametrize("text", [
+    "Thiết bị đã được vá.", "Máy chủ an toàn.", "Có 3 lỗ hổng.", "Có lỗ hổng mức nghiêm trọng.",
+    "Mức độ nghiêm trọng thấp.", "Có lỗi.\\nKiểm tra lại.", "Only high severity issues.",
+])
+def test_vietnamese_summary_cannot_add_an_unsupported_claim(text):
+    rag = make_rag("version")
+    rag.llm.generate.return_value = text
+    response = {"answer": "Danh sách", "affected_cves": ["CVE-2024-1234"]}
+    rag._summarize_inventory("Liệt kê CVE", "CVE-2024-1234 | HIGH | 2024-01-02", response, None, "vi")
+    assert response["answer"] == "Danh sách"
+    assert response["summary_status"] == "invalid_summary"
+
+
+def test_vietnamese_summary_accepts_supported_severity():
+    rag = make_rag("version")
+    rag.llm.generate.return_value = "Có lỗ hổng mức cao."
+    response = {"answer": "Danh sách"}
+    rag._summarize_inventory("Liệt kê CVE", "CVE-2024-1234 | HIGH | 2024-01-02", response, None, "vi")
+    assert response["summary_status"] == "generated"
+    assert response["answer"].endswith("Danh sách")
+    assert parse_query("CVE-2024-1234 là gì?").language == "vi"
 
 
 def test_cli_ranking_overrides_apply_to_one_run(monkeypatch):

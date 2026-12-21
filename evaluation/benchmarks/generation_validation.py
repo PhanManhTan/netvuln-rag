@@ -35,16 +35,21 @@ CONTRACT = (
     "device, insufficient_evidence if unable to establish a match. List every supported ID in the answer. "
     "Use exactly four keys. verdict is a string. answer must be ONE plain string, never an array or object. "
     "asserted_cves and affected_cves are arrays of strings. No Markdown, extra keys or text outside JSON. "
-    "For a verified list, include every supplied match exactly once in answer and once in each array, "
-    "in source order. If there is no evidence, use empty arrays. "
+    "Write the answer in the language of the question. Keep JSON keys and verdict values in English. "
+    "When abstaining, explain why and use empty arrays. "
 )
 CITE = (
+    "For a verified list, include every supplied match exactly once in answer and in each array. "
     "Cite each CVE immediately with its [S#] source label. Use only the supplied evidence. "
     'Example of the shape only, replace the placeholders with actual IDs and labels: '
     '{"verdict":"affected","answer":"CVE-YYYY-NNNN [S1], CVE-YYYY-MMMM [S2]",'
     '"asserted_cves":["CVE-YYYY-NNNN","CVE-YYYY-MMMM"],"affected_cves":["CVE-YYYY-NNNN","CVE-YYYY-MMMM"]}'
 )
-DIRECT = "Cite each CVE immediately with its full NVD detail URL. Never invent a reference. "
+DIRECT = (
+    "Use your own knowledge of published advisories. No retrieval context will be provided. "
+    "Give the matches you know and cite each with its full NVD detail URL. "
+    "If you cannot identify any reliable match, abstain. Never invent an ID or a reference. "
+)
 
 
 def load_questions():
