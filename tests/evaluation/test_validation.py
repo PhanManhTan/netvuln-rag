@@ -1,12 +1,14 @@
 """Integrity checks for paired retrieval and generation validation."""
 
+import base64
 import json
 from pathlib import Path
 
 import pytest
 
 from config.settings import Settings
-from evaluation.generation_validation import messages
+from evaluation import generation_validation
+from evaluation.generation_validation import inspect_example, messages, prompt_digest
 from evaluation.retrieval_validation import (
     CUTOFFS, PairedRetriever, evidence_score, membership_score, select,
 )
@@ -70,15 +72,75 @@ def test_baseline_does_not_receive_verified_evidence():
     assert "CVE-2024-0001" in messages(case, evidence)[1]["content"]
 
 
-@pytest.mark.parametrize("stage", ["generation", "retrieval", "ranking"])
-def test_validation_notebooks_are_private_clean_checkouts(stage):
+def test_example_separates_scope_decisions_and_checks_recorded_prompts(monkeypatch, tmp_path):
+    case = {"id": "sample", "question": "Which CVEs affect BIND?", "inventory": None}
+    monkeypatch.setattr(generation_validation, "load_questions", lambda: [case])
+    prompt = messages(case, None)
+    records = {
+        "retrieval": [{"id": "sample", "status": "out_of_scope"}],
+        "graded": [{"id": "sample", "stage": s} for s in generation_validation.STAGES],
+        "llm": [{"id": "sample", "gate": None, "raw": "invalid", "prompt_sha256": prompt_digest(prompt)}],
+    }
+    for stage in ("rag", "rag_sft", "rag_sft_grpo"):
+        records[stage] = [{"id": "sample", "gate": "out_of_scope", "raw": None}]
+    for name, items in records.items():
+        (tmp_path / f"{name}.jsonl").write_text("\n".join(map(json.dumps, items)), encoding="utf8")
+    stages = inspect_example(tmp_path, "sample")["stages"]
+    assert stages["llm"]["chat"] == prompt and stages["llm"]["raw"] == "invalid"
+    for name in ("rag", "rag_sft", "rag_sft_grpo"):
+        assert stages[name]["chat"] is None and stages[name]["gate"] == "out_of_scope"
+    case["question"] = "Different question"
+    with pytest.raises(ValueError, match="Prompt differs"):
+        inspect_example(tmp_path, "sample")
+
+
+@pytest.mark.parametrize("stage,charts", [("generation", 1), ("retrieval", 4), ("ranking", 1)])
+def test_validation_notebooks_keep_readable_results_and_runnable_checkouts(stage, charts):
     folder = Path("evaluation/notebooks") / f"{stage}-validation"
     metadata = json.loads((folder / "kernel-metadata.json").read_bytes())
     assert metadata["is_private"] is True
     assert metadata["id"] == f"phanmnhtn/netvuln-{stage}-validation"
     book = json.loads((folder / metadata["code_file"]).read_bytes())
-    assert all(not c.get("outputs") for c in book["cells"])
+    outputs = [output for cell in book["cells"] for output in cell.get("outputs", [])]
+    assert all(output["output_type"] != "error" for output in outputs)
+    displays = [output["data"] for output in outputs if "data" in output]
+    assert any("<table" in "".join(data.get("text/html", [])) for data in displays)
+    images = [data["image/png"] for data in displays if "image/png" in data]
+    assert len(images) == charts
+    assert all(base64.b64decode(image).startswith(b"\x89PNG\r\n\x1a\n") for image in images)
     script = "\n".join("".join(c["source"]) for c in book["cells"])
     assert "git clone" in script and "python scripts/fetch_data.py" in script
-    assert f"python -m evaluation.{stage}_validation" in script
-    assert "b64decode" not in script
+    assert "extractall" not in script and "b64decode" not in script
+    examples = {
+        "generation": ("input", "direct", "context", "base-answer", "sft-answer", "rl-answer",
+                       "pairs", "contrast", "scope", "gate-messages", "scope-scores"),
+        "retrieval": ("release-input", "one", "release-ids"),
+        "ranking": ("record-input", "counts", "right-chunk", "example", "movement"),
+    }
+    saved = {c["id"] for c in book["cells"] if c.get("outputs")}
+    assert set(examples[stage]) <= saved
+    if stage == "ranking":
+        comparison = next(c for c in book["cells"] if c["id"] == "metrics")
+        table = "".join(comparison["outputs"][0]["data"]["text/html"])
+        for label in ("dev", "test", "BM25", "Dense", "Hybrid + rerank", "Hit@1", "Hit@5", "Recall@5", "MRR@5"):
+            assert label in table
+        assert script.index("gold.json") < script.index("def search(") < script.index("retrieved.json")
+        assert "def search(text, product)" in script
+        assert "gold" not in script.split("def search(")[1].split("results =")[0]
+    else:
+        assert f"python -m evaluation.{stage}_validation" in script
+
+
+def test_fixed_chunk_scoring_requires_the_expected_passage_and_counts_an_item_once():
+    import ast
+
+    book = Path("evaluation/notebooks/ranking-validation/ranking-validation.ipynb")
+    cells = {c["id"]: "".join(c["source"]) for c in json.loads(book.read_bytes())["cells"]}
+    function = ast.parse(cells["metrics"]).body[0]
+    assert isinstance(function, ast.FunctionDef) and function.name == "score"
+    namespace = {}
+    exec(compile(ast.Module([function], type_ignores=[]), "metrics", "exec"), namespace)
+    labels = [{"chunks": ["a", "b"]}, {"chunks": ["x"]}]
+    result = namespace["score"](["wrong", "b", "a", "wrong2", "wrong3", "x"], labels)
+    assert result == {"Hit@1": 0, "Hit@5": 1, "Recall@5": .5, "MRR@5": .5, "First rank": 2}
+    assert namespace["score"](["a"], [{"chunks": []}])["Recall@5"] == 0

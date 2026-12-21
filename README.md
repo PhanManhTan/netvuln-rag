@@ -1,6 +1,6 @@
 # NetVuln RAG
 
-[Public dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539) | [Qwen3.5-2B adapters](https://huggingface.co/phanmanhtan/netvuln-nt539-qwen35-2b-lora) | [Experiment results](data/nt539/end_to_end/qwen35/)
+[Public dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539) | [Qwen3.5-2B adapters](https://huggingface.co/phanmanhtan/netvuln-nt539-qwen35-2b-lora) | [Saved validation results](#validation-notebooks-with-saved-results) | [Archived experiments](data/nt539/end_to_end/qwen35/)
 
 Ask “Which published vulnerabilities affect OpenSSH 9.7p1?” or supply a registered device. A product name alone is outside the supported list scope. Each confirmed match has a source. A missing match leaves applicability unresolved.
 
@@ -86,7 +86,49 @@ For the ingestion path, read [crawl](src/data_pipeline/crawl.py), [process](src/
 
 [Local walkthrough](evaluation/experiment_tools/README.md#trace-one-cve) · [Project notes](docs/README.md)
 
-## NT539 experiments
+## Validation notebooks with saved results
+
+Read the tables and charts on GitHub without a GPU or a dataset download. The three experiments use the same 322 NVD records for OpenSSH, BIND and nginx from December 11, 2026.
+
+### Which search method found the right passage?
+
+The [ranking notebook](evaluation/notebooks/ranking-validation/ranking-validation.ipynb) builds an answer key before searching 526 description chunks. A hit needs the expected CVE and the required phrase in the same chunk. All four methods see the question and the known product. The cross-encoder reorders the same 20 hybrid candidates.
+
+| Split | Method | Hit@1 | Hit@5 | Recall@5 | MRR@5 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Dev | BM25 | 0.556 | 0.889 | **0.861** | 0.694 |
+| Dev | Dense | 0.611 | 0.667 | 0.611 | 0.622 |
+| Dev | Hybrid | 0.611 | 0.833 | 0.806 | 0.696 |
+| Dev | Hybrid + rerank | 0.556 | 0.833 | 0.833 | 0.676 |
+| Test | BM25 | 0.529 | 0.853 | 0.853 | 0.654 |
+| Test | Dense | 0.324 | 0.588 | 0.588 | 0.411 |
+| Test | Hybrid | 0.412 | 0.824 | 0.824 | 0.577 |
+| Test | Hybrid + rerank | **0.735** | **0.912** | **0.912** | **0.816** |
+
+BM25 led on 18 development questions. The correct passage ranked first on 25 of 34 test questions with reranking and on 14 with hybrid search alone. It improved Recall@5 on three questions and reduced it on none. The 34 questions cover 17 previously examined topics, each phrased twice. All three remaining misses used device aliases.
+
+### How much does version matching add?
+
+The [chunking and retrieval notebook](evaluation/notebooks/retrieval-validation/retrieval-validation.ipynb) checks eight index variants and seven cutoffs. At 128 tokens, MiniLM fits all 526 description chunks or 2,518 chunks including version rules. For BIND 9.18.41, hybrid search found 4 of 13 required CVEs at K=20. Filtering that shortlist removed 16 incorrect IDs. Checking all eligible records recovered all 13. On the expanded release questions the full matcher recovered 338/338 required occurrences at K=20.
+
+### How much evidence did Qwen3.5-2B preserve?
+
+The [generation notebook](evaluation/notebooks/generation-validation/generation-validation.ipynb) rebuilds the full index with K=20 and cross-encoder reranking. The backend supplied all 587 required CVE and source pairs. The three RAG conditions share 12 scope decisions and generate answers for the same 27 lists.
+
+| Condition | Exact answers | CVE recall | Citation precision | Citation coverage | IDs absent from catalog |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LLM only | 4/39 | 0.00% | N/A | 0.00% | N/A |
+| RAG | 31/39 | 87.73% | **96.23%** | **96.42%** | 4/592 |
+| RAG + SFT | **33/39** | **88.42%** | 87.68% | 90.97% | 11/610 |
+| RAG + SFT + GRPO | **33/39** | **88.42%** | 87.68% | 90.97% | 11/610 |
+
+SFT gained two exact answers while citation precision fell. GRPO tied SFT on these measures. The baseline produced no CVE IDs or citations. Catalog absence is measured against 450,599 IDs in a dated snapshot. The archived experiment below used a different ranking configuration, so the score change alone cannot isolate the effect of reranking.
+
+For a concrete example, open section 2 of the generation notebook. One OpenSSH question produces 0/9, 8/9, 9/9 and 9/9 required IDs across the four conditions. Rephrasing the same question produces 0/9, 7/9, 7/9 and 7/9. The notebook shows the actual prompt evidence, model replies and missing source for each condition.
+
+**Scope accuracy was 39/39** for the router and application checks together. The table in section 2 scores one decision per question, before grading any generated text. The system routed all 27 answerable questions to the generator. Six questions were outside scope and six lacked evidence of a running version. These 12 decisions skipped 36 calls across the three RAG conditions. Each skipped call returned a predefined response.
+
+## Archived NT539 experiments
 
 [Shared Qwen3.5-2B evaluation](data/nt539/end_to_end/qwen35/) used one base for routing and generation. On 27 answerable lists, RAG recovered 569/587 CVE occurrences. SFT and GRPO each recovered 575/587 with 25 complete lists, 575 correct citations and 37/39 exact answers including controls. Seven GRPO updates left greedy answers unchanged. Both incomplete lists involved BIND. The 27 list questions cover nine distinct reference sets. The other 12 questions test scope handling. This archived run used the original three-product snapshot and RRF without cross-encoder reranking. [Inspect the scores](data/nt539/end_to_end/qwen35/results/table.md).
 

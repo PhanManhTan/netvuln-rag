@@ -16,7 +16,7 @@ from qdrant_client import QdrantClient
 from config.settings import DEFAULT_PRODUCT_CONFIG, ChunkOptions, Settings
 from data.nt539.end_to_end.qwen35.load_adapter import BASE, REPO, REVISION, load_adapter
 from data.nt539.end_to_end.retrieve import retrieve_cases
-from data.nt539.end_to_end.score import STAGES, evaluate_saved, rows
+from data.nt539.end_to_end.score import STAGES, evaluate_saved, parse, rows
 from data_pipeline.index import prepare_index_input, push_index_input
 from data_pipeline.product_kb import process_product_snapshot
 from rag.retrieval.retriever import Retriever, ranking_metadata
@@ -47,6 +47,11 @@ CITE = (
 DIRECT = "Cite each CVE immediately with its full NVD detail URL. Never invent a reference. "
 
 
+def load_questions():
+    with ZipFile(FROZEN) as archive:
+        return list(map(json.loads, archive.read("questions.jsonl").splitlines()))
+
+
 def messages(case, evidence):
     """Keep the baseline blind to the retrieval result, including the scope decision."""
     text = case["question"]
@@ -58,6 +63,39 @@ def messages(case, evidence):
                           for item in evidence["citations"])
     return [{"role": "system", "content": CONTRACT + (DIRECT if evidence is None else CITE)},
             {"role": "user", "content": text}]
+
+
+def prompt_digest(chat):
+    return sha256(json.dumps(chat, sort_keys=True).encode()).hexdigest()
+
+
+def scope_decisions(output: Path):
+    """Compare the shared routing decisions to the reference once per question."""
+    with ZipFile(FROZEN) as archive:
+        gold = json.loads(archive.read("gold.json"))
+    records = rows(output / "retrieval.jsonl")
+    if len(records) != len(gold) or {row["id"] for row in records} != gold.keys():
+        raise ValueError("Expected exactly one retrieval decision per reference question")
+    return [{"id": row["id"], "expected": gold[row["id"]]["status"], "actual": row["status"]}
+            for row in records]
+
+
+def inspect_example(output: Path, case_id: str):
+    """Reconstruct the recorded inputs and pair them with the original model replies."""
+    questions = {case["id"]: case for case in load_questions()}
+    case = questions[case_id]
+    evidence = next(row for row in rows(output / "retrieval.jsonl") if row["id"] == case_id)
+    grades = {row["stage"]: row for row in rows(output / "graded.jsonl") if row["id"] == case_id}
+    stages = {}
+    for name in STAGES:
+        row = next(item for item in rows(output / f"{name}.jsonl") if item["id"] == case_id)
+        chat = None
+        if row["gate"] is None:
+            chat = messages(case, None if name == "llm" else evidence)
+            if prompt_digest(chat) != row["prompt_sha256"]:
+                raise ValueError(f"Prompt differs from the recorded input for {case_id} / {name}")
+        stages[name] = dict(**row, chat=chat, reply=parse(row["raw"] or ""), grade=grades[name])
+    return dict(case=case, evidence=evidence, stages=stages)
 
 
 def generate(stage, cases, records, model, tokenizer, output, batch_size):
@@ -73,7 +111,7 @@ def generate(stage, cases, records, model, tokenizer, output, batch_size):
         chat = messages(case, evidence)
         tokens = tokenizer.apply_chat_template(chat, add_generation_prompt=True, tokenize=True,
                                                return_dict=False, enable_thinking=False)
-        pending.append((key, tokens, sha256(json.dumps(chat, sort_keys=True).encode()).hexdigest()))
+        pending.append((key, tokens, prompt_digest(chat)))
     pending.sort(key=lambda row: len(row[1]))
     pad, eos = tokenizer.pad_token_id, tokenizer.eos_token_id
     for offset in range(0, len(pending), batch_size):
@@ -107,8 +145,7 @@ def run(args):
                                   ignore_patterns=["onnx/*", "openvino/*", "*.h5", "*.ot", "tf_model.*"])
     with TemporaryDirectory() as work, closing(QdrantClient(":memory:")) as db:
         folder = Path(work)
-        with ZipFile(FROZEN) as archive:
-            cases = list(map(json.loads, archive.read("questions.jsonl").splitlines()))
+        cases = load_questions()
         settings = Settings(product_config_file=DEFAULT_PRODUCT_CONFIG, processed_data_dir=folder / "processed",
                             embedding_provider="local", embedding_model=embedding, embedding_device="cuda:0",
                             embedding_document_prefix="", embedding_query_prefix="", min_score=0,

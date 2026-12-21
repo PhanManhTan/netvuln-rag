@@ -2,8 +2,8 @@
 
 | Evaluation | Notebook | Experiment links |
 | --- | --- | --- |
+| **Start here** | [Which search method finds the right evidence?](ranking-validation/ranking-validation.ipynb) | 526 fixed chunks, a reviewed answer key and four rankers |
 | Chunking, hybrid retrieval and version matching | [Retrieval validation](retrieval-validation/retrieval-validation.ipynb) | 8 index variants and 7 cutoffs |
-| Candidate depth and reranking | [Ranking validation](ranking-validation/ranking-validation.ipynb) | Paired top-five evidence and larger pools |
 | End-to-end Qwen3.5-2B | [Generation validation](generation-validation/generation-validation.ipynb) | LLM only, RAG, SFT and GRPO on 39 questions |
 | Classroom walkthrough | [From NVD to a cited answer](demo/demo.ipynb) | [Four Qwen3.5-2B conditions](../../data/nt539/end_to_end/qwen35/results/table.md) |
 | OpenSSH full pipeline | [OpenSSH](openssh/openssh_local_pipeline.ipynb) | [Kaggle v7](https://www.kaggle.com/code/tnphanmnh/netvuln-local-full-pipeline?scriptVersionId=382256615) |
@@ -15,7 +15,23 @@
 | QA100 v3 | [QA100](qa100/qa100_full_pipeline.ipynb) | [Kaggle](https://www.kaggle.com/code/tnphanmnh/netvuln-qa100-full-pipeline) |
 | Version Gold checkpoint comparison | [Train and benchmark](version-gold/compare_checkpoints.ipynb) · [Benchmark saved checkpoints](version-gold/benchmark_checkpoints.ipynb) | [Reproduction guide](../../data/nt539/end_to_end/) |
 
-Save downloaded run files under `output/<run>/` beside their notebook. The checkpoints, full logs, and generated training rows stay local or in the Kaggle run. Keep generated summaries under the same ignored output directory.
+## Reading and reproducing the saved results
+
+Open the first three notebooks directly on GitHub. They include the tables, original Kaggle plots and selected console output. The Kaggle source download omits cell outputs, so the table cells were run locally using the downloaded result files. Full logs, checkpoints and per-question files stay outside Git. Keep them in the ignored `output/<run>/` folder beside each notebook.
+
+To rerun, start a fresh Kaggle session with Internet access. The generation and retrieval sweeps use a GPU. The optional `--depth 1` flag skips older Git history. Run `python scripts/fetch_data.py` once per fresh checkout to restore the pinned public dataset from Hugging Face. A successful `Verified` line confirms the snapshot passed its checksum check. Anonymous downloads work for this public snapshot.
+
+| Notebook | Start with this input | Inspect this output |
+| --- | --- | --- |
+| Ranking | One BIND description and a DNS-over-TLS question | Two chunks from one CVE, the required passage, four top-five rankings and three remaining misses |
+| Retrieval | A BIND 9.18.41 question and 13 reviewed CVEs | One row per expected CVE showing which of three methods returned it |
+| Generation | An OpenSSH question with nine verified sources | Four replies, source-by-source coverage, a paraphrase and an inventory gate decision |
+
+The generation notebook verifies the exact reconstructed prompt against each stored digest. Across 156 decisions, 120 invoked the generator and 36 stopped at the scope check. The example prints the user message and generated verdict and answer. Raw JSON remains in the per-condition files.
+
+Use the ranking notebook for a direct comparison. Its hybrid and reranked rows use one candidate list of 20 per question and score its first five entries. The retrieval sweep calls hybrid search separately at each K. The fusion pool changes with K, so asking for five hits directly can produce a different ranking from taking the first five of 20.
+
+## Earlier experiments
 
 The retrieval suite crawls public NVD data and saves generated English and Vietnamese queries with chunk labels before embedding. One run compares BM25, two dense encoders, RRF, cross-encoder reranking, and routing by CVE and evidence section. Open `retrieval-benchmark/report.html` in the Kaggle output for the charts, or use `summary.csv` and `rerank-delta.csv` for the underlying numbers.
 
