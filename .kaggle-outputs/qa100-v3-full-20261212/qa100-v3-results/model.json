@@ -1,9 +1,0 @@
-{
-  "checkpoint": "Qwen/Qwen3-4B-Instruct-2507",
-  "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
-  "max_new_tokens": 1024,
-  "embedding_checkpoint": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-  "embedding_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
-  "gpu": "Tesla T4",
-  "decoding": "greedy"
-}

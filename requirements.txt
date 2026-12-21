@@ -5,6 +5,7 @@ python-dotenv>=1.0,<2
 requests>=2.32,<3
 packaging>=24,<27
 qdrant-client>=1.15.1,<2
+huggingface-hub>=0.25,<3
 sentence-transformers>=3.4,<6
 pytest>=8,<10
 

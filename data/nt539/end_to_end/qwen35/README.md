@@ -1,6 +1,8 @@
 # NT539 | One Qwen3.5-2B for routing and generation
 
-[Single Kaggle notebook](nt539_qwen35.ipynb) | [Score tables](results/table.md) | [Predictions and traces](results/) | [Hugging Face adapters](https://huggingface.co/manhtan/netvuln-nt539-qwen35-2b-lora)
+Run `python scripts/fetch_data.py` from the project root once to restore the [pinned dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539). Paths to data files below refer to the restored checkout.
+
+[Single Kaggle notebook](nt539_qwen35.ipynb) | [Score tables](results/table.md) | [Predictions and traces](results/) | [Hugging Face adapters](https://huggingface.co/phanmanhtan/netvuln-nt539-qwen35-2b-lora)
 
 ## Results and limitations
 
@@ -47,18 +49,18 @@ To reproduce the GPU run, use the [notebook metadata](kernel-metadata.json) with
 
 ## Load the public release
 
-[Immutable Hub release](https://huggingface.co/manhtan/netvuln-nt539-qwen35-2b-lora/tree/undefined) | [SFT weights](https://huggingface.co/manhtan/netvuln-nt539-qwen35-2b-lora/resolve/undefined/adapter_model.safetensors) | [GRPO weights](https://huggingface.co/manhtan/netvuln-nt539-qwen35-2b-lora/resolve/undefined/grpo/adapter_model.safetensors)
+[Immutable Hub release](https://huggingface.co/phanmanhtan/netvuln-nt539-qwen35-2b-lora/tree/08205f19d50ec103aa0198aa5309d4ee3416e0a9) | [SFT weights](https://huggingface.co/phanmanhtan/netvuln-nt539-qwen35-2b-lora/resolve/08205f19d50ec103aa0198aa5309d4ee3416e0a9/adapter_model.safetensors) | [GRPO weights](https://huggingface.co/phanmanhtan/netvuln-nt539-qwen35-2b-lora/resolve/08205f19d50ec103aa0198aa5309d4ee3416e0a9/grpo/adapter_model.safetensors)
 
 Run the following from this directory with the dependencies listed in the model card. The compatibility check downloads only the base configuration and adapter files.
 
 ```sh
-python check_layout.py undefined --grpo --public
+python check_layout.py 08205f19d50ec103aa0198aa5309d4ee3416e0a9 --grpo --public
 ```
 
 ```python
 from load_adapter import load_adapter
 
-tokenizer, model = load_adapter("sft", revision="undefined")
+tokenizer, model = load_adapter("sft", revision="08205f19d50ec103aa0198aa5309d4ee3416e0a9")
 # To evaluate the continuation instead, use "grpo" as the first argument.
 ```
 

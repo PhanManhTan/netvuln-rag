@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 APP = HERE.parent
 DATA = APP.parent
 RESULTS = HERE / "results"
-sys.path.insert(0, str(APP))
+sys.path[:0] = [str(HERE), str(APP)]
 from diagnose import inspect_mentions
 from id_sets import set_metrics
 from import_run import NAMES, render

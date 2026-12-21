@@ -5,7 +5,9 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_training import ROOT, covers, describe, matches, read
 from router_benchmark import score
 

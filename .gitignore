@@ -36,17 +36,29 @@ qdrant_storage/
 remote_notebooks/
 .ipynb_checkpoints/
 
-# Ignore local Kaggle downloads and allow the runs cited in the repository.
-/.kaggle-outputs/*
-!/.kaggle-outputs/independent-kb-20261211/
-!/.kaggle-outputs/qa100-revised/
-!/.kaggle-outputs/qa100-v3-full-20261212/
-!/.kaggle-outputs/system100-v2/
-!/.kaggle-outputs/version-gold-benchmark/
-
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 main.tex
 
+# The pinned data release is restored by scripts/fetch_data.py.
+/.kaggle-outputs/
+/output/
+/data/nt539/**/*.json
+/data/nt539/**/*.jsonl
+/data/nt539/**/*.txt
+/data/nt539/**/*.zip
+!/data/nt539/**/kernel-metadata.json
+!/data/nt539/**/dataset-metadata.json
+/data/curated/**/*.json*
+/data/reference/nvd/*/
+!/data/reference/nvd/.gitkeep
+/data/sft/**/*.csv
+/data/sft/**/*.jsonl
+/data/benchmarks/**/*.csv
+/data/benchmarks/**/*.json*
+/data/benchmarks/**/*.xml
+/evaluation/datasets/*.json
+/evaluation/datasets/*.jsonl
+/evaluation/results/**/*.json*

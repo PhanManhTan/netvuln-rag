@@ -3,7 +3,7 @@ from pathlib import Path
 
 BASE = "Qwen/Qwen3.5-2B"
 REVISION = "15852e8c16360a2fea060d615a32b45270f8a8fc"
-REPO = "manhtan/netvuln-nt539-qwen35-2b-lora"
+REPO = "phanmanhtan/netvuln-nt539-qwen35-2b-lora"
 
 
 def load_adapter(variant="sft", repo=REPO, revision=None, device=None):
