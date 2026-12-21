@@ -2,6 +2,8 @@
 
 ## NT539 experiments
 
+[One-notebook Kaggle evaluation](data/nt539/end_to_end/) ran 39 application questions and 96 fixed-evidence diagnostics per condition. The common backend returned 587/587 required links. All three RAG generators failed the schema on all 27 list questions. The prompt left the answer field type implicit. A separate raw-ID check found 409/587 expected mentions for base RAG and 224/587 for both adapters. On the 96 diagnostics, SFT and SFT + GRPO tied at 72/96 exact and 71/96 strict. Greenbone was deferred.
+
 [Kaggle rank and retrieval pilot](data/nt539/rank_pilot/) compared Qwen2.5 LoRA ranks 4, 8 and 16. Rank 8 and its GRPO continuation both passed 16/48 strict development cases. Qwen3.5-2B improved JSON validity to 47/48 but abstained on all 47 valid replies. On nine release lists, increasing top-k from 5 to 20 raised reviewed candidate coverage from 3/11 to 11/11. Exhaustive version matching retained all 178 cited occurrences at every tested cutoff. Run `python data/nt539/rank_pilot/verify.py` to check the saved outputs offline.
 
 [P0 pilot](data/nt539/p0/) tested two LoRA continuations without running the final benchmark. The varied data raised strict P0 answers from 15/48 to 17/48 against the original adapter, but missed IDs increased from 39 to 43 out of 69. Keep structured enumeration for lists. The hybrid router matched 33/36 actions with one out-of-scope acceptance.

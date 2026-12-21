@@ -1,0 +1,19 @@
+{
+  "id": "sukemcute/netvuln-nt539-end-to-end-20261221",
+  "title": "NetVuln NT539 End to End 20261221",
+  "code_file": "nt539_evaluation.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "sukemcute/netvuln-nt539-eval-input-20261221",
+    "sukemcute/netvuln-nt539-rank-deltas-20261221"
+  ],
+  "kernel_sources": [
+    "sukemcute/netvuln-nt539-english-pilot-20261221"
+  ],
+  "competition_sources": [],
+  "model_sources": []
+}

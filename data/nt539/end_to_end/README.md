@@ -1,0 +1,99 @@
+# NT539 | One end-to-end evaluation
+
+[Open the notebook](nt539_evaluation.ipynb) ? [Private Kaggle run](https://www.kaggle.com/code/sukemcute/netvuln-nt539-end-to-end-20261221) ? [Results](results/summary.json) ? [Per-answer scores](results/graded.jsonl) ? [Retrieval trace](results/retrieval.jsonl)
+
+## Recorded Kaggle results
+
+This summary was regenerated offline from the downloaded predictions. The model columns precede backend fallback.
+
+### Application including scope controls
+
+| Condition | Exact | Accuracy | Strict | Citation precision | Citation coverage | Catalog misses / IDs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LLM only | 3/39 | 7.69% | 3/39 | 0.00% | 0.00% | 10/46 |
+| RAG + LLM | 12/39 | 30.77% | 12/39 | 0.00% | 0.00% | 0/409 |
+| RAG + SFT | 12/39 | 30.77% | 12/39 | 7.89% | 1.02% | 0/224 |
+| RAG + SFT + GRPO | 12/39 | 30.77% | 12/39 | 7.89% | 1.02% | 0/224 |
+
+### Answerable application lists
+
+| Condition | Exact | Accuracy | Strict | Citation precision | Citation coverage | Catalog misses / IDs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LLM only | 0/27 | 0.00% | 0/27 | 0.00% | 0.00% | 7/31 |
+| RAG + LLM | 0/27 | 0.00% | 0/27 | 0.00% | 0.00% | 0/409 |
+| RAG + SFT | 0/27 | 0.00% | 0/27 | 7.89% | 1.02% | 0/224 |
+| RAG + SFT + GRPO | 0/27 | 0.00% | 0/27 | 7.89% | 1.02% | 0/224 |
+
+The common backend got 39/39 statuses and confirmed sets right. It returned 587/587 required cited occurrences, with 257 candidate occurrences kept separate. The generator can omit a match even after retrieval found it.
+
+### Fixed-evidence generation diagnostic
+
+| Condition | Exact | Accuracy | Strict | Citation precision | Citation coverage | Catalog misses / IDs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LLM only | 0/96 | 0.00% | 0/96 | 0.00% | 0.00% | 2/91 |
+| RAG + LLM | 11/96 | 11.46% | 0/96 | 0.00% | 0.00% | 0/139 |
+| RAG + SFT | 72/96 | 75.00% | 71/96 | 89.74% | 93.33% | 0/78 |
+| RAG + SFT + GRPO | 72/96 | 75.00% | 71/96 | 89.74% | 93.33% | 0/78 |
+
+Greenbone is deferred. No scanner score is included.
+
+### Format-independent check after the run
+
+The application prompt specified arrays for the two ID fields but left the type of answer implicit. The original scorer expects a nonempty string. All 27 list replies from each RAG condition failed the envelope check. Several use arrays of objects. The original scores above are unchanged.
+
+The table counts raw ID mentions regardless of JSON validity. It includes identifiers in URLs and does not establish whether the model actually asserted a claim or linked it correctly.
+
+| Arm | Valid envelopes / 27 | Exact ID sets / 27 | Matching IDs / 587 | Extra IDs | Recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LLM only | 7 | 0 | 0 | 31 | 0.00% |
+| RAG + LLM | 0 | 12 | 409 | 0 | 69.68% |
+| RAG + SFT | 0 | 1 | 224 | 0 | 38.16% |
+| RAG + SFT + GRPO | 0 | 1 | 224 | 0 | 38.16% |
+
+## What is compared?
+
+All four conditions use Qwen2.5-1.5B-Instruct and the same case IDs. This notebook evaluates existing weights. No training, checkpoint selection or reward tuning takes place during evaluation.
+
+| Arm | Evidence and decision process | Generator |
+| --- | --- | --- |
+| LLM | Question and synthetic observation when present. No advisory excerpts or scope gate. | Base |
+| RAG + LLM | Router, scope checks, hybrid ranking, version rules and verified links | Base |
+| RAG + SFT | Same RAG inputs | Prior 1,008-example SFT merged into the base, then the rank-8 SFT delta from 144 examples |
+| RAG + SFT + GRPO | Same RAG inputs | Same rank-8 delta after 13 GRPO updates |
+| Greenbone | Deferred by request. A real matched export is unavailable. | No score |
+
+The notebook starts with the frozen index and synthetic questions. It performs fresh Qwen3.5-2B routing with constrained JSON and a reduced inventory. It rebuilds Qdrant in memory, executes the application parser and scope checks, and fuses BM25 and MiniLM results using reciprocal rank. MiniLM document and query embeddings are precomputed. Each question uses top-k 20. The backend examines all eligible version rules, keeps the source URLs of matching records and separates unverified candidates. The generator receives the complete confirmed list, with no candidates mixed in. Raw predictions and the common backend output are recorded separately.
+
+Generation uses greedy decoding with seed 539. The maximum output is 1,600 tokens for application questions and 320 for shorter diagnostics. Both tuned checkpoints use the prior SFT parent. The base comparisons finish before any adapter is loaded. See [model and adapter identifiers](results/run.json).
+
+## Two separate denominators
+
+**Application.** There are [18 release questions](../qa/questions.jsonl) covering nine release and filter combinations, plus [21 scope controls](../qa/controls.jsonl). The three products are OpenSSH, BIND and nginx. Nine controls are answerable. Six should be rejected and six lack a running version. Across the 27 answerable questions the gold contains 587 CVE occurrences, counting a CVE again on another question. The RAG gate can handle refusals without calling the generator. The lists-only slice isolates performance on answerable requests.
+
+**Generation diagnostic.** The [96 test questions](../training/test.jsonl) span eight CVE families. The three evidence-conditioned arms receive the same prewritten snippets. The baseline receives the question and any synthetic observation, with the excerpts removed. This comparison does not exercise search or routing. The split was examined in previous experiments. Related wording and repeated releases limit generalization. No final score combines the 39 and 96 cases.
+
+## Metric definitions
+
+- **Answer accuracy** requires a valid verdict, exact affected and asserted sets, and exactly the required CVE IDs in the prose and raw response. A correctly gated refusal is scored by status. This metric checks the structured claim and ID fields. It does not independently assess every prose correction.
+- **Strict pass** also checks all source bindings and requires an unclipped answer. An exact, properly empty refusal needs no link.
+- **Citation precision** counts correct links divided by all attempted links. A valid pair uses the right local source label or a direct NVD detail URL for that ID. **Citation coverage** counts distinct required IDs with a correct citation per question, divided by required claims. A response with no citations cannot gain coverage on a positive case.
+- **Catalog miss rate** counts distinct raw IDs absent from the frozen 20 December 2026 CVE List per answer, divided by all raw ID occurrences deduplicated per answer. Even malformed JSON is scanned. The catalog includes rejected records. An ID in the catalog can still be incorrect for the requested release. A null denominator means undefined.
+- **Verified backend** checks the common status, complete confirmed set and canonical NVD URLs. The pending candidates are reported separately. The generator receives the verified set, so the backend number cannot be attributed to any adapter.
+
+## Reproducibility
+
+Run from the project root with Python 3.10 or later for offline scoring.
+
+```sh
+python data/nt539/end_to_end/test_scoring.py
+python data/nt539/end_to_end/score.py
+python data/nt539/end_to_end/import_run.py
+```
+
+The [input archive](frozen-input.zip) contains selected application modules, the snapshot manifest, 322 NVD records, 2,518 chunks and vectors, cached query embeddings, the frozen catalog, synthetic inputs and the grading labels. It contains no model weights, credentials or real network inventory. Only the scoring stage reads application gold. The historical demo fixture is unused. The files under results retain model outputs for offline review.
+
+For a GPU rerun, `prepare.py` restores the archived package under artifacts/nt539-public/end-input. Upload that folder as a private dataset. The `--rebuild` option instead regenerates the input from local model caches and the processed snapshot. Run `build.py` after rebuilding to pin the new archive digest. Attach the two datasets and the parent SFT kernel identified in [kernel-metadata.json](kernel-metadata.json). Authorized access to those private weights is required. The notebook needs internet access for model downloads and package installation. Run all cells in order. The two Transformers versions execute in separate Python processes.
+
+The final two cells are an offline follow-up added after downloading the Kaggle outputs. They preserve the original scores and measure raw ID coverage. Run import_run.py with a Kaggle output directory to verify a new run and refresh the local summary.
+
+The real scanner comparison remains separate. The [local input check](aws_check.json) found no matching Greenbone XML. Source files for the notebook are [retrieve.py](retrieve.py), [generate.py](generate.py) and [score.py](score.py).
