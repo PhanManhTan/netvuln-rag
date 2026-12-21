@@ -11,7 +11,7 @@ from rag.retrieval.models import ParsedQuery, QueryIntent
 
 
 EXPLICIT_VERSION_PATTERN = re.compile(
-    r"\b(?:phiên\s*bản|version)\s*v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
+    r"\b(?:phiên\s*bản|version|release)\s*v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
     re.IGNORECASE,
 )
 CVSS_VERSION = re.compile(r"\bcvss\s*(?:(?:version|phiên bản)\s*)?v?(\d+(?:\.\d+)+)\b", re.I)
@@ -61,6 +61,7 @@ DISPLAY_FIELDS = re.compile(
 
 def _parse_filters(text: str) -> tuple[str | None, str | None, str | None, tuple[str, ...]]:
     years = {match[1] for match in PUBLICATION_YEAR.finditer(text)}
+    years.update(re.findall(rf"(?<![-.])\b({YEAR})\s+(?:published|disclosed)\b", text, re.I))
     year = next(iter(years)) if len(years) == 1 and not YEAR_INTERVAL.search(text) else None
 
     severity_text = SEVERITY_LABEL.sub("severity", text)

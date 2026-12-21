@@ -1,0 +1,292 @@
+{
+  "qwen25": {
+    "r4": {
+      "raw_id_mentions": 56,
+      "raw_outside_catalog": 0,
+      "raw_outside_evidence": 0,
+      "unfenced_valid": 48,
+      "unfenced_exact": 14,
+      "predicted_affected": 37,
+      "invalid": 0,
+      "clipped": 0,
+      "exact": 14,
+      "verdict": 35,
+      "sets": 20,
+      "citations": 26,
+      "missed": 40,
+      "outside_evidence": 0,
+      "wrong_in_evidence": 23,
+      "bad_references": 2,
+      "unrecovered": 40,
+      "predicted_insufficient_evidence": 11,
+      "by_type": {
+        "outside": 0,
+        "long": 0,
+        "context": 2,
+        "inside": 5,
+        "one": 3,
+        "several": 2,
+        "missing": 2,
+        "zero": 0
+      }
+    },
+    "r8": {
+      "raw_id_mentions": 55,
+      "raw_outside_catalog": 0,
+      "raw_outside_evidence": 0,
+      "unfenced_valid": 48,
+      "unfenced_exact": 16,
+      "predicted_insufficient_evidence": 20,
+      "invalid": 0,
+      "clipped": 0,
+      "exact": 16,
+      "verdict": 36,
+      "sets": 22,
+      "citations": 25,
+      "missed": 44,
+      "outside_evidence": 0,
+      "wrong_in_evidence": 18,
+      "bad_references": 1,
+      "unrecovered": 44,
+      "predicted_affected": 28,
+      "by_type": {
+        "outside": 5,
+        "long": 0,
+        "context": 2,
+        "inside": 2,
+        "one": 3,
+        "several": 2,
+        "missing": 2,
+        "zero": 0
+      }
+    },
+    "r16": {
+      "raw_id_mentions": 45,
+      "raw_outside_catalog": 0,
+      "raw_outside_evidence": 0,
+      "unfenced_valid": 48,
+      "unfenced_exact": 14,
+      "predicted_insufficient_evidence": 26,
+      "invalid": 0,
+      "clipped": 0,
+      "exact": 14,
+      "verdict": 34,
+      "sets": 21,
+      "citations": 26,
+      "missed": 48,
+      "outside_evidence": 0,
+      "wrong_in_evidence": 14,
+      "bad_references": 0,
+      "unrecovered": 48,
+      "predicted_affected": 22,
+      "by_type": {
+        "outside": 4,
+        "long": 0,
+        "context": 1,
+        "inside": 1,
+        "one": 4,
+        "several": 2,
+        "missing": 2,
+        "zero": 0
+      }
+    },
+    "grpo": {
+      "raw_id_mentions": 55,
+      "raw_outside_catalog": 0,
+      "raw_outside_evidence": 0,
+      "unfenced_valid": 48,
+      "unfenced_exact": 16,
+      "predicted_insufficient_evidence": 20,
+      "invalid": 0,
+      "clipped": 0,
+      "exact": 16,
+      "verdict": 36,
+      "sets": 22,
+      "citations": 25,
+      "missed": 45,
+      "outside_evidence": 0,
+      "wrong_in_evidence": 19,
+      "bad_references": 1,
+      "unrecovered": 45,
+      "predicted_affected": 28,
+      "by_type": {
+        "outside": 5,
+        "long": 0,
+        "context": 2,
+        "inside": 2,
+        "one": 3,
+        "several": 2,
+        "missing": 2,
+        "zero": 0
+      }
+    },
+    "transition": {
+      "selected": "r8",
+      "updates": 13,
+      "gained": [],
+      "lost": []
+    }
+  },
+  "qwen35": {
+    "base": {
+      "raw_id_mentions": 145,
+      "raw_outside_catalog": 0,
+      "raw_outside_evidence": 2,
+      "unfenced_valid": 2,
+      "unfenced_exact": 0,
+      "invalid": 46,
+      "clipped": 20,
+      "exact": 0,
+      "verdict": 1,
+      "sets": 0,
+      "citations": 1,
+      "missed": 4,
+      "outside_evidence": 0,
+      "wrong_in_evidence": 4,
+      "bad_references": 1,
+      "unrecovered": 69,
+      "predicted_insufficient_evidence": 2,
+      "by_type": {
+        "outside": 0,
+        "long": 0,
+        "context": 0,
+        "inside": 0,
+        "one": 0,
+        "several": 0,
+        "missing": 0,
+        "zero": 0
+      }
+    },
+    "r8": {
+      "raw_id_mentions": 54,
+      "raw_outside_catalog": 0,
+      "raw_outside_evidence": 2,
+      "unfenced_valid": 47,
+      "unfenced_exact": 0,
+      "predicted_insufficient_evidence": 47,
+      "invalid": 1,
+      "clipped": 0,
+      "exact": 0,
+      "verdict": 20,
+      "sets": 16,
+      "citations": 7,
+      "missed": 58,
+      "outside_evidence": 2,
+      "wrong_in_evidence": 10,
+      "bad_references": 51,
+      "unrecovered": 59,
+      "by_type": {
+        "outside": 0,
+        "long": 0,
+        "context": 0,
+        "inside": 0,
+        "one": 0,
+        "several": 0,
+        "missing": 0,
+        "zero": 0
+      }
+    }
+  },
+  "retrieval": {
+    "before_parser_fix": {
+      "raw_action_correct": 8,
+      "errors": [
+        1,
+        6
+      ],
+      "correct": 17,
+      "citations": 153
+    },
+    "pipeline": {
+      "raw_action_correct": 8,
+      "errors": [],
+      "correct": 19,
+      "citations": 178
+    },
+    "3": {
+      "rrf_hits": 11,
+      "confirmed": 178,
+      "candidates": 21,
+      "reviewed_hits": 1,
+      "reviewed_total": 11
+    },
+    "5": {
+      "rrf_hits": 17,
+      "confirmed": 178,
+      "candidates": 33,
+      "reviewed_hits": 3,
+      "reviewed_total": 11
+    },
+    "10": {
+      "rrf_hits": 40,
+      "confirmed": 178,
+      "candidates": 54,
+      "reviewed_hits": 9,
+      "reviewed_total": 11
+    },
+    "20": {
+      "rrf_hits": 75,
+      "confirmed": 178,
+      "candidates": 79,
+      "reviewed_hits": 11,
+      "reviewed_total": 11
+    },
+    "50": {
+      "rrf_hits": 145,
+      "confirmed": 178,
+      "candidates": 85,
+      "reviewed_hits": 11,
+      "reviewed_total": 11
+    }
+  },
+  "replay": {
+    "r8_whole": {
+      "batches": 9,
+      "accepted": 1,
+      "clipped": 3,
+      "invalid": 3,
+      "unrecovered": 149,
+      "complete_lists": 1
+    },
+    "r8_four": {
+      "batches": 48,
+      "accepted": 38,
+      "clipped": 0,
+      "invalid": 0,
+      "unrecovered": 21,
+      "complete_lists": 5
+    },
+    "r8_long": {
+      "batches": 9,
+      "accepted": 3,
+      "clipped": 0,
+      "invalid": 0,
+      "unrecovered": 104,
+      "complete_lists": 3
+    },
+    "grpo_whole": {
+      "batches": 9,
+      "accepted": 1,
+      "clipped": 3,
+      "invalid": 3,
+      "unrecovered": 149,
+      "complete_lists": 1
+    },
+    "grpo_four": {
+      "batches": 48,
+      "accepted": 37,
+      "clipped": 0,
+      "invalid": 0,
+      "unrecovered": 25,
+      "complete_lists": 5
+    },
+    "grpo_long": {
+      "batches": 9,
+      "accepted": 4,
+      "clipped": 0,
+      "invalid": 0,
+      "unrecovered": 104,
+      "complete_lists": 4
+    }
+  }
+}

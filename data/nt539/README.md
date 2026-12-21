@@ -1,5 +1,7 @@
 # NT539 experiment pack
 
+[Kaggle rank and retrieval pilot](rank_pilot/) compared Qwen2.5 LoRA ranks 4, 8 and 16. Rank 8 and its GRPO continuation both passed 16/48 strict development cases. Qwen3.5-2B improved JSON validity to 47/48 but abstained on all 47 valid replies. On nine release lists, increasing top-k from 5 to 20 raised reviewed candidate coverage from 3/11 to 11/11. Exhaustive version matching retained all 178 cited occurrences at every tested cutoff. Run `python data/nt539/rank_pilot/verify.py` to check the saved outputs offline.
+
 [P0 pilot and revised reward](p0/) covers 48 generation questions, 36 routing decisions and a separate replay of 384 training responses. Run `python data/nt539/p0/verify_pilot.py` to check the pilot without running the final evaluation.
 
 See the [paired GRPO and RLOO run, reward walkthrough and router diagnostics](learning.md). Both RL variants scored 76/96 against SFT's 75/96 on the reused test set. All three tied at 74/96 on validation, retaining SFT. The original pilot below used a smaller training budget.
