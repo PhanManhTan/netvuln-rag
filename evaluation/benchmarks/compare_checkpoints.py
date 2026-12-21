@@ -84,6 +84,7 @@ def summarize_stage(folder: Path, expected_ids: list[str]) -> dict:
         "citation_precision": score["citation_precision"]["precision"],
         "mean_ttft_seconds": usage["average_ttft_seconds"],
         "mean_tpot_seconds": usage["average_tpot_seconds"],
+        "mean_generation_seconds": usage["average_request_latency_seconds"],
         "input_tokens": usage["input_tokens"],
         "output_tokens": usage["output_tokens"],
     }
@@ -105,6 +106,7 @@ def main(argv: list[str] | None = None) -> None:
                         help="Use unquantized weights with 'none' when GPU memory allows")
     parser.add_argument("--context-chars", type=int, required=True)
     parser.add_argument("--max-new-tokens", type=int, required=True)
+    parser.add_argument("--compact-version-list", action="store_true", help="Generate only source labels for version lists")
     parser.add_argument("--top-k", type=int, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -151,6 +153,8 @@ def main(argv: list[str] | None = None) -> None:
         "--embedding-device", args.embedding_device, "--modes", "hybrid_cpe", "--interval", "0",
         "--context-chars", str(args.context_chars), "--top-k", str(args.top_k),
     ]
+    if args.compact_version_list:
+        benchmark_args.append("--compact-version-list")
     args.out.mkdir(parents=True, exist_ok=False)
     generation = LocalGeneration(model, tokenizer, args.model, args.max_new_tokens)
     comparison = []
@@ -174,6 +178,7 @@ def main(argv: list[str] | None = None) -> None:
         "model": args.model, "model_revision": args.revision, "gpu": torch.cuda.get_device_name(0),
         "precision": args.precision, "quantization": args.quantization, "embedding_device": args.embedding_device,
         "evaluation_mode": "hybrid_cpe", "context_chars": args.context_chars, "max_new_tokens": args.max_new_tokens,
+        "version_list_output": "source_labels" if args.compact_version_list else "full_envelope",
         "adapter_weights_sha256": adapter_sha256, "comparison": comparison,
     }
     if "rl" in stages:

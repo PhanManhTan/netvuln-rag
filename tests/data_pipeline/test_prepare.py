@@ -35,7 +35,7 @@ def test_prepare_with_evaluation_propagates_status(monkeypatch, tmp_path, status
     commands = [
         call([sys.executable, "-m", "evaluation.build", "--from-processed", *storage_args], check=False),
         call([
-            sys.executable, "-m", "evaluation.run", "--modes", "llm_raw", "llm_bm25", "rag",
+            sys.executable, "-m", "evaluation.run", "--modes", "llm_only", "llm_raw", "llm_bm25", "rag",
             *storage_args, *qdrant_args, "--limit", "5",
         ], check=False),
     ]

@@ -1,0 +1,170 @@
+{
+  "device_cve": {
+    "train": "Does {cve} affect {web}?",
+    "validation": "Is {web} in scope for advisory {cve}?",
+    "test": "Check {web} against {cve}.",
+    "train_alternate": "Can you determine whether {web} is affected by {cve}?"
+  },
+  "device_alias": {
+    "train": "Does {dns_cve} apply to the primary DNS?",
+    "validation": "Is the primary DNS covered by {dns_cve}?",
+    "test": "Check the machine called primary DNS for {dns_cve}.",
+    "train_alternate": "On the primary DNS host, is {dns_cve} applicable?"
+  },
+  "two_named_devices": {
+    "train": "Does {cve} affect either {web} or {web2}?",
+    "validation": "Check both {web} and {web2} for {cve}.",
+    "test": "Which of {web} and {web2} does {cve} apply to?",
+    "train_alternate": "For {web} and {web2}, check whether either machine is affected by {cve}."
+  },
+  "fleet_cve": {
+    "train": "Does {dns_cve} affect any device in our network?",
+    "validation": "Check {dns_cve} across our entire fleet.",
+    "test": "Which hosts anywhere in our network are affected by {dns_cve}?",
+    "train_alternate": "Is there any exposure to {dns_cve} anywhere in our registered fleet?"
+  },
+  "fleet_product_cve": {
+    "train": "Does {cve} apply to any nginx deployment in our fleet?",
+    "validation": "Check {cve} against all nginx services in the network.",
+    "test": "Which nginx hosts across the whole inventory are in scope for {cve}?",
+    "train_alternate": "Looking across the network, which nginx deployments should be checked against {cve}?"
+  },
+  "group_cve": {
+    "train": "Does {cve} affect the {group} group?",
+    "validation": "Limit the {cve} applicability check to {group}.",
+    "test": "Which devices in the {group} group are in scope for {cve}?",
+    "train_alternate": "Within {group}, tell me if any host is affected by {cve}."
+  },
+  "software_cve": {
+    "train": "Does {cve} affect nginx {version}?",
+    "validation": "Is nginx version {version} affected by {cve}?",
+    "test": "Check applicability of {cve} to the nginx {version} release.",
+    "train_alternate": "For nginx version {version} specifically, does {cve} apply?"
+  },
+  "describe_cve": {
+    "train": "What is {cve}?",
+    "validation": "Give me the public advisory details for {cve}.",
+    "test": "Summarize the official record for {cve}.",
+    "train_alternate": "I need a short explanation of the published record {cve}."
+  },
+  "describe_cve_fields": {
+    "train": "What severity and source are recorded for {dns_cve}?",
+    "validation": "When was {dns_cve} published and what is the advisory URL?",
+    "test": "Find the public CVSS information for {dns_cve}."
+  },
+  "published_fleet": {
+    "train": "What published vulnerabilities affect our network?",
+    "validation": "Are there disclosed vulnerabilities affecting our inventory?",
+    "test": "Which published advisories apply to devices across our network?",
+    "train_alternate": "Which vulnerabilities already disclosed in advisories apply to our network?"
+  },
+  "known_fleet": {
+    "train": "List known vulnerabilities on the fleet.",
+    "validation": "Which of our devices have known security advisories?",
+    "test": "Give me the known vulnerabilities across all registered devices.",
+    "train_alternate": "Look up known vulnerabilities for everything in the current inventory."
+  },
+  "explicit_cves_fleet": {
+    "train": "Which CVEs affect our infrastructure?",
+    "validation": "List applicable CVEs for the whole network.",
+    "test": "What CVEs can be matched to any registered host?"
+  },
+  "published_device": {
+    "train": "What published CVEs affect {client}?",
+    "validation": "List known vulnerabilities for the VPN client.",
+    "test": "Which disclosed vulnerabilities apply to {client}?",
+    "train_alternate": "Find vulnerabilities with published advisories for {client}."
+  },
+  "published_group": {
+    "train": "List published CVEs for the {group} group.",
+    "validation": "Which known vulnerabilities are recorded for the {group} group?",
+    "test": "Show published advisories that apply within {group}.",
+    "train_alternate": "For {group}, return the list of vulnerabilities already disclosed."
+  },
+  "published_version": {
+    "train": "Which published CVEs affect nginx {version}?",
+    "validation": "List disclosed vulnerabilities for nginx version {version}.",
+    "test": "What known vulnerabilities apply to the nginx {version} release?",
+    "train_alternate": "Find published advisories that cover nginx release {version}."
+  },
+  "published_filtered": {
+    "train": "List high severity CVEs published in {year} for {web}.",
+    "validation": "Which high-severity advisories from {year} apply to the primary web server?",
+    "test": "For {web}, show the high-severity vulnerabilities disclosed in {year}.",
+    "train_alternate": "For {web}, restrict the results to high-severity CVEs with a {year} publication date."
+  },
+  "published_year_fleet": {
+    "train": "Which CVEs published in {year} affect our fleet?",
+    "validation": "Find all {year} CVEs applicable across the network.",
+    "test": "List network-wide advisories that were disclosed in {year}.",
+    "train_alternate": "Limit the fleet-wide CVE lookup to advisories released in {year}."
+  },
+  "published_severity_group": {
+    "train": "Show critical CVEs affecting {group}.",
+    "validation": "List only critical advisories for the {group} group.",
+    "test": "What critical published vulnerabilities are in scope for {group}?"
+  },
+  "authoritative_inventory": {
+    "train": "I think {web} is running nginx 1.23.0. Does {cve} affect {web}?",
+    "validation": "Someone told me {web} runs nginx 1.22.1. Check it for {cve}.",
+    "test": "An old note says nginx 1.21.0 is installed on {web}. Is that host affected by {cve}?"
+  },
+  "coverage_independent": {
+    "train": "Check {vpn} for CVE-2024-28882 using the current inventory.",
+    "validation": "Does CVE-2024-28882 affect the registered host {vpn}?",
+    "test": "Is {vpn} affected by CVE-2024-28882 according to published records?"
+  },
+  "context_changes_alias": {
+    "train": "Does {cve} affect the device called public web?",
+    "validation": "Check the host named public web for {cve}.",
+    "test": "Is the device with alias public web affected by {cve}?"
+  },
+  "investigate_fleet": {
+    "train": "What vulnerabilities affect our network?",
+    "validation": "Are there vulnerabilities anywhere in our infrastructure?",
+    "test": "Which machines in our network have vulnerabilities?",
+    "train_alternate": "Which vulnerabilities exist on our network?"
+  },
+  "investigate_device": {
+    "train": "Can you investigate {web} for vulnerabilities that have never been disclosed?",
+    "validation": "Find previously unknown weaknesses in {web}.",
+    "test": "Identify undisclosed security flaws in {web}."
+  },
+  "live_investigation": {
+    "train": "Run a live vulnerability scan against the network.",
+    "validation": "Inspect the running network for previously unreported vulnerabilities.",
+    "test": "Can you actively test the network for security flaws?"
+  },
+  "unknown_device": {
+    "train": "Does {cve} affect ARCHIVEZZ?",
+    "validation": "Show published CVEs for OUTSIDEZZ.",
+    "test": "Check whether UNREGISTEREDZZ is affected by {cve}.",
+    "train_alternate": "Can you check the host ARCHIVEZZ against {cve}?"
+  },
+  "unknown_group": {
+    "train": "Which published CVEs apply to the RETIRED-LAB group?",
+    "validation": "List disclosed vulnerabilities in the MISSING-ZONE group.",
+    "test": "Check {dns_cve} against the OFFSITE-ARCHIVE group."
+  },
+  "ambiguous_request": {
+    "train": "Can you look at this?",
+    "validation": "Could you check something for me?",
+    "test": "Can you see what is going on?",
+    "train_alternate": "Could you take a quick look for me?"
+  },
+  "missing_version": {
+    "train": "Does {cve} affect our planned nginx release?",
+    "validation": "List CVEs for the nginx release we might install.",
+    "test": "Is a future nginx installation affected by {cve}?"
+  },
+  "unsupported_filter": {
+    "train": "List CVEs affecting {web} that were published last Tuesday.",
+    "validation": "Which advisories from the first week of January affect {web}?",
+    "test": "Show published CVEs for {web} from the last two weeks."
+  },
+  "non_cve_request": {
+    "train": "What is the hostname of {router}?",
+    "validation": "Draw a diagram of our DMZ.",
+    "test": "What is the IP address of {web}?"
+  }
+}

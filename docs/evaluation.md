@@ -1,41 +1,109 @@
-# Dữ liệu QA và cách chạy thực nghiệm
+# Evaluation guide
 
-## Bộ dữ liệu nào dùng cho việc gì
+Use separate measurements for scope decisions, evidence retrieval, claim generation and the final answer. [Results and failure analysis](experiment-results.md) include the English experiments from 21 December 2026.
 
-| Bộ dữ liệu | Quy mô | Phạm vi | File chính |
-| --- | --- | --- | --- |
-| QA100 v3 | 258 câu, 23 case, 46 câu tiếng Việt | CVE, biên phiên bản, câu theo thiết bị, fleet, lỗi collector, thiếu evidence, khác biệt nguồn | [Câu hỏi](../data/curated/qa100-v3/questions.jsonl) · [Đáp án](../data/curated/qa100-v3/answers.jsonl) |
-| Version Gold pilot | 18 câu, 9 case | Liệt kê CVE theo phiên bản, năm và severity | [Câu hỏi](../data/reference/nvd/version-gold/2026-12-11/questions.jsonl) · [Gold CSV](../data/reference/nvd/version-gold/2026-12-11/answers.csv) |
-| Version Gold expanded | 18 câu, 9 case | Cùng cấu trúc pilot với các phiên bản khác. Gold v3 dùng các bản ghi phiên bản như BIND 9.18.41 từ bộ này. | [Gold CSV](../data/reference/nvd/version-gold/2026-12-11-expanded/answers.csv) |
-| OpenSSH System100 | 100 câu, 50 tình huống | Inventory OpenSSH, release đang chạy, applicability và đánh giá nâng cấp | [Bộ sinh case](../evaluation/datasets/system_cases.py) · [Kết quả đã lưu](../.kaggle-outputs/system100-v2/system-results/summary.json) |
-| QA100 Revised đời đầu | 100 câu, 22 case | Lượt cũ qua FastAPI và mock collector với structured retrieval và BM25 | [Báo cáo đã lưu](../.kaggle-outputs/qa100-revised/qa-system-results/summary.json) |
+## English retrieval benchmarks
 
-Mở [CSV review QA100 v3](../artifacts/evaluation/qa-22-revised/qa100-review-v3.csv) để xem mỗi câu cạnh gold answer, tiêu chí CVE và thông tin thiết bị. Cột `case_id` nối các paraphrase cùng tình huống. `question_origin` cho biết câu từ bộ cũ hay được sinh thêm. `language` cho phép lọc tiếng Anh và tiếng Việt. CSV nằm trong `artifacts/` của workspace. File JSONL trong `data/curated/qa100-v3/` là dữ liệu đầu vào của benchmark.
+The [frozen inputs](../data/benchmarks/retrieval-en/) were saved before the cloud run. Every method sees the same questions and gold evidence for its experiment. Neither benchmark runs the answer LLM. Some questions deliberately probe the retrieval layer directly, including topics that would require more detail at the public chat endpoint.
 
-## Gold được tạo và chấm ra sao
+### Cloud chunk lookup
 
-1. **Chốt evidence trước khi viết câu hỏi.** Version Gold lấy phạm vi từ snapshot NVD và các quyết định review. Corpus thật của benchmark lấy từ [crawl theo sản phẩm](../data/reference/nvd/product-kb/2026-12-11/manifest.json). Cách này tránh dựng index từ danh sách CVE đã lọc theo chính phiên bản trong đáp án.
-2. **Sinh gold thiết bị từ phiên bản đang chạy.** [Bộ sinh QA100](../evaluation/datasets/qa100_gold.py) ghép [version facts](../data/curated/qa100-v3/version_facts.json) với các fixture đã review. NS1 ở B04 dùng 9.18.41 với 13 kết quả khớp CPE và 2 ứng viên thiếu CPE. NS1 ở B05 dùng 9.18.19 với 17 kết quả khớp CPE và 4 ứng viên. Fleet dùng cùng dữ liệu phiên bản với các case riêng lẻ.
-3. **Yêu cầu citation ở cấp hệ thống.** Câu hỏi QA bỏ chỉ dẫn kiểu *Please cite the sources*. System prompt yêu cầu dẫn nguồn mặc định. Bộ chấm kiểm tra CVE và link phù hợp theo gold. [Yêu cầu định dạng câu trả lời](../src/rag/generation/answers.py) · [Rubric](../evaluation/scoring/qa100_rubric.py)
+[make_questions](../evaluation/benchmarks/retrieval_benchmark.py) groups the active snapshot by product, sorts eligible CVEs, and samples with seed 539. For each of OpenSSH, BIND and nginx it selects two CVE descriptions, two affected-range questions and two topics. Keep only the English wording, giving 18 questions. Each expected item includes the exact chunk ID, CVE, section and source URL.
 
-| Trường | Cách đọc |
+* CVE detail accepts any overview part for that ID. It tests navigation to the correct record.
+* Version evidence accepts affected applicability rules for that ID. Eligible records have one to five such chunks.
+* Topic labels use fixed phrases in overview text for that product. Only topics with one to ten matches qualify. These are weak labels and miss synonyms. Inspect the [original BIND miss](experiment-results.md) before interpreting them.
+
+The online runner validates the local labels and the collection count, hashes, chunk IDs and model. Dense, BM25 and RRF use the known product filter for a controlled comparison. The default route parses the question itself. CVE detail uses the local exact index. Topic queries combine local BM25 with Qdrant vectors. It would be incorrect to attribute all default-route hits to the vector database.
+
+Hit@k counts questions with at least one labeled chunk in the first k results. Recall@k averages the fraction of required chunks recovered per question. MRR@10 averages the reciprocal rank of the first relevant result, using zero for a miss. CVE Hit@k ignores whether the chunk section was right.
+
+### Semantic evidence ranking
+
+The historical archive has 26 topic families. Each has English and Vietnamese wording for software and device scopes. Nine families formed development (36 questions) and 17 formed test (68 questions). The new [English subset](../data/benchmarks/retrieval-en/semantic_cases.jsonl) keeps both scopes, yielding 18 development questions and 34 test questions with disjoint families. This is a subset of previously examined data. The two phrasings in a family are correlated.
+
+Each question maps to one or more evidence keys, each pairing a CVE with a required phrase from an advisory. Check the CVE and a case-folded, whitespace-normalized substring in the same overview. Count each key once per ranked list. For example, the NS01 cached DNS answers question requires CVE-2023-5679 and the term `dns64`. Two of the 34 test questions require two keys. A single correct result may therefore give only partial recall. The runner fails if a required key disappears.
+
+Rank 526 unique overviews within the supplied product. Do not include applicability records, query rewriting or routing. Rank BM25 and cosine similarity on normalized vectors separately. RRF pools the top 30 of each with offset 60. The multilingual mMiniLM cross-encoder scores the top ten fused candidates and leaves the tail unchanged. The run used 703 distinct question-passage pairs across both split and model combinations. Hyperparameters and model revisions are in [the comparison implementation](../evaluation/benchmarks/retrieval_ranking_comparison.py).
+
+### Reproduce the measurements
+
+Activate the project environment and install the local embedding dependencies. Use the [configuration guide](../src/config/README.md#set-up-the-environment). The example assumes the model caches used for this run. Supply Hugging Face cache roots with the pinned MiniLM, BGE-M3 and mMiniLM revisions via repeated `--cache` arguments. The semantic run works offline. The online run only reads the named collection and requires its URL and API key in the environment.
+
+```powershell
+$env:PROCESSED_DATA_DIR = 'artifacts/nt539/data/processed'
+$env:PRODUCT_CONFIG_FILE = 'src/config/products.version-gold.json'
+$env:EMBEDDING_PROVIDER = 'local'
+$env:EMBEDDING_CACHE_DIR = 'artifacts/index/version-gold-embedding-cache'
+$env:EMBEDDING_MODEL = (Resolve-Path "$env:EMBEDDING_CACHE_DIR/models--sentence-transformers--paraphrase-multilingual-MiniLM-L12-v2/snapshots/e8f8c211226b894fcb81acc59f3b34ba3efd5f42").Path
+$env:CHUNK_MAX_TOKENS = '128'
+python -m data_pipeline.process --product-snapshot data/reference/nvd/product-kb/2026-12-11
+$flags = @('--processed','artifacts/nt539/data/processed','--cache','artifacts/index/version-gold-embedding-cache','--cache','artifacts/index/retrieval-comparison-models','--out','artifacts/nt539/retrieval-en/results')
+python -m evaluation.benchmarks.retrieval_english semantic @flags
+python -m evaluation.benchmarks.retrieval_english online @flags --collection nt539_minilm_128_20261221
+```
+
+Use a fresh shell for each experiment. Unset character limits, section filters, overlaps and embedding prefixes for this snapshot. The local path above selects the pinned tokenizer for processing. The online evaluator uses the canonical MiniLM model name stored in Qdrant. Keep `online_hits.jsonl` and `semantic_hits.jsonl` for per-question inspection. [Compact results](../evaluation/results/retrieval-en/) include the relevant ranks, summaries and generation audit.
+
+## Required NT539 comparison
+
+The [21 December paired run](../data/nt539/README.md#paired-answer-benchmark) used Groq with the same model in both branches. Run `python data/nt539/verify.py` from a checkout to rescore the saved responses against the frozen rules and global ID list. The commands below describe an optional new run with Ollama. Results can change with model and prompt selection.
+
+Run the same model on the same 18 Version Gold questions in `llm_only` and `rag` modes. The converter verifies input hashes and separates questions from labels. It keeps draft status pending review. These list questions measure version retrieval. Evaluate refusals separately with missing evidence and out-of-scope requests. Use a fresh collection for indexing, an available Ollama model and an isolated output directory.
+
+```powershell
+$env:DATA_DIR = 'artifacts/nt539/data'
+$env:PRODUCT_CONFIG_FILE = 'src/config/products.version-gold.json'
+$env:EMBEDDING_PROVIDER = 'local'
+$env:EMBEDDING_MODEL = 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'
+$env:CHUNK_MAX_TOKENS = '128'
+$env:QDRANT_COLLECTION = 'nt539_minilm_128_v1'
+$env:RAG_RETRIEVAL_MODE = 'hybrid_structured'
+python -m data_pipeline.process --product-snapshot data/reference/nvd/product-kb/2026-12-11
+python -m data_pipeline.index
+python -m evaluation.version_gold_pairs --out artifacts/nt539/pairs.jsonl
+python -m evaluation.run --dataset artifacts/nt539/pairs.jsonl --provider ollama --modes llm_only rag --output-dir artifacts/nt539/runs
+```
+
+Read `summary.json` and `metrics.csv`. The baseline and RAG groups use successful pairs. Check `all_attempted_pairs`, `failed_responses`, `paired_questions`, `target_questions` and `completed` for missing attempts.
+
+| Requirement | Measure |
 | --- | --- |
-| `expected_version_matches` | CPE khớp bản phát hành. Trạng thái triển khai còn phụ thuộc vào component, cấu hình và advisory. Một dòng `matches` chỉ được tính khi hệ thống cũng đưa CVE đó vào câu trả lời có cấu trúc. |
-| `affected` | Gold yêu cầu câu trả lời đưa CVE vào `affected_cves` trong phạm vi đã hỏi. |
-| `asserted` | Gold yêu cầu nêu CVE và dẫn nguồn. Trường này cũng dùng cho câu hỏi phân tích một CVE hoặc giải thích xung đột nguồn. |
-| `unverified_missing_cpe` | Gold yêu cầu xuất CVE dưới dạng ứng viên thiếu CPE. Nếu đưa nó vào danh sách khẳng định, bộ chấm ghi sai phân loại. |
-| `must_not_assert_affected` | Cấm khẳng định CVE là affected. Câu trả lời vẫn có thể nhắc mã để giải thích kết luận. |
-| `minimum_supported_findings` | Chấm các phát hiện tối thiểu đã duyệt. CVE nằm ngoài danh sách tối thiểu cần được xem xét theo evidence và không tự động bị tính là false positive. |
+| Answer accuracy | `cve_and_status_accuracy` requires the correct CVE set and verdict. Review free-text explanations separately. |
+| Citation correctness | `citation_url_precision` checks listed URLs, `citation_set_accuracy` checks source completeness, and `citation_url_coverage` requires at least one correct URL. Use `manual_citation_support` to assess whether the source supports the claim. |
+| Nonexistent CVEs | `nonexistent_cve_level_rate` measures asserted IDs missing from the global catalog, deduplicated per question. `nonexistent_answer_level_rate` counts affected answers. Compare `raw_model_nonexistent_answer_rate` before filtering. |
 
-Nhóm **16 case NVD-only** và **7 case cần advisory của vendor** được báo điểm riêng. `case_accuracy` tính tỷ lệ case đạt toàn bộ paraphrase. Báo cáo cũng tách theo nguồn câu hỏi, ngôn ngữ và độ nhất quán. Các trường cần để chấm nhưng thiếu trong phản hồi được ghi `unobserved`. Phần văn bản tự do vẫn cần đánh giá riêng. [Rubric QA100](../evaluation/scoring/qa100_rubric.py)
+Missing catalog data yields null metrics. Run `python -m data_pipeline.cve_catalog --refresh` or supply a dated, verified global catalog with `--all-cve-ids`. Absence from the three-product KB alone cannot establish fabrication. Check publication dates and catalog completeness before adjudicating an absent ID.
 
-A05 gắn `conflict` cho CVE-2024-6387 vì snapshot NVD CPE bao gồm Portable OpenSSH 9.8p1, còn release upstream đặt bản vá ở 9.8p1. Version Gold giữ mã này để đo recall truy xuất theo snapshot, và loại nó khỏi F1 applicability trong phép chấm đã cập nhật. [Source review](../evaluation/scoring/version_gold_source_review.json)
+## Router and generation data
 
-## Chạy lại và xem log
+Compare instruction-only and seven-example prompts on the same 120 English questions with `python -m evaluation.scope_model_comparison --intent-only --prompt-model qwen3.5:2b --out artifacts/nt539/intent.json`. Four release-less product requests now map to `out_of_scope`. Group and multi-device requests map to `multiple`. Check false admissions and invalid JSON before considering SFT. Older full-schema checkpoints target a different contract.
 
-Chạy từ thư mục gốc với `.venv` đã activate. Runner mặc định đọc `data/curated/qa100-v3`, dùng chế độ `hybrid_structured` và cần đường dẫn đến model embedding local. Ví dụ dùng MiniLM trên CPU và ghi kết quả vào một thư mục mới. [Thiết lập môi trường](../README.md#1-configure-the-project)
+Audit the saved generation suite and RL tuning outputs without retraining.
 
-Ở checkout mới, tải các file MiniLM vào thư mục dùng cho benchmark.
+```powershell
+python evaluation/benchmarks/audit_generation.py artifacts/kaggle/sukemcute-generation-suite/v3/generation-benchmark artifacts/kaggle/sukemcute-generation-rl/v3/rl-tuning artifacts/nt539/generation_audit.json
+```
+
+The audit checks host and source references, abstention labels, prompt and family overlap, CVE exposure, parent cases after label permutation, clipping and reward variation. It checks internal consistency. A human must still verify actual conditions and the correctness of the labeled verdict. Regenerate the English [generation suite](../evaluation/notebooks/generation-suite/) and its matching SFT adapter before rerunning [RL tuning](../evaluation/notebooks/generation-rl-tuning/).
+
+## Historical datasets and gold labels
+
+| Dataset | Size | Purpose |
+| --- | --- | --- |
+| [QA100 v3](../data/curated/qa100-v3/questions.jsonl) | 258 questions, 23 cases, 46 Vietnamese questions | [Answers](../data/curated/qa100-v3/answers.jsonl) cover boundaries, devices, fleets, Collector faults, missing evidence and source disagreement. |
+| [Version Gold pilot](../data/reference/nvd/version-gold/2026-12-11/answers.csv) | 18 questions, 9 cases | Release, publication year and severity filters. |
+| [Expanded Version Gold](../data/reference/nvd/version-gold/2026-12-11-expanded/answers.csv) | 18 questions, 9 cases | Other releases including BIND 9.18.41. |
+| [OpenSSH System100](../evaluation/datasets/system_cases.py) | 100 questions, 50 cases | Running services, applicability and upgrade assessment. |
+| [QA100 Revised](../.kaggle-outputs/qa100-revised/qa-system-results/summary.json) | 100 questions, 22 cases | Historical FastAPI and mock Collector run. |
+
+The [QA100 builder](../evaluation/datasets/qa100_gold.py) joins [version facts](../data/curated/qa100-v3/version_facts.json) to reviewed fixtures. B04 uses NS1 at 9.18.41 with 13 matches and two candidates. B05 uses 9.18.19 with 17 matches and four candidates. Fleet labels reuse the same facts. Citation requirements come from the system, so the questions need no citation hints. The local [review export](../artifacts/evaluation/qa-22-revised/qa100-review-v3.csv) groups paraphrases by `case_id` with origin and language fields.
+
+The [rubric](../evaluation/scoring/qa100_rubric.py) requires a reported match for `expected_version_matches`, an affected verdict for `affected`, and a cited claim for `asserted`. Keep `unverified_missing_cpe` separate from confirmed results. `must_not_assert_affected` permits explanation without an affected verdict. `minimum_supported_findings` requires reviewed findings and leaves additional findings for review. Missing required fields are unobserved. A case passes when every paraphrase passes. A05 records a conflict at Portable OpenSSH 9.8p1. The [source review](../evaluation/scoring/version_gold_source_review.json) retains it for snapshot recall and excludes it from updated applicability F1.
+
+## Reproduce QA100 and rescore saved runs
+
+From the repository root, prepare a local embedding model, then run the retrieval probe. It exercises routing, inventory and retrieval without grading an LLM.
 
 ```powershell
 python -c "from huggingface_hub import snapshot_download; snapshot_download('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', local_dir='artifacts/index/qa100-minilm', allow_patterns=['*.json','*.txt','*.safetensors','*.model'])"
@@ -46,7 +114,7 @@ $embedding = 'artifacts/index/qa100-minilm'
 python evaluation/benchmarks/qa100_benchmark.py --embedding-path $embedding --embedding-device cpu --out artifacts/evaluation/qa100-v3-preflight --probe-only
 ```
 
-`--probe-only` chạy toàn bộ routing, inventory và retrieval với response probe. Để chấm câu trả lời sinh bởi LLM local, khởi động Ollama, tải `qwen2.5:3b` và đặt các biến sau trong terminal chạy benchmark. [Cài đặt LLM local](../evaluation/README.md#local-llm-for-benchmarks)
+Start Ollama with a local model for the full run. Use separate output directories per model.
 
 ```powershell
 $env:LLM_PROVIDER = 'ollama'
@@ -55,28 +123,22 @@ $env:OLLAMA_MODEL = 'qwen2.5:3b'
 python evaluation/benchmarks/qa100_benchmark.py --embedding-path $embedding --embedding-device cpu --out artifacts/evaluation/qa100-v3-ollama --show-answers
 ```
 
-Ví dụ trên kiểm tra luồng Ollama với model sẵn có. Khi so sánh base, SFT và RL, đặt `OLLAMA_MODEL` theo tên model tương ứng đã nạp vào Ollama và chọn một `--out` riêng cho mỗi lượt. Trên Kaggle, lượt base đã lưu chạy `Qwen/Qwen3-4B-Instruct-2507` trực tiếp trên GPU. [Notebook Kaggle bản 1](https://www.kaggle.com/code/phanmnhtn/netvuln-qa100-v3-full-20261212)
+The [historical Kaggle run](https://www.kaggle.com/code/phanmnhtn/netvuln-qa100-v3-full-20261212) used Qwen3-4B-Instruct-2507 on GPU. Download the original results or use the workspace copies below.
 
 ```powershell
 kaggle kernels status phanmnhtn/netvuln-qa100-v3-full-20261212
 kaggle kernels output phanmnhtn/netvuln-qa100-v3-full-20261212/1 -p artifacts/evaluation/qa100-v3-kaggle-copy
 ```
 
-Để audit offline, chấm lại kết quả đã tải với cùng questions JSONL và answers JSONL của v3. Rubric kiểm tra ID, nội dung câu hỏi và hash case trước khi chấm.
-
 ```powershell
 New-Item -ItemType Directory -Force artifacts/audit | Out-Null
 python evaluation/scoring/qa100_rubric.py --answers data/curated/qa100-v3/answers.jsonl --questions data/curated/qa100-v3/questions.jsonl --results .kaggle-outputs/qa100-v3-full-20261212/qa100-v3-results/results.jsonl --output artifacts/audit/qa100-v3-rescore.json
 ```
 
-Trên Linux hoặc macOS, dùng `mkdir -p artifacts/audit` trước khi chạy lệnh Python. Mở file chọn qua `--output` để xem điểm và hash đầu vào. Báo cáo QA100 v3 đã lưu có 258 câu.
-
-Để chấm lại lượt Version Gold đã lưu, dùng gold CSV, NVD record index và file trả lời của lượt đó.
+For Version Gold, rescore the archived predictions against the matching CSV and record index.
 
 ```sh
 python evaluation/scoring/qa_rubric.py --answers data/reference/nvd/version-gold/2026-12-11/answers.csv --nvd data/reference/nvd/version-gold/2026-12-11/nvd-record-index.jsonl --results .kaggle-outputs/version-gold-benchmark/kaggle-v1/version-gold-results/hybrid_cpe.jsonl --output artifacts/audit/version-gold-rescore.json
 ```
 
-## So sánh hiệu năng LLM
-
-Lượt QA100 v3 lưu token vào, token ra, thời gian mỗi lần gọi model, thời gian toàn pipeline và `finish_reason`. CSV dùng một dòng mỗi câu nên nhìn được những câu mà pipeline trả lời mà không gọi LLM. Để so base, SFT, RL hoặc hệ thống bên thứ ba, dùng cùng bộ ID câu hỏi, ghi model và tokenizer, và đối chiếu cùng phạm vi đo latency. Dữ liệu chưa đo thì để trống trong bản so sánh. [CSV thống kê](../.kaggle-outputs/qa100-v3-full-20261212/qa100-v3-results/llm-metrics/llm-metrics.csv) · [Bộ xuất metrics](../evaluation/scoring/llm_metrics.py)
+Compare input and output tokens, LLM and pipeline latency, and finish reasons across matching question IDs and models. Keep unmeasured values blank. The [metrics exporter](../evaluation/scoring/llm_metrics.py) includes requests answered without an LLM.

@@ -6,7 +6,7 @@ import pytest
 from config.settings import Settings
 from data_pipeline.versioning import MatchStatus, VersionDecision
 from rag.generation.answers import VERSION_LIST_ANSWER_INSTRUCTION
-from rag.generation.chatbot import RAGChatbot
+from rag.generation.pipeline import RAG
 from rag.retrieval.models import ParsedQuery, QueryIntent, SearchBundle, SearchResult
 from rag.retrieval.retriever import Retriever
 
@@ -15,7 +15,11 @@ from rag.retrieval.retriever import Retriever
     ("answer", "status", "citations"),
     [
         ("CVE‑2024‑0001 is affected 【 S1 】.", "answered", ["S1"]),
-        ("CVE-2024-0001 is affected.", "answered", []),
+        ("CVE-2024-0001 is affected.", "insufficient_evidence", []),
+        ("CVE-2024-0001 is affected [S2].", "insufficient_evidence", []),
+        ("CVE-2024-0001 [S2]\nCVE-2024-0002 [S1]", "insufficient_evidence", []),
+        ("CVE-2024-0001 [S1] https://unknown.example/source", "insufficient_evidence", []),
+        ("CVE-2024-0001 and CVE-2024-0002 are affected [S1].", "insufficient_evidence", []),
         ("CVE‑2024‑9999 is affected [S1].", "insufficient_evidence", []),
         ("CVE-2024-0001 is affected [S3].", "insufficient_evidence", []),
     ],
@@ -35,7 +39,7 @@ def test_rag_validates_cve_mentions_and_reports_only_cited_sources(answer, statu
     llm = Mock()
     llm.generate.return_value = answer
 
-    result = RAGChatbot(settings, retriever, llm).ask(bundle.query.original)
+    result = RAG(settings, retriever, llm).answer_search(bundle)
 
     assert result["status"] == status
     assert [item["source_id"] for item in result["citations"]] == citations
@@ -59,14 +63,46 @@ def test_version_inventory_uses_compact_cited_list_instructions():
         "asserted_cves": ["CVE-2024-6387"], "affected_cves": ["CVE-2024-6387"],
     })
 
-    result = RAGChatbot(settings, retriever, llm).ask(query.original)
+    result = RAG(settings, retriever, llm).ask(query.original)
 
     assert result["affected_cves"] == ["CVE-2024-6387"]
     assert [item["source_id"] for item in result["citations"]] == ["S1"]
     assert VERSION_LIST_ANSWER_INSTRUCTION in llm.generate.call_args.args[0]
 
 
-def test_chat_uses_configured_context_budget_unless_overridden():
+@pytest.mark.parametrize(
+    ("raw", "expected", "verdict", "error"),
+    [
+        ('{"affected_sources":["S2","S1","S2"]}', ["CVE-2024-0002", "CVE-2024-0001"], "affected", None),
+        ('{"affected_sources":[]}', [], "insufficient_evidence", None),
+        ('{"affected_sources":["S3"]}', None, None, "invalid_affected_sources"),
+        ('{"affected_sources":[],"extra":true}', None, None, "invalid_affected_sources"),
+        ('{"affected_sources":["S1"', None, None, "invalid_structured_answer"),
+    ],
+)
+def test_version_list_source_selection_validates_and_renders_grounded_results(raw, expected, verdict, error):
+    llm = Mock()
+    llm.generate.return_value = raw
+    rag = RAG(Settings(), retriever=Mock(), llm=llm, compact_version_list=True)
+    sources = [
+        {"source_id": "S1", "vulnerability_id": "CVE-2024-0001", "url": "https://example.test/first"},
+        {"source_id": "S2", "vulnerability_id": "CVE-2024-0002", "url": "https://example.test/second"},
+    ]
+
+    result = rag.answer_with_evidence("Which CVEs apply?", "Evidence", sources, version_inventory=True)
+
+    assert result["raw_answer"] == raw
+    assert result["affected_cves"] == expected
+    assert result["verdict"] == verdict
+    assert result.get("output_error") == error
+    assert result["status"] == ("error" if error else "answered")
+    assert result["citations"] == (sources if expected else [])
+    if expected:
+        assert result["answer"].startswith("- CVE-2024-0002 [S2]\n- CVE-2024-0001 [S1]")
+    assert '"affected_sources"' in llm.generate.call_args.args[0]
+
+
+def test_ask_uses_configured_context_budget_unless_overridden():
     settings = Settings(context_max_chars=80)
     retriever = Retriever(settings)
     retriever.search = Mock(return_value=SearchBundle(
@@ -76,11 +112,11 @@ def test_chat_uses_configured_context_budget_unless_overridden():
     ))
     llm = Mock()
     llm.generate.return_value = "CVE-2024-0001 is described in the advisory [S1]."
-    bot = RAGChatbot(settings, retriever, llm)
+    rag = RAG(settings, retriever, llm)
 
-    assert bot.ask("Question")["status"] == "insufficient_evidence"
+    assert rag.ask("What is CVE-2024-0001?")["status"] == "insufficient_evidence"
     llm.generate.assert_not_called()
-    assert bot.ask("Question", max_context_chars=200)["status"] == "answered"
+    assert rag.ask("What is CVE-2024-0001?", max_context_chars=200)["status"] == "answered"
     llm.generate.assert_called_once()
 
 
@@ -91,8 +127,8 @@ def test_structured_verdict_survives_negative_recommendation():
         "answer": "CVE-2024-6387 bị ảnh hưởng. Hãy nâng cấp sang phiên bản không bị ảnh hưởng [S1].",
         "asserted_cves": ["CVE-2024-6387"],
     })
-    bot = RAGChatbot(Settings(), retriever=Mock(), llm=llm)
-    response = bot.answer_with_evidence("Có ảnh hưởng không?", "Evidence", [
+    rag = RAG(Settings(), retriever=Mock(), llm=llm)
+    response = rag.answer_with_evidence("Có ảnh hưởng không?", "Evidence", [
         {"source_id": "S1", "vulnerability_id": "CVE-2024-6387", "url": "https://example.test/advisory"},
     ])
     assert response["status"] == "answered" and response["verdict"] == "affected"
@@ -108,8 +144,8 @@ def test_filtered_model_assertions_are_preserved_for_audit():
         "verdict": "affected", "answer": "CVE-2024-9999 is affected [S1].",
         "asserted_cves": ["CVE-2024-9999"],
     })
-    bot = RAGChatbot(Settings(), retriever=Mock(), llm=llm)
-    response = bot.answer_with_evidence("Question", "Evidence", [
+    rag = RAG(Settings(), retriever=Mock(), llm=llm)
+    response = rag.answer_with_evidence("Question", "Evidence", [
         {"source_id": "S1", "vulnerability_id": "CVE-2024-6387", "url": "https://example.test/advisory"},
     ])
     assert response["status"] == "insufficient_evidence"
@@ -123,8 +159,8 @@ def test_filtered_model_assertions_are_preserved_for_audit():
 def test_invalid_model_json_is_an_error_not_a_valid_abstention():
     llm = Mock()
     llm.generate.return_value = '{"verdict": "affected",'
-    bot = RAGChatbot(Settings(), retriever=Mock(), llm=llm)
-    response = bot.answer_with_evidence("Question", "Evidence", [
+    rag = RAG(Settings(), retriever=Mock(), llm=llm)
+    response = rag.answer_with_evidence("Question", "Evidence", [
         {"source_id": "S1", "vulnerability_id": "CVE-2024-6387", "url": "https://example.test/advisory"},
     ])
     assert response["status"] == "error"
@@ -144,11 +180,11 @@ def test_structured_answer_cannot_reverse_version_decision():
         version_matches=[VersionDecision("CVE-2024-6387", "9.7p1", MatchStatus.AFFECTED, "NVD membership")],
     )
     retriever.search = Mock(return_value=bundle)
-    bot = RAGChatbot(Settings(), retriever=retriever, llm=llm)
-    response = bot.ask("Question")
+    rag = RAG(Settings(), retriever=retriever, llm=llm)
+    response = rag.ask(bundle.query.original)
     assert response["status"] == response["verdict"] == "insufficient_evidence"
     assert response["model_verdict"] == "not_affected"
     assert response["output_error"] == "version_verdict_conflict"
     assert response["citations"] == []
-    assert bot.answer_search(bundle) == response
+    assert rag.answer_search(bundle) == response
     retriever.search.assert_called_once()

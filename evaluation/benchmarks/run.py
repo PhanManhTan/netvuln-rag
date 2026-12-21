@@ -6,6 +6,7 @@ import argparse
 import json
 import math
 import os
+import re
 import time
 from collections.abc import Callable
 from dataclasses import replace
@@ -25,12 +26,16 @@ from evaluation.dataset import dataset_quality_report, load_questions, validate_
 from evaluation.metrics import SCORER_VERSION, compare_summaries, extract_cves, infer_status, summarize
 from evaluation.performance import format_performance, summarize_performance, write_metrics_csv
 from rag.generation.answers import ANSWER_SCHEMA_VERSION, STRUCTURED_ANSWER_INSTRUCTION, parse_answer
-from rag.generation.chatbot import RAGChatbot, SOURCE_LIST_SEPARATOR, load_prompts
+from rag.generation.answers import SOURCE_LIST_SEPARATOR
+from rag.generation.pipeline import RAG, load_prompts
 from rag.generation.client import LLMClient
 from rag.retrieval.retriever import Retriever
 
 
-BASELINE_SYSTEM_PROMPT = load_prompts()["baseline_system_prompt"]
+BASELINE_SYSTEM_PROMPT = load_prompts()["baseline_system_prompt"] + (
+    " For every supported CVE, include its full source URL in the answer text. "
+    "No evidence labels are supplied. Do not invent links."
+)
 SCORE_KEYS = {
     "llm_only": "baseline",
     "llm_document": "document",
@@ -80,27 +85,29 @@ def run_baseline(
         "raw_answer": raw_answer,
         **trace,
         "predicted_status": "error" if error else trace.get("verdict") or _answer_status(answer, item["question_type"]),
-        "citations": [],
+        "citations": [{"url": url} for url in dict.fromkeys(
+            match.rstrip(".,;:!?)]}") for match in re.findall(r"""https?://[^\s<>"']+""", answer, re.I)
+        )],
         "latency_seconds": time.perf_counter() - started,
         "error": error,
     }
 
 
 def run_rag(
-    item: dict[str, Any], chatbot: RAGChatbot, provider: str, top_k: int,
+    item: dict[str, Any], rag: RAG, provider: str, top_k: int,
     max_context_chars: int | None = None,
 ) -> dict[str, Any]:
     options = {"max_context_chars": max_context_chars} if max_context_chars is not None else {}
-    return _run_with_evidence(item, "rag", partial(chatbot.ask, item["question"], provider, top_k, **options))
+    return _run_with_evidence(item, "rag", partial(rag.ask, item["question"], provider, top_k, **options))
 
 
 def run_context_baseline(
-    item: dict[str, Any], chatbot: RAGChatbot, provider: str, mode: str,
+    item: dict[str, Any], rag: RAG, provider: str, mode: str,
     evidence: Callable[[dict[str, Any]], Evidence],
 ) -> dict[str, Any]:
     def answer() -> dict[str, Any]:
         context, sources = evidence(item)
-        return chatbot.answer_with_evidence(item["question"], context, sources, provider)
+        return rag.answer_with_evidence(item["question"], context, sources, provider)
 
     return _run_with_evidence(item, mode, answer)
 
@@ -299,13 +306,13 @@ def main() -> int:
     llm = BenchmarkClient(settings, interval, args.max_retries)
     if args.stream:
         llm.on_chunk = lambda text: print(text, end="", flush=True)
-    chatbot = RAGChatbot(settings=settings, llm=llm, retriever=retriever)
+    rag = RAG(settings=settings, llm=llm, retriever=retriever)
     available_runners: dict[str, Runner] = {
         "llm_only": partial(run_baseline, llm=llm, provider=args.provider),
-        "rag": partial(run_rag, chatbot=chatbot, provider=args.provider, top_k=args.top_k, max_context_chars=max_chars),
+        "rag": partial(run_rag, rag=rag, provider=args.provider, top_k=args.top_k, max_context_chars=max_chars),
     }
     available_runners.update({
-        mode: partial(run_context_baseline, chatbot=chatbot, provider=args.provider, mode=mode, evidence=evidence)
+        mode: partial(run_context_baseline, rag=rag, provider=args.provider, mode=mode, evidence=evidence)
         for mode, evidence in evidence_by_mode.items()
     })
     runners = {mode: available_runners[mode] for mode in modes}
@@ -323,6 +330,8 @@ def main() -> int:
         "provider": args.provider,
         "model": llm.model_name(args.provider),
         "modes": modes,
+        "retrieval_mode": settings.rag_retrieval_mode,
+        "scope_model": settings.rag_scope_model or None,
         "top_k": args.top_k,
         "context_max_chars": max_chars,
         "dataset": dataset_reference,
@@ -427,6 +436,10 @@ def run_benchmark(
             **metadata,
             "scorer_version": SCORER_VERSION,
             "paired_questions": len(pairs),
+            "all_attempted_pairs": {
+                SCORE_KEYS[mode]: summarize((rows[index] for rows in pairs), known_cves)
+                for index, mode in enumerate(results)
+            } if pairs else {},
             "scored_questions": len(scored),
             "failed_responses": failures,
             "attempted_questions": {mode: len(rows) for mode, rows in results.items()},

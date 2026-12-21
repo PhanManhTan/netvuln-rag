@@ -3,6 +3,13 @@
 from rag.retrieval.models import SearchBundle
 
 
+def unverified_candidate_citations(bundle: SearchBundle) -> list[dict[str, str]]:
+    return [
+        {"vulnerability_id": item.vulnerability_id, "url": item.source_url, "status": "unverified_missing_cpe"}
+        for item in bundle.unverified_candidates
+    ]
+
+
 def build_structured_version_answer(bundle: SearchBundle, max_chars: int) -> tuple[str, dict]:
     vietnamese = bundle.query.language == "vi"
     lines = []
@@ -28,16 +35,15 @@ def build_structured_version_answer(bundle: SearchBundle, max_chars: int) -> tup
             prompt_ids.append(cve)
 
     identifiers = [item["vulnerability_id"] for item in citations]
-    candidates = [
-        {"vulnerability_id": item.vulnerability_id, "url": item.source_url, "status": "unverified_missing_cpe"}
-        for item in bundle.unverified_candidates
-    ]
+    candidates = unverified_candidate_citations(bundle)
     product_version = f"{bundle.query.product_id} {bundle.query.version}"
     if lines:
         heading = (
-            f"Dữ liệu CPE của NVD xác nhận {len(lines)} CVE cho {product_version} trong phạm vi đã hỏi."
+            f"Có {len(lines)} CVE khớp với {product_version} theo dữ liệu phiên bản trong kho. "
+            "Cần kiểm tra thêm cấu hình và bản vá của thiết bị."
             if vietnamese else
-            f"The indexed NVD CPE records identify {len(lines)} CVEs for {product_version} in the requested scope."
+            f"The indexed version rules match {len(lines)} CVEs for {product_version}. "
+            "Device configuration and package patches still require verification."
         )
         answer = heading + "\n" + "\n".join(lines)
     else:
@@ -46,9 +52,9 @@ def build_structured_version_answer(bundle: SearchBundle, max_chars: int) -> tup
             if vietnamese else f"The indexed NVD CPE evidence is insufficient to identify applicable CVEs for {product_version}."
         )
     if candidates:
-        candidate_ids = ", ".join(candidate["vulnerability_id"] for candidate in candidates)
+        candidate_ids = "\n".join(f"- {candidate['vulnerability_id']} | {candidate['url']}" for candidate in candidates)
         label = "Ứng viên thiếu dữ liệu CPE, cần xác minh" if vietnamese else "NVD candidates without CPE data, pending verification"
-        answer += f"\n\n{label}: {candidate_ids}."
+        answer += f"\n\n{label}\n{candidate_ids}"
     return "\n".join(prompt_lines), {
         "status": "answered" if citations else "insufficient_evidence",
         "answer": answer,

@@ -3,22 +3,25 @@
 from __future__ import annotations
 
 import argparse
-import uuid
+from contextlib import closing, nullcontext
 from dataclasses import replace
 from math import isfinite
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Iterable, Literal
+from uuid import UUID, uuid5
 
 from pydantic import BaseModel, Field, model_validator
 from qdrant_client import QdrantClient, models
 
 from config.settings import EMBEDDING_PROVIDERS, Settings, add_qdrant_arguments, add_storage_arguments, get_settings
-from data_pipeline.process import processed_snapshot_paths
+from data_pipeline.process import iter_snapshot_chunks, processed_snapshot_paths
 from data_pipeline.schemas import TextChunk
+from data_pipeline.vector_store import connect_qdrant
 
 
-POINT_NAMESPACE = uuid.UUID("9cf154ef-4f68-48be-9125-b7ab813663c5")
+# Keep existing point IDs stable so re-indexing a chunk updates the same Qdrant point.
+QDRANT_POINT_NAMESPACE = UUID("9cf154ef-4f68-48be-9125-b7ab813663c5")
 
 
 class IndexInput(BaseModel):
@@ -48,31 +51,11 @@ class IndexInput(BaseModel):
         return self
 
 
-def _read_chunks(files: Iterable[Path]) -> Iterable[TextChunk]:
-    for chunk_file in files:
-        with chunk_file.open("r", encoding="utf-8") as file:
-            for line in file:
-                if line.strip():
-                    yield TextChunk.model_validate_json(line)
-
-
 def load_chunks(path: Path, product_ids: set[str] | None = None) -> Iterable[TextChunk]:
     files = [path] if path.is_file() else sorted(path.glob("*/chunks.jsonl"))
     if path.is_dir() and product_ids is not None:
         files = [file for file in files if file.parent.name in product_ids]
-    return _read_chunks(files)
-
-
-def _connect(settings: Settings) -> QdrantClient:
-    if not settings.qdrant_url:
-        raise ValueError("Set QDRANT_URL to your Qdrant server")
-    cloud = settings.embedding_provider == "qdrant_cloud"
-    return QdrantClient(
-        url=settings.qdrant_url,
-        api_key=settings.qdrant_api_key or None,
-        cloud_inference=cloud,
-        timeout=60 if cloud else None,
-    )
+    return iter_snapshot_chunks(files)
 
 
 def _check_new_collection(client: QdrantClient, settings: Settings) -> None:
@@ -87,11 +70,8 @@ def check_new_collection(settings: Settings) -> None:
     settings.require_embedding()
     if settings.embedding_provider == "qdrant_cloud":
         settings.cloud_embedding_dimensions()
-    client = _connect(settings)
-    try:
+    with closing(connect_qdrant(settings)) as client:
         _check_new_collection(client, settings)
-    finally:
-        client.close()
 
 
 def _prepare_collection(
@@ -154,10 +134,7 @@ def _encode_local(chunk_texts: list[str], settings: Settings) -> tuple[list[list
         normalize_embeddings=True,
         show_progress_bar=True,
     )
-    vector_size = model.get_sentence_embedding_dimension()
-    if vector_size is None:
-        raise ValueError("Không xác định được vector dimension của embedding model.")
-    return [vector.tolist() for vector in vectors], vector_size
+    return vectors.tolist(), vectors.shape[1]
 
 
 def prepare_index_input(
@@ -167,48 +144,41 @@ def prepare_index_input(
     product_ids: set[str] | None = None,
 ) -> IndexInput:
     settings.require_embedding()
+    # Default to the published snapshot and also accept a standalone chunk export.
     if input_path.resolve() == settings.chunks_data_dir.resolve():
         files = processed_snapshot_paths(settings)["chunks"]
-        chunk_rows = list(_read_chunks(
-            path for path in files if product_ids is None or path.parent.name in product_ids
-        ))
+        chunks = iter_snapshot_chunks(path for path in files if product_ids is None or path.parent.name in product_ids)
     elif not input_path.exists():
         raise FileNotFoundError(f"Processed dataset không tồn tại: {input_path}")
     else:
-        chunk_rows = list(load_chunks(input_path, product_ids))
+        chunks = load_chunks(input_path, product_ids)
 
+    chunk_rows = list(chunks)
     chunk_texts = [settings.embedding_document_prefix + chunk.text for chunk in chunk_rows]
-
     if not chunk_texts:
         raise ValueError("Dataset không có chunk để index.")
 
-    cloud = settings.embedding_provider == "qdrant_cloud"
     vectors: list[models.Document] | list[list[float]]
-    if cloud:
-        vectors = [
-            models.Document(text=text, model=settings.embedding_model)
-            for text in chunk_texts
-        ]
+    if settings.embedding_provider == "qdrant_cloud":
+        vectors = [models.Document(text=text, model=settings.embedding_model) for text in chunk_texts]
         vector_size = settings.cloud_embedding_dimensions()
     else:
         vectors, vector_size = _encode_local(chunk_texts, settings)
 
-    points: list[models.PointStruct] = []
-    for row, vector in zip(chunk_rows, vectors, strict=True):
-        points.append(
-            models.PointStruct(
-                id=str(uuid.uuid5(POINT_NAMESPACE, row.chunk_id)),
-                vector=vector,
-                payload={**row.model_dump(mode="json"), "embedding_model": settings.embedding_model},
-            )
-        )
     return IndexInput(
         embedding_provider=settings.embedding_provider,
         embedding_model=settings.embedding_model,
         embedding_document_prefix=settings.embedding_document_prefix,
         embedding_query_prefix=settings.embedding_query_prefix,
         vector_size=vector_size,
-        points=points,
+        points=[
+            models.PointStruct(
+                id=str(uuid5(QDRANT_POINT_NAMESPACE, chunk.chunk_id)),
+                vector=vector,
+                payload={**chunk.model_dump(mode="json"), "embedding_model": settings.embedding_model},
+            )
+            for chunk, vector in zip(chunk_rows, vectors, strict=True)
+        ],
     )
 
 
@@ -228,16 +198,16 @@ def push_index_input(
     if cloud and prepared.vector_size != settings.cloud_embedding_dimensions():
         raise ValueError("Prepared index input does not match EMBEDDING_DIMENSIONS")
 
-    client = client if client is not None else _connect(settings)
-    _prepare_collection(client, settings, prepared.vector_size, recreate, require_new_collection)
-
     batch_size = settings.embedding_batch_size if cloud else 128
-    for start in range(0, len(prepared.points), batch_size):
-        client.upsert(
-            collection_name=settings.qdrant_collection,
-            points=prepared.points[start : start + batch_size],
-            wait=True,
-        )
+    connection = closing(connect_qdrant(settings)) if client is None else nullcontext(client)
+    with connection as qdrant:
+        _prepare_collection(qdrant, settings, prepared.vector_size, recreate, require_new_collection)
+        for start in range(0, len(prepared.points), batch_size):
+            qdrant.upsert(
+                collection_name=settings.qdrant_collection,
+                points=prepared.points[start : start + batch_size],
+                wait=True,
+            )
     return len(prepared.points)
 
 
@@ -298,17 +268,16 @@ def main() -> int:
             embedding_device=args.embedding_device if args.embedding_device is not None else settings.embedding_device,
             embedding_dimensions=args.embedding_dimensions if args.embedding_dimensions is not None else settings.embedding_dimensions,
         )
-        if args.stage == "prepare":
+        if args.stage == "push":
+            prepared = IndexInput.model_validate_json(bundle.read_text(encoding="utf-8"))
+        else:
             prepared = prepare_index_input(input_path, settings)
+        if args.stage == "prepare":
             _write_index_input(bundle, prepared)
             kind = "Cloud Inference text" if prepared.embedding_provider == "qdrant_cloud" else "local vectors"
             print(f"Prepared {len(prepared.points)} points ({kind}) in {bundle}")
             return 0
-        if args.stage == "push":
-            prepared = IndexInput.model_validate_json(bundle.read_text(encoding="utf-8"))
-            count = push_index_input(prepared, settings, recreate=args.recreate)
-        else:
-            count = build_index(input_path, settings, recreate=args.recreate)
+        count = push_index_input(prepared, settings, recreate=args.recreate)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(f"Upserted {count} vectors into Qdrant collection {settings.qdrant_collection}")

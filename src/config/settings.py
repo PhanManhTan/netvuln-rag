@@ -38,10 +38,9 @@ def resolve_app_file(path: Path) -> Path:
         parts = resolved.relative_to(PROJECT_ROOT).parts
         if parts and parts[0] in {"app", "src"}:
             parts = parts[1:]
-        if parts and parts[0] in {"api", "config", "data_pipeline", "rag"}:
-            moved = PACKAGE_ROOT.joinpath(*parts)
-            if parts[0] == "data_pipeline" and not moved.is_file():
-                moved = PACKAGE_ROOT.joinpath("knowledge", *parts[1:])
+        if parts and parts[0] in {"api", "config", "data_pipeline", "knowledge", "rag"}:
+            package = "data_pipeline" if parts[0] == "knowledge" else parts[0]
+            moved = PACKAGE_ROOT.joinpath(package, *parts[1:])
             if moved.is_file():
                 return moved
     return resolved
@@ -69,8 +68,13 @@ class ChunkOptions:
     sections: tuple[str, ...] | None = None
     max_chars: int | None = None
     overlap_chars: int | None = None
+    max_tokens: int | None = None
 
     def __post_init__(self) -> None:
+        if self.max_tokens is not None and self.max_tokens <= 0:
+            raise ValueError("CHUNK_MAX_TOKENS must be positive")
+        if self.max_tokens and self.max_chars:
+            raise ValueError("Choose CHUNK_MAX_TOKENS or CHUNK_MAX_CHARS, not both")
         if self.sections is not None and (not self.sections or set(self.sections).difference(CHUNK_SECTIONS)):
             raise ValueError(f"CHUNK_SECTIONS must list one or more of {', '.join(CHUNK_SECTIONS)}")
         if self.max_chars is not None and self.max_chars < 0:
@@ -90,6 +94,7 @@ class ChunkOptions:
             sections=tuple(part.strip().lower() for part in selected.split(",")) if selected is not None else None,
             max_chars=int(limit) if limit is not None else None,
             overlap_chars=int(overlap) if overlap is not None else None,
+            max_tokens=int(os.environ["CHUNK_MAX_TOKENS"]) if os.getenv("CHUNK_MAX_TOKENS") else None,
         )
 
     def to_manifest(self) -> dict[str, object]:
@@ -97,6 +102,7 @@ class ChunkOptions:
             "sections": [section for section in CHUNK_SECTIONS if self.sections is None or section in self.sections],
             "max_chars": self.max_chars or None,
             "overlap_chars": self.overlap_chars or None,
+            **({"max_tokens": self.max_tokens} if self.max_tokens else {}),
         }
 
 
@@ -235,6 +241,7 @@ class Settings:
 
     top_k: int = field(default_factory=lambda: int(os.getenv("TOP_K", "5")))
     rag_retrieval_mode: str = field(default_factory=lambda: os.getenv("RAG_RETRIEVAL_MODE", "default"))
+    rag_scope_model: str = field(default_factory=lambda: os.getenv("RAG_SCOPE_MODEL", "").strip())
     min_score: float = field(default_factory=lambda: float(os.getenv("MIN_SCORE", "0")))
     llm_max_output_tokens: int = field(
         default_factory=lambda: int(os.getenv("LLM_MAX_OUTPUT_TOKENS", "2048"))

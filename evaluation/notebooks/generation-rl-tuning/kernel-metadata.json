@@ -1,0 +1,14 @@
+{
+  "id": "sukemcute/netvuln-generation-rl-tuning",
+  "title": "NetVuln Generation RL Tuning",
+  "code_file": "generation_rl_tuning.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": ["sukemcute/netvuln-generation-benchmark"],
+  "model_sources": []
+}

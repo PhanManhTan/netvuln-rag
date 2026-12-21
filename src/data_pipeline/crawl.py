@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from requests import RequestException
+
 from config.products import ProductProfile, get_product_catalog
 from config.settings import Settings, add_storage_arguments, get_settings
 from data_pipeline.fortiguard import FortiGuardAdapter
-from data_pipeline.nvd import CrawlOptions, get_source_adapter
+from data_pipeline.nvd import CrawlOptions, NVDAdapter, get_source_adapter
 
 
 def crawl_data(
@@ -52,10 +54,11 @@ def main() -> int:
     catalog = get_product_catalog(settings.product_config_file)
     parser = argparse.ArgumentParser(description="Collect raw vulnerability data")
     add_storage_arguments(parser)
-    parser.add_argument("--output", type=Path)
+    parser.add_argument("--output", type=Path, help="Raw run directory, or a JSON file with --cve")
     products = parser.add_mutually_exclusive_group()
     products.add_argument("--product", choices=[item.product_id for item in catalog.products])
     products.add_argument("--all-products", action="store_true")
+    products.add_argument("--cve", help="Download one CVE by ID into the --output JSON file")
     parser.add_argument(
         "--limit",
         type=_positive_int,
@@ -63,6 +66,15 @@ def main() -> int:
     )
     args = parser.parse_args()
     settings = settings.with_storage(data_dir=args.data_dir)
+    if args.cve is not None:
+        if args.output is None or args.limit is not None:
+            parser.error("--cve requires --output and handles exactly one record")
+        try:
+            NVDAdapter.crawl_cve(settings, args.cve, args.output)
+        except (RequestException, OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(f"Raw NVD response saved to {args.output}")
+        return 0
     selected = catalog.products if args.all_products else (
         catalog.by_id(args.product or settings.default_product_id),
     )

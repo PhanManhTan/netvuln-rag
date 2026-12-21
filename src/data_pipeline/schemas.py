@@ -26,6 +26,14 @@ class SourceReference(BaseModel):
     raw_path: str | None = None
 
 
+class NVDReference(BaseModel):
+    """Outbound link listed by NVD. No content from this URL has been ingested."""
+
+    model_config = ConfigDict(frozen=True)
+    url: str
+    tags: tuple[str, ...] = ()
+
+
 class VersionRule(BaseModel):
     """One source assertion about a version set on an optional product branch."""
 
@@ -96,6 +104,8 @@ class VulnerabilityRecord(BaseModel):
     cvss: dict[str, object] | None = None
     cvss_by_version: dict[str, dict[str, object]] = Field(default_factory=dict)
     nvd_configurations_present: bool | None = None
+    nvd_references: tuple[NVDReference, ...] = ()
+    nvd_query_versions: tuple[str, ...] = ()
     nvd_candidate_ranges: tuple[VersionRule, ...] = ()
     weaknesses: tuple[str, ...] = ()
     sources: tuple[SourceReference, ...]

@@ -9,7 +9,7 @@ a local model integration pilot. **No AWS resources have been created.**
 | --- | --- | --- |
 | All 16 proposal product/version pairs represented | passed | experiment.json and proposal consistency test |
 | Official source archives and libyang pinned | passed | sources.lock.json, 17 observed SHA-256 values |
-| All 16 source builds and actual binary versions on Ubuntu 22.04 x86_64 | passed, historical local build validation | [build-results.json](build-results.json); raw logs/binaries under artifacts/aws/build-validation/ |
+| All 16 source builds and actual binary versions on Ubuntu 22.04 x86_64 | passed, historical local build validation | local build-results.json; raw logs/binaries under artifacts/aws/build-validation/ |
 | Native nginx 1.24.0/1.26.2 installed and served HTTP on Codespace Ubuntu 24.04 | passed | artifacts/aws/native-smoke.json; isolated prefixes/listeners |
 | Native OpenSSH 9.6p1 running with root privilege separation on loopback | passed | source/binary/config hashes in [pilot report](PILOT.md) |
 | Ansible local facts, package inventory and effective sshd configuration | passed | artifacts/aws/ansible-pilot/, ansible-pilot-run.log; 581 packages observed |
@@ -17,7 +17,7 @@ a local model integration pilot. **No AWS resources have been created.**
 | Source/binary mismatch forces rebuild; unchanged binary skips it | unit checks passed | tests/infra/test_ansible.py; not a live repeated 16-node install |
 | CloudFormation schema, Ansible syntax and Python tests | passed | cfn-lint 1.60.1; both playbooks syntax checked; 257 tests passed |
 | SG service-flow matrix, forbidden pairs and router default-deny | local contract tests passed | tests/infra/test_network_policy.py; generated per-device groups |
-| LLM/RAG using one real Ansible snapshot | diagnostic pilot passed | [PILOT.md](PILOT.md), [pilot-results.json](pilot-results.json); whole-answer accuracy remains ungraded |
+| LLM/RAG using one real Ansible snapshot | diagnostic pilot passed | [PILOT.md](PILOT.md), local pilot-results.json; whole-answer accuracy remains ungraded |
 | Live SSH fan-out, IAM, AMIs, SSM, CloudFormation create/rollback | pending | Requires AWS execution |
 | Live forwarding/isolation, nftables loading, BGP, DNS, VPN and 16-node snapshot | pending | AWS readiness checks implemented; Codespace lacks network administration capability |
 | Appliance/API/SNMP adapters and self-managed switch firmware | pending/outside current Linux matrix | Ansible Linux facts do not imply these adapters exist |

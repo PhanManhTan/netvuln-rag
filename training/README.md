@@ -1,10 +1,23 @@
-# Train and benchmark on different GPUs
+# Training
+
+Run `python scripts/fetch_data.py` from the project root once to restore the [pinned dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539). Paths to data files below refer to the restored checkout.
+
+For the Qwen3.5 experiment, start with [continue_grpo](../data/nt539/end_to_end/qwen35/adapt.py). It takes two examples per scenario family, samples four replies, grades them with [score](p0_reward.py), and updates only trainable adapter weights when the rewards differ and all replies finish. [grpo_train.py](grpo_train.py) is the separate TRL command-line trainer.
+
+The serving router asks for one `IntentDecision.action`. The archived routing SFT dataset targets the larger `QueryTarget` object. Use `python -m evaluation.scope_model_comparison --intent-only --out artifacts/intent.json` to measure instruction-only and few-shot classification first. For a new intent adapter, map training labels with `intent_label`, use the serving inventory format, keep test rows held out, and evaluate it with the same command plus `--fine-tuned-model`.
+
+| Task | Input | Target |
+| --- | --- | --- |
+| Route a question | User question and full Collector snapshot | Intent, scope, selected targets, product, version, CVE, and filters |
+| Generate a cited answer | User question and retrieved advisory evidence | Verdict, explanation, and source labels |
+
+Use [the routing dataset guide](../data/sft/query-routing-en/README.md) to export the parser CSV to SFT messages. For generation training, [`build_version_sft.py`](build_version_sft.py) builds software-version questions and evidence blocks with version decisions from the matcher.
 
 Activate the project's Python environment before running these commands. The [Version Gold notebooks](../evaluation/notebooks/README.md) show how to compile the frozen NVD snapshot, build the training data, train the two adapters, and benchmark saved checkpoints.
 
 Install the same package versions as the Kaggle notebook with `uv pip install -r requirements.txt . transformers==4.57.6 trl==0.23.1 peft==0.17.1 bitsandbytes==0.49.2`.
 
-## Why the T4 run failed
+## T4 memory limits
 
 Kaggle assigned a Tesla T4 even though the run requested an L4. SFT ran out of VRAM in attention at the start of training with a 6,400-token training limit. The notebook then reported missing adapter and result files because the training command had failed. Check the actual GPU with `nvidia-smi` before choosing a profile.
 

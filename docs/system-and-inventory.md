@@ -1,10 +1,10 @@
-# Hệ thống và inventory
+# System and inventory
 
-Chatbot nhận câu hỏi về CVE, phiên bản phần mềm hoặc thiết bị. Cả benchmark và demo dùng chung `RAGChatbot.ask()`. Benchmark gọi hàm trực tiếp trong Python. FastAPI cung cấp `POST /chat` cho demo tương tác. [Chatbot](../src/rag/generation/chatbot.py) · [API](../src/api/README.md)
+The benchmark and demo use [RAG.ask()](../src/rag/generation/pipeline.py). The benchmark calls Python directly. FastAPI exposes [POST /ask](../src/api/README.md) for interactive requests.
 
 ```mermaid
 flowchart LR
-    Q[Question and optional device ID] --> A[RAGChatbot.ask]
+    Q[Question and optional device ID] --> A[RAG.ask]
     I[Collector inventory] --> A
     A --> P[Question parser and device scope]
     N[Frozen NVD product crawl] --> K[Normalized records, chunks and Qdrant]
@@ -15,39 +15,35 @@ flowchart LR
     T[Gold answers] --> E
 ```
 
-## Dữ liệu và truy xuất
+## Retrieval modes
 
-Benchmark dùng snapshot NVD crawl theo sản phẩm cho **OpenSSH, BIND và nginx**. Pipeline chuẩn hóa CVE, CPE và các giới hạn phiên bản, tạo chunks rồi tạo embedding. KB của lượt Kaggle có **322 CVE records theo sản phẩm và 2.314 chunks**. Gold dùng để chấm câu trả lời đã sinh. [Manifest KB](../data/reference/nvd/product-kb/2026-12-11/manifest.json) · [Bộ dựng KB](../src/knowledge/product_kb.py) · [Retriever](../src/rag/retrieval/retriever.py)
+The [NVD product crawl](../data/reference/nvd/product-kb/2026-12-11/manifest.json) covers OpenSSH, BIND and nginx. The [KB builder](../src/data_pipeline/product_kb.py) produced 322 product records and 2,314 chunks for the original Kaggle run. [Token-aware splitting](pipeline.md) now produces 2,518 chunks from the same records.
 
-| Chế độ thí nghiệm | Luồng chính |
+| Mode | How the [retriever](../src/rag/retrieval/retriever.py) handles a release list |
 | --- | --- |
-| `vector_only` | Tìm kiếm dense trong Qdrant, giới hạn theo số CVE phân biệt. |
-| `hybrid_cpe` | Dùng CPE chọn các CVE khớp phiên bản, rồi xếp hạng bằng BM25 và dense retrieval. LLM tạo câu trả lời từ evidence đã đóng gói. |
-| `hybrid_structured` | Với câu liệt kê theo phiên bản, code tạo toàn bộ danh sách CVE khớp CPE và citation NVD. Qwen viết tóm tắt. Các câu semantic vẫn có thể dùng BM25 kết hợp dense. |
+| `vector_only` | Search Qdrant for distinct CVEs. |
+| `hybrid_cpe` | Select CPE matches, rank with BM25 and dense retrieval, then ask the LLM to answer from evidence. |
+| `hybrid_structured` | Construct the complete CPE match list and NVD links in code. Qwen can summarize it. Semantic questions can still use hybrid retrieval. |
 
-**BM25 chạy trong tiến trình Python trên Kaggle.** Qdrant dùng collection trong RAM của notebook. Embedding MiniLM chạy trên CPU và Qwen3 chạy trên GPU T4. Giới hạn ký tự trong chế độ structured áp dụng cho context của phần tóm tắt. Danh sách CVE khớp CPE trong câu trả lời đầy đủ có thể dài hơn `top_k`. Các CVE thiếu cấu hình CPE đi vào `unverified_cve_candidates` sau khi lọc scope và xếp hạng. [Runner QA100](../evaluation/benchmarks/qa100_benchmark.py) · [Structured answer](../src/rag/generation/structured_version_answer.py)
+The [QA100 runner](../evaluation/benchmarks/qa100_benchmark.py) ran BM25 in Python, Qdrant in memory, MiniLM on CPU and Qwen3 on a T4. In the [structured answer](../src/rag/generation/structured_version_answer.py), context limits apply to the summary. The complete list can exceed `top_k`. Eligible records missing CPE data are ranked separately in `unverified_cve_candidates`.
 
-Parser lấy sản phẩm, phiên bản, năm công bố, severity và phiên bản CVSS được chỉ định. Với câu liệt kê phiên bản có ý định lọc mà thiếu giá trị, chatbot trả `clarification_needed`. Bộ lọc thời gian hiện hỗ trợ năm. Case B07 có ghi chú riêng vì câu hỏi giới hạn tháng 10/2025. [Parser](../src/rag/retrieval/parser.py) · [Bộ paraphrase kiểm tra parser](../tests/retrieval/test_filter_paraphrases.py)
+The [parser](../src/rag/retrieval/parser.py) reads the product, release, publication year, severity and requested CVSS version. Missing filter values trigger clarification. Month-specific requests such as B07 exceed year-level filtering. See [filter tests](../tests/retrieval/test_filter_paraphrases.py).
 
-## Lượt Kaggle dùng mock collector thế nào
+## Mock Collector on Kaggle
 
-Runner dựng một snapshot giả lập từ fixture và ghi vào file tạm trước từng câu có inventory. Nó làm mới thời điểm thu thập để kiểm tra đúng luồng chọn dịch vụ đang chạy. `endpoint_error` mô phỏng dữ liệu collector không đọc được ở cùng interface mà chatbot sử dụng. [Fixture](../data/curated/qa100-v2/fixtures) · [Mock inventory](../collector/mock_inventory.py) · [Runner](../evaluation/benchmarks/qa100_benchmark.py)
+For inventory questions the runner refreshed the collection time in a [fixture](../data/curated/qa100-v2/fixtures) and wrote a temporary [inventory](../collector/mock_inventory.py). The `endpoint_error` fixture simulated an unreadable Collector endpoint. The 134 fixture questions produced these routes.
 
-Trong **134 câu có fixture**, kết quả thực tế là:
-
-| Kết quả tuyến inventory | Số câu |
+| Historical route | Questions |
 | --- | ---: |
-| Chọn được một dịch vụ đang chạy, `ready` | 79 |
-| Có nhiều mục tiêu phù hợp, `ambiguous` | 12 |
-| Đọc inventory thất bại, `unavailable` | 2 |
-| Đi thẳng vào tra cứu vì chưa nhận ra ý định hỏi thiết bị | 41 |
+| One running service selected | 79 |
+| Ambiguous target | 12 |
+| Inventory unavailable | 2 |
+| Device intent missed, direct retrieval | 41 |
 
-**B04 và B05 dùng cùng câu hỏi về NS1.** Fixture của B04 báo BIND `9.18.41` đang chạy. Fixture của B05 báo `9.18.19`. Hai phiên bản quan sát được đều xuất hiện trong `response.device` của 12/12 câu tương ứng. Phiên bản từ fixture đi vào bộ lọc retrieval trước khi sinh câu trả lời. [Kết quả từng câu](../.kaggle-outputs/qa100-v3-full-20261212/qa100-v3-results/results.jsonl)
+B04 and B05 used the same NS1 question with BIND 9.18.41 and 9.18.19 respectively. The correct observed version appeared in `response.device` for all 12 questions in each case and entered retrieval before generation. [Saved results](../.kaggle-outputs/qa100-v3-full-20261212/qa100-v3-results/results.jsonl)
 
-Khi chọn được một dịch vụ, `ObservedService` giữ tên thiết bị, sản phẩm, component, phiên bản đang chạy và thời điểm thu thập. Phần kiểm tra phiên bản trong retrieval dùng sản phẩm và phiên bản. Luồng trả lời LLM thông thường thêm thông tin host và component vào prompt. Luồng tóm tắt của `hybrid_structured` nhận câu hỏi và bảng CVE, trong khi thông tin thiết bị nằm ở trường `device` của phản hồi. [Chọn dịch vụ](../src/rag/inventory.py) · [Ghép prompt](../src/rag/generation/chatbot.py)
+[ObservedService](../src/rag/inventory.py) carries the device, product, component, running version and timestamp. Ordinary generation receives host and component information. Structured summaries receive the question and CVE table, with device details returned separately. The historical run did not propagate all module settings. For example, [WEB01](../data/curated/qa100-v2/fixtures/default.json) had the mail SMTP module disabled, but B09 relied mainly on the nginx version. Fleet questions lacked per-host results. The current [scope router](pipeline.md) requests one target for multiple devices.
 
-Thông tin module và cấu hình chi tiết trong fixture chưa đi qua `ObservedService` tới bước kết luận. Ví dụ WEB01 có `mail_smtp_module_enabled: false` trong fixture, nhưng B09 chủ yếu đánh giá theo phiên bản nginx. Các câu hỏi fleet cũng chưa có `device_results` theo từng host trong lượt chạy này. [Fixture mặc định](../data/curated/qa100-v2/fixtures/default.json) · [Phân tích kết quả](experiment-results.md)
+## AWS and Greenbone
 
-## Hạ tầng thật
-
-Repo có tài liệu triển khai AWS sáu máy EC2, collector và Ansible. Các số liệu trong bộ docs này đến từ Kaggle với snapshot mock. Lượt đó đo pipeline hỏi đáp và xử lý inventory ở cấp ứng dụng. Kiểm tra đường truyền FastAPI, collector HTTPS và inventory thu từ AWS thuộc các lượt thực nghiệm riêng. [Triển khai AWS](../infra/aws/README.md) · [OpenSSH lab pilot](../infra/aws/audit/PILOT.md)
+The [deployment](../infra/aws/README.md) uses six EC2 machines, Collector and Ansible. See the [OpenSSH pilot](../infra/aws/audit/PILOT.md). The application benchmark with fixtures measures a different path from FastAPI transport, Collector HTTPS and live AWS inventory. A valid scanner comparison requires a Greenbone XML report for the same hosts and software state. The saved demo XML exercises conversion only. See the [comparison protocol](../data/benchmarks/rag-greenbone/README.md).

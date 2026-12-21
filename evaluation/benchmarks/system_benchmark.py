@@ -12,7 +12,7 @@ import time
 
 from collector.mock_inventory import build_mock_inventory
 from config.settings import get_settings
-from rag.generation.chatbot import PROMPTS_PATH, RAGChatbot
+from rag.generation.pipeline import PROMPTS_PATH, RAG
 from rag.generation.client import LLMClient
 
 
@@ -102,7 +102,7 @@ def run_system_benchmark(cases_path, output, *, llm=None, model_label=None, limi
             base_settings, collector_url="", collector_snapshot_file=snapshot_path,
             rag_prompts_file=PROMPTS_PATH.with_name("prompts.en.json"),
         )
-        chatbot = RAGChatbot(trial, llm=traced)
+        rag = RAG(trial, llm=traced)
         with (output / "results.jsonl").open("w", encoding="utf-8") as target:
             for case in cases:
                 calls_before = traced.calls
@@ -113,7 +113,7 @@ def run_system_benchmark(cases_path, output, *, llm=None, model_label=None, limi
                 try:
                     inventory = build_mock_inventory(case["inventory"])
                     snapshot_path.write_text(inventory.model_dump_json(), encoding="utf-8")
-                    body = chatbot.ask(**case["request"])
+                    body = rag.ask(**case["request"])
                 except Exception as exc:
                     body, case_error = {}, type(exc).__name__
                 generated = traced.calls != calls_before
@@ -145,7 +145,7 @@ def run_system_benchmark(cases_path, output, *, llm=None, model_label=None, limi
         }
     summary = {"dataset_sha256": sha256(data).hexdigest(), "total_requests": len(results),
                "total_scenarios": len({row["scenario"] for row in results}), "probe_only": probe_only,
-               "entry_point": "RAGChatbot.ask",
+               "entry_point": "RAG.ask",
                "model": model_label, "groups": groups}
     (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary

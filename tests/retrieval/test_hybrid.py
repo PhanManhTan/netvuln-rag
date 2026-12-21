@@ -52,7 +52,7 @@ def test_dense_search_sends_text_to_cloud_inference(monkeypatch) -> None:
     client = Mock()
     client.query_points.return_value.points = []
     connect = Mock(return_value=client)
-    monkeypatch.setattr("rag.retrieval.retriever.QdrantClient", connect)
+    monkeypatch.setattr("data_pipeline.vector_store.QdrantClient", connect)
     retriever = Retriever(settings)
 
     assert retriever._dense_search("OpenSSH weakness", 5, "openssh") == []

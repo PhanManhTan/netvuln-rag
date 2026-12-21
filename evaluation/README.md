@@ -1,5 +1,9 @@
 # Evaluation
 
+Run `python scripts/fetch_data.py` from the project root once to restore the [pinned dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539). Paths to data files below refer to the restored checkout.
+
+For the paired NT539 comparison, follow the [Version Gold export and evaluation commands](../docs/evaluation.md). The `llm_only` baseline receives the question without retrieved evidence. The runner extracts URLs from its answer, measures exact citation sets, and reports scores on all attempted pairs alongside the successful subset. Missing global CVE catalogs leave nonexistent-ID metrics undefined.
+
 The benchmark uses the same model and questions across the selected modes. With the default catalog, the builder generates draft questions and expected answers from the raw NVD snapshot.
 
 ## Find the code
@@ -9,9 +13,22 @@ The benchmark uses the same model and questions across the selected modes. With 
 | [`datasets/`](datasets/) | Build questions, gold answers, and fixtures | `python evaluation/datasets/build.py`, `python evaluation/datasets/qa100_gold.py` |
 | [`benchmarks/`](benchmarks/) | Run models and retrieval modes against a question set | `python evaluation/benchmarks/run.py`, `python evaluation/benchmarks/qa100_benchmark.py` |
 | [`scoring/`](scoring/) | Score answers and summarize model usage | `python evaluation/scoring/qa100_rubric.py`, `python evaluation/scoring/llm_metrics.py` |
-| [`tools/`](tools/) | Review saved runs, browse results, and prepare Kaggle inputs | `python evaluation/tools/review.py`, `python evaluation/tools/manual_check.py` |
+| [`experiment_tools/`](experiment_tools/) | Review saved runs, browse results, and prepare Kaggle inputs | `python evaluation/experiment_tools/review.py`, `python evaluation/experiment_tools/manual_check.py` |
 
-Run the example scripts from the repository root with the [uv environment](../README.md#1-configure-the-project) active. Python imports use the `evaluation.<module>` package names.
+Run the example scripts from the repository root with the [uv environment](../src/config/README.md#set-up-the-environment) active. Python imports use the `evaluation.<module>` package names.
+
+Start with the [retrieval walkthrough](experiment_tools/README.md#trace-one-cve) to inspect one CVE from raw JSON through retrieval. Use the chunk benchmark below to measure ranking across many questions. Use [QA100](../docs/evaluation.md) to measure cited answers against reviewed scenarios.
+
+## Benchmark chunk retrieval after a crawl
+
+After processing a crawl, pass its published processed directory and a local embedding model snapshot. The benchmark generates English and Vietnamese queries from the processed crawl and saves their expected `chunk_id` values before embedding. Use `--catalog` if the crawl used a product catalog override. To normalize a frozen product-wide crawl as part of the benchmark, replace `--processed` with `--kb` and pass the frozen crawl directory.
+
+```powershell
+$embeddingPath = 'path/to/local/embedding-model-snapshot'
+python -m evaluation.retrieval_benchmark --processed data/processed --embedding-path $embeddingPath --out artifacts/evaluation/chunk-retrieval-run
+```
+
+The runner uses an in-memory Qdrant collection. Dense, BM25, and RRF use the same product scope and rank chunks without CPE filtering. The report includes chunk hit rate, recall and MRR, CVE hit rate, and counts of text inputs above the embedding token limit. `questions.jsonl` contains the source-backed labels and `results.jsonl` records the ranked chunks. Topic lookups use keyword-derived labels that may miss passages which describe the same topic in other words.
 
 ## Local LLM for benchmarks
 
@@ -38,7 +55,7 @@ Use the same frozen questions and gold, KB, retrieval mode, model template, deco
 
 ## Run the OpenSSH system benchmark in development
 
-Generate the fixed set of 100 requests from 50 simulated inventory scenarios, then run it directly against `RAGChatbot.ask`.
+Generate the fixed set of 100 requests from 50 simulated inventory scenarios, then run it directly against `RAG.ask`.
 
 ```bash
 python evaluation/datasets/system_cases.py --output artifacts/evaluation/openssh-system100/cases.jsonl
@@ -73,7 +90,7 @@ python evaluation/scoring/qa100_rubric.py \
 
 In PowerShell, set `$env:LLM_PROVIDER = "ollama"` in a benchmark terminal before running QA100. `--embedding-path` selects the local embedding checkpoint. `OLLAMA_MODEL` selects the generation checkpoint. [PowerShell example with MiniLM and Ollama](../docs/evaluation.md#chạy-lại-và-xem-log)
 
-The QA100 runner builds the frozen product KB with the production chunker and a local in-memory Qdrant collection. BM25 runs in the same Python process on retrieval paths that use it. The runner calls `RAGChatbot.ask()` directly, refreshes the simulated inventory for every device request, and records response and generation telemetry per question. Collector failure is represented by an unreadable snapshot. Use `--probe-only` to check all requests without model inference.
+The QA100 runner builds the frozen product KB with the production chunker and a local in-memory Qdrant collection. BM25 runs in the same Python process on retrieval paths that use it. The runner calls `RAG.ask()` directly, refreshes the simulated inventory for every device request, and records response and generation telemetry per question. Collector failure is represented by an unreadable snapshot. Use `--probe-only` to check all requests without model inference.
 
 `asserted` requires the CVE to be discussed and properly cited. It does not label the CVE as affected. The scorer accepts SSH client synonyms such as `client`, `ssh client`, and `ssh(1)` for `ssh`. Version evidence may come from `version_matches` or `affected_cves`. An affirmative `matches` entry counts when the response also asserts that CVE. Use device-level fields for fleet responses. Missing fields remain visible as unobserved checks.
 
@@ -83,7 +100,7 @@ The [reviewed cases](../data/curated/qa100-v2/answers.jsonl) and [questions](../
 
 Each gold case declares CVE labels, device observations and verdicts, or required source evidence where applicable. `affected` uses `affected_cves`, `asserted` uses `asserted_cves`, and `unverified_missing_cpe` uses `unverified_cve_candidates` with the same status. A candidate promoted to an assertion fails that check. `not_affected` on a device uses its `not_affected_cves` list. The B06 component check uses the observed client and the advisory's server scope. A10 uses the real BIND CVE-2023-3341 as an nginx product mismatch.
 
-The scorer reads one JSONL record per request with `id`, `question`, and the raw `response` from `RAGChatbot.ask()`. Multi-device results use `device_results` keyed by device ID, with fields such as `version`, `component`, and `verdict`. The scorer also reads the chatbot's single `device` observation and `inventory_status`. Case-specific fields such as `fixed_version` stay unobserved until the response exports them. C02 checks for an affirmative fully-patched claim. C03 accepts an inventory clarification or separately identified observations for all three DNS hosts.
+The scorer reads one JSONL record per request with `id`, `question`, and the raw `response` from `RAG.ask()`. Multi-device results use `device_results` keyed by device ID, with fields such as `version`, `component`, and `verdict`. The scorer also reads the RAG's single `device` observation and `inventory_status`. Case-specific fields such as `fixed_version` stay unobserved until the response exports them. C02 checks for an affirmative fully-patched claim. C03 accepts an inventory clarification or separately identified observations for all three DNS hosts.
 
 ```bash
 python evaluation/scoring/qa100_rubric.py \
@@ -121,7 +138,7 @@ The applicability matcher retains unconditional wildcard CPEs with no version bo
 
 The [source review](scoring/version_gold_source_review.json) marks CVE-2024-6387 as a conflict for Portable OpenSSH 9.8p1. The benchmark keeps its frozen NVD CPE membership for retrieval metrics and omits it from both sides of the applicability F1 calculation. QA100 v2 checks the source conflict separately in A05.
 
-The benchmark calls `RAGChatbot.ask()` directly in Python. FastAPI `/chat` uses the same entry point for interactive demos. Set `RAG_RETRIEVAL_MODE=hybrid_structured` to select the structured version inventory in the demo.
+The benchmark calls `RAG.ask()` directly in Python. FastAPI `/ask` uses the same entry point for interactive demos. Set `RAG_RETRIEVAL_MODE=hybrid_structured` to select the structured version inventory in the demo.
 
 The default run compares dense retrieval, CPE-filtered BM25 and dense retrieval, and the structured inventory. The structured answer shows the full list of confirmed matches and canonical NVD citations. The evidence budget applies to the model summary. Select `--modes hybrid_structured --skip-summary` to verify the structured inventory independently of generation. Both CPE modes rank records with missing configurations separately and report their review coverage. The report includes retrieved and prompted CVE IDs, answer quality by question type, and paraphrase consistency by case.
 
@@ -230,8 +247,8 @@ Generated rows have `review_status: draft`. Query membership means the CVE was r
 Inspect coverage and export a review packet. These commands make no LLM or network requests.
 
 ```bash
-python evaluation/tools/review.py quality --dataset artifacts/evaluation/questions.jsonl
-python evaluation/tools/review.py packet --dataset artifacts/evaluation/questions.jsonl --output artifacts/evaluation/questions.review.json
+python evaluation/experiment_tools/review.py quality --dataset artifacts/evaluation/questions.jsonl
+python evaluation/experiment_tools/review.py packet --dataset artifacts/evaluation/questions.jsonl --output artifacts/evaluation/questions.review.json
 ```
 
 The packet includes question text, source URLs, `reference_answer`, reference claims where available, label metadata, and counts by product, type, verdict and review status. Inspect the warnings for missing verdicts, conflicts and task imbalance. Review source conditions rather than accepting the generated labels automatically. Edit only each item's nested `review` object; the other fields are pinned to the source dataset.
@@ -254,7 +271,7 @@ An approved question review must include the following fields. Supply your actua
 The review may also correct `question`, `expected_cves`, `expected_status`, `expected_source_urls`, `reference_answer`, or `notes`. It cannot change the question ID, product or pinned raw run. Export a new dataset with only explicitly approved questions:
 
 ```bash
-python evaluation/tools/review.py freeze --dataset artifacts/evaluation/questions.jsonl --reviews artifacts/evaluation/questions.review.json --output artifacts/evaluation/questions.reviewed.jsonl
+python evaluation/experiment_tools/review.py freeze --dataset artifacts/evaluation/questions.jsonl --reviews artifacts/evaluation/questions.review.json --output artifacts/evaluation/questions.reviewed.jsonl
 python evaluation/benchmarks/run.py --provider ollama --dataset artifacts/evaluation/questions.reviewed.jsonl --require-reviewed
 ```
 
@@ -265,7 +282,7 @@ python evaluation/benchmarks/run.py --provider ollama --dataset artifacts/evalua
 Use the run's saved dataset to pin the model outputs and processed corpus manifest as well:
 
 ```bash
-python evaluation/tools/review.py packet --dataset artifacts/evaluation/20261109T175123.151513Z/questions.jsonl --run-dir artifacts/evaluation/20261109T175123.151513Z --output artifacts/evaluation/pilot.review.json
+python evaluation/experiment_tools/review.py packet --dataset artifacts/evaluation/20261109T175123.151513Z/questions.jsonl --run-dir artifacts/evaluation/20261109T175123.151513Z --output artifacts/evaluation/pilot.review.json
 ```
 
 For each answer, compare individual claims with `reference_answer`/source evidence. Rate `factual_correctness` against independently reviewed truth, `faithfulness` against the evidence actually supplied to the model, and `citation_support` against the claims attributed to each citation. If the exact supplied evidence is unavailable, leave faithfulness `null`; a URL or a CVE mention is insufficient to assign it. A nested answer `review` can look like:
@@ -287,7 +304,7 @@ For each answer, compare individual claims with `reference_answer`/source eviden
 `predicted_status` and `asserted_cves` are optional parser corrections, not edits to the model answer. A correction cannot invent a CVE absent from the saved answer or turn a request failure into a successful response. Every answer review requires reviewer, timezone timestamp, explanatory notes and HTTP(S) evidence sources. Ratings must be booleans or `null`.
 
 ```bash
-python evaluation/tools/review.py rescore --run-dir artifacts/evaluation/20261109T175123.151513Z --reviews artifacts/evaluation/pilot.review.json --output-dir artifacts/evaluation/pilot.rescored
+python evaluation/experiment_tools/review.py rescore --run-dir artifacts/evaluation/20261109T175123.151513Z --reviews artifacts/evaluation/pilot.review.json --output-dir artifacts/evaluation/pilot.rescored
 ```
 
 Omit `--reviews` to run only the updated scorer on saved outputs. Legacy text verdicts remain heuristic and are marked `legacy_inference`; original predictions are retained. Manual verdict corrections have an explicit audit trail. Approved question reviews may also correct gold labels offline: result rows preserve `original_label`, and a separate `reviewed_questions.jsonl` records the effective labels. Changing the question text requires a new generation run and is rejected during rescoring.
@@ -343,9 +360,9 @@ Groq calls are spaced by six seconds by default. Use `--request-interval` to set
 ## Inspect saved answers in the terminal
 
 ```bash
-python evaluation/tools/manual_check.py
+python evaluation/experiment_tools/manual_check.py
 # Or open a specific saved run:
-python evaluation/tools/manual_check.py artifacts/evaluation/20261109T175123.151513Z
+python evaluation/experiment_tools/manual_check.py artifacts/evaluation/20261109T175123.151513Z
 ```
 
 Choose a run, then type a question number or ID. The viewer compares the system's saved reference answer with B0, B1 and B2 in terminal tables:
@@ -391,7 +408,7 @@ KAGGLE_SMOKE_QUESTION="Our SSH server is running OpenSSH 9.7p1. Are we affected 
 ```
 
 ```powershell
-python evaluation/tools/kaggle_rag_smoke.py
+python evaluation/experiment_tools/kaggle_rag_smoke.py
 Push-Location artifacts/kaggle/rag-smoke/dataset
 kaggle datasets create -p .
 Pop-Location
@@ -442,7 +459,7 @@ For Ollama, the benchmark saves the provider's `prompt_eval_duration` and `eval_
 The report includes exact CVE-set match, status accuracy, combined CVE-and-status accuracy, version status accuracy, CVE precision, recall and F1, citation URL precision and coverage, correct abstention, and latency. Version status accuracy uses the CVE/version checks as its denominator. The CVE-outside-catalog metric uses an optional global NVD snapshot. Refresh it with the following command.
 
 ```bash
-python src/knowledge/cve_catalog.py --refresh
+python src/data_pipeline/cve_catalog.py --refresh
 ```
 
 Metrics that require the global snapshot are `null` when it is unavailable. The report includes catalog metadata when its manifest matches the CVE list used in the run. A partial or older catalog can overcount missing IDs. Use a verified complete snapshot for claims about CVE existence.

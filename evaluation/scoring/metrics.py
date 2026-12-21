@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from rag.identifiers import find_cve_ids
 
 
-SCORER_VERSION = "2.0"
+SCORER_VERSION = "2.1"
 VERDICTS = {"affected", "not_affected", "insufficient_evidence", "answered"}
 FILTER_ERRORS = {"unsupported_identifier_or_citation", "version_verdict_conflict"}
 
@@ -133,6 +133,7 @@ def score_record(record: dict[str, Any], all_cve_ids: set[str] | None) -> dict[s
         "valid_citation_count": len(valid_citations),
         "citation_required": bool(expected_urls),
         "citation_covered": bool(expected_urls and valid_citations),
+        "citation_set_exact": bool(expected_urls) and citation_urls == expected_urls,
         "correct_abstention": status_correct and status == "insufficient_evidence" and not predicted,
     }
 
@@ -185,7 +186,7 @@ def _summary(scored: list[dict[str, Any]], has_catalog: bool) -> dict[str, Any]:
     fn = sum(item["false_negative"] for item in scored)
     predicted_count = sum(len(item["predicted_cves"]) for item in scored)
     nonexistent_count = sum(len(item["nonexistent_cves"]) for item in scored) if has_catalog else None
-    nonexistent_rate = _safe_ratio(nonexistent_count, predicted_count) if nonexistent_count is not None else None
+    nonexistent_rate = _optional_ratio(nonexistent_count, predicted_count) if nonexistent_count is not None else None
     unsupported_count = sum(len(item["unsupported_cves"]) for item in scored)
     evidence_unsupported_count = sum(len(item["unsupported_by_retrieved_evidence"]) for item in scored)
     evidence_expected = sum(item["evidence_cve_expected"] for item in scored)
@@ -234,6 +235,7 @@ def _summary(scored: list[dict[str, Any]], has_catalog: bool) -> dict[str, Any]:
         # URL overlap is not a measure of whether the source supports a claim.
         "citation_url_precision": _optional_ratio(valid_citation_count, citation_count),
         "citation_url_coverage": _optional_ratio(sum(item["citation_covered"] for item in citation_required), len(citation_required)),
+        "citation_set_accuracy": _optional_ratio(sum(item["citation_set_exact"] for item in citation_required), len(citation_required)),
         "citation_urls": citation_count,
         "expected_citation_questions": len(citation_required),
         "version_check_questions": len(version_checks),
@@ -293,7 +295,7 @@ def compare_summaries(baseline: dict[str, Any], rag: dict[str, Any]) -> dict[str
         "cve_exact_match_accuracy", "status_accuracy", "cve_and_status_accuracy",
         "version_status_accuracy", "cve_precision", "cve_recall", "cve_f1",
         "evidence_cve_recall", "nonexistent_cve_level_rate", "unsupported_cve_level_rate", "citation_url_precision",
-        "citation_url_coverage", "citation_precision",
+        "citation_url_coverage", "citation_set_accuracy", "citation_precision",
         "citation_coverage", "conflict_case_accuracy", "correct_abstention_rate", "average_latency_seconds",
     )
     differences: dict[str, float | None] = {}

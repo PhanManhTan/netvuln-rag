@@ -1,9 +1,10 @@
-"""Single question-answering endpoint for NetVuln RAG."""
+"""Question answering and optional local benchmarking for NetVuln RAG."""
 
 from __future__ import annotations
 
 import argparse
 from functools import lru_cache
+import os
 from typing import Annotated, Any
 
 import uvicorn
@@ -11,14 +12,14 @@ from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
-from rag.generation.chatbot import RAGChatbot
 from rag.generation.client import LLMClient
+from rag.generation.pipeline import RAG
 
 
 QueryText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
-class ChatRequest(BaseModel):
+class AskRequest(BaseModel):
     question: QueryText
     device_id: str | None = Field(default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z][A-Za-z0-9-]*$")
     provider: str | None = None
@@ -36,8 +37,8 @@ class ChatRequest(BaseModel):
 
 
 @lru_cache(maxsize=1)
-def get_chatbot() -> RAGChatbot:
-    return RAGChatbot()
+def get_rag() -> RAG:
+    return RAG()
 
 
 app = FastAPI(
@@ -53,23 +54,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+if os.getenv("BENCHMARK_ENABLED") == "1":
+    from api.benchmark import router as benchmark_router
+
+    app.include_router(benchmark_router)
+
 
 @app.get("/health", include_in_schema=False)
-def health(response: Response, chatbot: RAGChatbot = Depends(get_chatbot)) -> dict[str, Any]:
+def health(response: Response, rag: RAG = Depends(get_rag)) -> dict[str, Any]:
     try:
-        return {"status": "healthy", **chatbot.retriever.health()}
+        return {"status": "healthy", **rag.retriever.health()}
     except Exception:
         response.status_code = 503
         return {"status": "degraded", "detail": "Corpus or vector store unavailable"}
 
 
-@app.post("/chat")
-def chat(
-    request: ChatRequest,
-    chatbot: RAGChatbot = Depends(get_chatbot),
+@app.post("/ask")
+def ask(
+    request: AskRequest,
+    rag: RAG = Depends(get_rag),
 ) -> dict[str, Any]:
     try:
-        result = chatbot.ask(request.question, request.provider, request.top_k, device_id=request.device_id)
+        result = rag.ask(request.question, request.provider, request.top_k, device_id=request.device_id)
     except Exception as exc:
         raise HTTPException(status_code=500, detail="RAG pipeline failed") from exc
     if result["status"] == "error":

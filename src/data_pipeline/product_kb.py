@@ -54,7 +54,7 @@ def process_product_snapshot(snapshot: Path, settings: Settings) -> list[dict]:
                             raise ValueError(f"Unexpected CVE in missing-CPE supplement for {product}")
                         record = adapter._normalize(raw_record, supplement, retrieved_at=manifest["retrieved_at"])
                         records.setdefault(record.vulnerability_id, record)
-            _write_jsonl(path, [record.model_dump(mode="json") for _, record in sorted(records.items())])
+            _write_jsonl(path, (records[cve] for cve in sorted(records)))
             row = {
                 "product_id": product,
                 "input_runs": {"nvd": snapshot.name},

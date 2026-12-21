@@ -8,7 +8,9 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Iterable
+from urllib.parse import urlsplit
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -16,7 +18,7 @@ from urllib3.util.retry import Retry
 
 from config.settings import MANIFEST_FILENAME, Settings
 from config.products import ProductProfile, VersionTarget
-from data_pipeline.schemas import CVE_PATTERN, SourceReference, VersionRule, VulnerabilityRecord
+from data_pipeline.schemas import CVE_PATTERN, NVDReference, SourceReference, VersionRule, VulnerabilityRecord
 from data_pipeline.versioning import derive_branch
 
 
@@ -43,6 +45,25 @@ def cve_url(identifier: str) -> str:
     return f"https://nvd.nist.gov/vuln/detail/{identifier}"
 
 
+def nvd_references(record: dict[str, Any]) -> tuple[NVDReference, ...]:
+    links: dict[str, set[str]] = {}
+    for item in record.get("references") or ():
+        url = item.get("url") if isinstance(item, dict) else None
+        if not isinstance(url, str) or any(char.isspace() or ord(char) < 32 for char in url):
+            continue
+        try:
+            parsed = urlsplit(url)
+            if parsed.scheme not in {"https", "http"} or not parsed.hostname or parsed.username is not None:
+                continue
+        except ValueError:
+            continue
+        tags = item.get("tags")
+        collected = links.setdefault(url, set())
+        if isinstance(tags, list):
+            collected.update(tag for tag in tags if isinstance(tag, str))
+    return tuple(NVDReference(url=url, tags=tuple(sorted(tags))) for url, tags in links.items())
+
+
 def cve_description(record: dict[str, Any]) -> str:
     descriptions = record.get("descriptions", [])
     for description in descriptions:
@@ -60,6 +81,20 @@ def cve_weaknesses(record: dict[str, Any]) -> tuple[str, ...]:
         for description in weakness.get("description", [])
         if description.get("value")
     }))
+
+
+def write_json_file(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as file:
+            temporary_path = Path(file.name)
+            json.dump(payload, file, ensure_ascii=False, indent=2)
+            file.write("\n")
+        temporary_path.replace(path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 class NVDAdapter:
@@ -104,6 +139,33 @@ class NVDAdapter:
         if settings.source_api_key:
             session.headers["apiKey"] = settings.source_api_key
         return session
+
+    @classmethod
+    def crawl_cve(cls, settings: Settings, cve_id: str, output_path: Path) -> None:
+        """Save the full NVD response for a single CVE ID."""
+        identifier = cve_id.strip().upper()
+        if not CVE_PATTERN.fullmatch(identifier):
+            raise ValueError(f"Invalid CVE ID: {cve_id}")
+
+        session = cls._create_session_for_settings(settings)
+        try:
+            response = session.get(
+                settings.source_api_url,
+                params={"cveIds": identifier, "noRejected": ""},
+                timeout=settings.source_request_timeout,
+            )
+            response.raise_for_status()
+            payload = response.json()
+        finally:
+            session.close()
+
+        try:
+            returned_ids = [item["cve"]["id"] for item in payload["vulnerabilities"]]
+        except (KeyError, TypeError) as exc:
+            raise ValueError("NVD returned an invalid CVE response") from exc
+        if returned_ids != [identifier]:
+            raise ValueError(f"Expected exactly one NVD record for {identifier}")
+        write_json_file(output_path, payload)
 
     def crawl(self, options: CrawlOptions | None = None) -> Path:
         selected = options or CrawlOptions()
@@ -181,24 +243,7 @@ class NVDAdapter:
                     )
                     response.raise_for_status()
                     payload = response.json()
-                    if not isinstance(payload, dict) or not isinstance(payload.get("vulnerabilities"), list):
-                        raise ValueError("NVD API response cần có danh sách vulnerabilities")
-                    total_results = payload.get("totalResults")
-                    page_count = len(payload["vulnerabilities"])
-                    if (
-                        type(total_results) is not int
-                        or total_results < downloaded + page_count
-                        or (query["pages"] and total_results != query["total_results"])
-                        or payload.get("startIndex", downloaded) != downloaded
-                        or (page_count == 0 and downloaded < total_results)
-                        or (selected.limit is not None and downloaded + page_count > selected.limit)
-                    ):
-                        raise ValueError(f"NVD trả về trang không nhất quán cho {cpe} tại offset {downloaded}")
-                    for item in payload["vulnerabilities"]:
-                        cve = str(item["cve"]["id"]).upper()
-                        if not CVE_PATTERN.fullmatch(cve) or cve in seen_cves:
-                            raise ValueError(f"NVD trả về CVE không hợp lệ hoặc bị trùng cho {cpe}: {cve}")
-                        seen_cves.add(cve)
+                    total_results, page_count = self._validate_page(payload, query, selected.limit, seen_cves)
                     page_name = f"page_{len(page_files) + 1:04d}.json"
                     self._save_json(run_dir / page_name, payload)
                     page_files.append(page_name)
@@ -218,6 +263,33 @@ class NVDAdapter:
 
         save_manifest("completed")
         return run_dir
+
+    @staticmethod
+    def _validate_page(
+        payload: Any, query: dict[str, Any], limit: int | None, seen_cves: set[str],
+    ) -> tuple[int, int]:
+        if not isinstance(payload, dict) or not isinstance(payload.get("vulnerabilities"), list):
+            raise ValueError("NVD API response cần có danh sách vulnerabilities")
+        cpe = query["cpe"]
+        downloaded = query["downloaded"]
+        total_results = payload.get("totalResults")
+        page_count = len(payload["vulnerabilities"])
+        next_offset = downloaded + page_count
+        if (
+            type(total_results) is not int
+            or total_results < next_offset
+            or (query["pages"] and total_results != query["total_results"])
+            or payload.get("startIndex", downloaded) != downloaded
+            or (page_count == 0 and downloaded < total_results)
+            or (limit is not None and next_offset > limit)
+        ):
+            raise ValueError(f"NVD trả về trang không nhất quán cho {cpe} tại offset {downloaded}")
+        for item in payload["vulnerabilities"]:
+            cve = str(item["cve"]["id"]).upper()
+            if not CVE_PATTERN.fullmatch(cve) or cve in seen_cves:
+                raise ValueError(f"NVD trả về CVE không hợp lệ hoặc bị trùng cho {cpe}: {cve}")
+            seen_cves.add(cve)
+        return total_results, page_count
 
     def process(self, input_path: Path, output_path: Path) -> int:
         run_dir = input_path if input_path.is_dir() else input_path.parent
@@ -246,6 +318,13 @@ class NVDAdapter:
             records_by_id[record.vulnerability_id] = record
         return records_by_id
 
+    def normalize_file(self, path: Path) -> list[VulnerabilityRecord]:
+        """Normalize one NVD page using the version evidence in its CVE records."""
+        if not path.is_file():
+            raise FileNotFoundError(f"NVD JSON file not found: {path}")
+        records = self._normalize_product_query(path)
+        return [records[cve] for cve in sorted(records)]
+
     def read_product_records(self, input_path: Path) -> Iterable[tuple[Path, dict[str, Any]]]:
         """Read original CVE objects from a product-level crawl."""
         page_files = self._find_page_files(input_path)
@@ -255,8 +334,12 @@ class NVDAdapter:
         for page_path in page_files:
             with page_path.open("r", encoding="utf-8") as file:
                 page = json.load(file)
-            for item in page.get("vulnerabilities", []):
-                yield page_path, item.get("cve", {})
+            if not isinstance(page, dict) or not isinstance(page.get("vulnerabilities"), list):
+                raise ValueError(f"Expected an NVD response with a vulnerabilities array: {page_path}")
+            for item in page["vulnerabilities"]:
+                if not isinstance(item, dict) or not isinstance(item.get("cve"), dict):
+                    raise ValueError(f"Expected a CVE object in each NVD vulnerability: {page_path}")
+                yield page_path, item["cve"]
 
     def read_version_queries(
         self, run_dir: Path, *, require_complete: bool = False
@@ -467,23 +550,19 @@ class NVDAdapter:
             if exact in {"", "-"}:
                 limitations.append("NVD CPE version is empty or not applicable ('-'), not all versions; no unconditional version rule was created.")
                 continue
-            exact_versions = () if exact in {"", "*", "-"} else (exact,)
+            exact_versions = () if exact == "*" else (exact,)
+            has_version_range = any(
+                match.get(field)
+                for field in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding")
+            )
             rule = VersionRule(
                 source_id="nvd:pending",
                 authority="nvd",
                 status="affected",
                 branch=derive_branch(exact) if exact_versions else None,
                 cpe_update=parts[6].casefold() if self.profile.version_scheme == "openssh_portable" else None,
-                cpe_exact_within_range=bool(exact_versions) and any(
-                    match.get(field) for field in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding")
-                ),
-                all_versions=not exact_versions and not any(
-                    match.get(field)
-                    for field in (
-                        "versionStartIncluding", "versionStartExcluding",
-                        "versionEndIncluding", "versionEndExcluding",
-                    )
-                ),
+                cpe_exact_within_range=bool(exact_versions) and has_version_range,
+                all_versions=not exact_versions and not has_version_range,
                 exact_versions=exact_versions,
                 version_start_including=match.get("versionStartIncluding"),
                 version_start_excluding=match.get("versionStartExcluding"),
@@ -536,11 +615,15 @@ class NVDAdapter:
             display_name=self.profile.display_name,
             description=cve_description(record),
             published=record.get("published"),
-            last_modified=record.get("lastModified"),
             status=record.get("vulnStatus"),
             cvss=next(iter(cvss_versions.values()), None),
             cvss_by_version=cvss_versions,
             nvd_configurations_present=bool(record.get("configurations")),
+            nvd_references=nvd_references(record),
+            nvd_query_versions=tuple(dict.fromkeys(
+                version for rule in rules if rule.literal_exact and rule.status == "affected"
+                for version in rule.exact_versions
+            )) if version_rules is not None else (),
             nvd_candidate_ranges=self._candidate_ranges(record, source_id) if not record.get("configurations") else (),
             weaknesses=cve_weaknesses(record),
             sources=(source,),

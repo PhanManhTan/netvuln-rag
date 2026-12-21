@@ -32,7 +32,6 @@ qdrant_storage/
 /netvuln-sft-rl.zip
 /data/sft/version-list-v1/
 /evaluation/notebooks/*/output/*
-!/evaluation/notebooks/*/output/result.json
 remote_notebooks/
 .ipynb_checkpoints/
 
@@ -40,7 +39,21 @@ remote_notebooks/
 .vscode/
 .DS_Store
 Thumbs.db
+# Keep private course submissions, figures and build products on this machine.
 main.tex
+/docs/*.tex
+/docs/*.pdf
+/docs/*.docx
+/docs/*.pptx
+/docs/UIT_Logo.png
+/docs/NT539-Architecture.*
+/docs/*.aux
+/docs/*.toc
+/docs/*.out
+/docs/*.log
+/report/
+/reports/
+/infra/aws/audit/*-results.json
 
 # The pinned data release is restored by scripts/fetch_data.py.
 /.kaggle-outputs/

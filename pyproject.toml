@@ -18,13 +18,21 @@ dependencies = {file = ["requirements.txt"]}
 
 [tool.setuptools]
 packages = [
-  "api", "config", "data_pipeline", "rag", "rag.generation", "rag.retrieval",
-  "collector", "evaluation", "infra", "infra.ansible", "infra.aws",
+  "api",
+  "config",
+  "data_pipeline",
+  "rag",
+  "rag.generation",
+  "rag.retrieval",
+  "collector",
+  "evaluation",
+  "infra",
+  "infra.ansible",
+  "infra.aws",
 ]
 
 [tool.setuptools.package-dir]
 "" = "src"
-data_pipeline = "src/knowledge"
 collector = "collector"
 evaluation = "evaluation"
 infra = "infra"
@@ -33,7 +41,7 @@ infra = "infra"
 config = ["products*.json"]
 evaluation = [
   "datasets/*.py", "datasets/*.json", "datasets/*.jsonl",
-  "benchmarks/*.py", "scoring/*.py", "scoring/*.json", "tools/*.py",
+  "benchmarks/*.py", "scoring/*.py", "scoring/*.json", "experiment_tools/*.py",
 ]
 "rag.generation" = ["prompts*.json"]
 "infra.aws" = ["experiment.json", "sources.lock.json", "collector-requirements.txt", "control-requirements.txt", "netvuln.yaml", "validation/*"]
@@ -43,3 +51,5 @@ evaluation = [
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 
+[tool.ruff]
+line-length = 110

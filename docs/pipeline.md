@@ -1,65 +1,93 @@
-# Pipeline NetVuln RAG
-
-Ba bước đầu chuẩn bị knowledge base. Ba bước sau chạy khi hệ thống nhận câu hỏi.
-
-Code chính nằm trong [`src/`](../src/). Đọc [`knowledge/`](../src/knowledge/README.md) để theo luồng dữ liệu, rồi đến [`rag/`](../src/rag/README.md) để theo luồng câu hỏi. [`api/`](../src/api/README.md) đưa chatbot ra endpoint `/chat`.
+# NetVuln RAG pipeline
 
 ```mermaid
 flowchart LR
-    NVD[NVD] --> Crawl[Crawl JSON] --> Process[Chuẩn hóa và chia chunk] --> Embed[Embedding tài liệu] --> Qdrant[Qdrant]
-    Question[Câu hỏi] --> Parse[Parser] -->|Khi tìm theo vector| Query[Embedding câu hỏi] --> Search[Tìm kiếm]
-    Parse --> Search
-    Process --> Search
-    Qdrant --> Search
-    Search --> Answer[Tạo câu trả lời và citation]
+    N[NVD pages] --> R[Normalized records] --> C[Source-linked chunks]
+    C --> B[Local BM25]
+    C --> V[MiniLM vectors in Qdrant]
+    Q[Question and optional inventory] --> P[Scope and parser]
+    P --> M[Version matching]
+    R --> M
+    P --> H[Semantic retrieval]
+    B --> H
+    V --> H
+    H --> A[Validated answer with citations]
+    M --> A
 ```
 
-## 1. Crawl dữ liệu NVD
+## 1. Collect NVD records
 
-Crawler đọc cấu hình sản phẩm và CPE, gọi NVD CVE API và lưu từng trang JSON vào `data/raw/<product>/nvd/<run-id>/`. Manifest lưu CPE đã truy vấn, tên các trang và số bản ghi. Catalog có danh sách phiên bản thì truy vấn bằng `cpeName` và `isVulnerable`. Catalog theo sản phẩm dùng `virtualMatchString` cho CPE chính và các alias, ví dụ `f5:nginx` và `f5:nginx_open_source`. [Crawler](../src/knowledge/crawl.py) · [NVD adapter](../src/knowledge/nvd.py)
+The [crawler](../src/data_pipeline/crawl.py) reads the configured products and CPEs. Each run stores JSON pages and a manifest under `data/raw/<product>/nvd/<run-id>/`. A release-specific crawl uses `cpeName` and `isVulnerable`. A product crawl uses `virtualMatchString` with the primary CPE and aliases such as `f5:nginx` and `f5:nginx_open_source`.
 
-Benchmark dùng snapshot crawl **theo sản phẩm** cho KB. Các truy vấn theo từng phiên bản được lưu riêng để kiểm tra gold. [Snapshot KB](../data/reference/nvd/product-kb/2026-12-11/manifest.json) · [Cách tạo gold](evaluation.md#gold-được-tạo-và-chấm-ra-sao)
+For evaluation, build the index from the independent [product snapshot](../data/reference/nvd/product-kb/2026-12-11/manifest.json). Keep version-specific queries and their `nvd_query_versions` separate for scoring. A version match only establishes that a published rule covers the release. Package backports, components and deployment settings may change a device verdict.
 
-## 2. Chuẩn hóa và chia chunk
+## 2. Normalize, split and verify
 
-Processor chuyển JSON thô thành bản ghi `VulnerabilityRecord` theo từng CVE và sản phẩm. Bản ghi giữ mô tả, CVSS, nguồn và quy tắc phiên bản lấy từ CPE. Chunker tạo đoạn tổng quan (`overview`), phạm vi ảnh hưởng (`applicability`) và thông tin bản vá (`remediation`) khi dữ liệu có sẵn. Mỗi chunk giữ mã CVE và URL nguồn. Kết quả là `vulnerabilities.jsonl` và `chunks.jsonl`, được tham chiếu từ `data/processed/manifest.json`. [Processor](../src/knowledge/process.py) · [Chunker](../src/knowledge/chunker.py)
+The [NVD adapter](../src/data_pipeline/nvd.py) and [processor](../src/data_pipeline/process.py) store one `VulnerabilityRecord` per product and CVE. The record includes a description, CVSS, source references and `effective_rules` with inclusive or exclusive CPE bounds. Read the active `vulnerabilities.jsonl` and `chunks.jsonl` paths from the processed manifest. Reading every historical run would duplicate evidence.
 
-Đặt `CHUNK_SECTIONS`, `CHUNK_MAX_CHARS` và `CHUNK_OVERLAP_CHARS` trong `.env` để chọn loại chunk, độ dài và phần chồng lấn. Khi thử một lượt, truyền `--chunk-sections`, `--chunk-max-chars` hoặc `--chunk-overlap-chars` cho lệnh `process` hoặc `prepare`. Tham số CLI được ưu tiên. [Cấu hình chunk](../src/knowledge/README.md#create-chunks)
+| Section | Source and splitting policy | 11 December snapshot |
+| --- | --- | ---: |
+| `overview` | Description, score, CWE and applicability notes. Repeat the CVE and product header. | 526 |
+| `applicability` | One rule with its source text. Repeat the scope and version bounds if evidence spans multiple parts. | 1,992 |
+| `remediation` | Created only when a rule supplies explicit `fixed_versions` and source evidence. | 0 |
 
-## 3. Embedding tài liệu và ghi vào Qdrant
+**What the raw data says about fixes.** Of 322 raw product records, 119 contained at least one reference tagged `Patch` (498 reference entries before URL deduplication). One had an `evaluatorSolution` field. The [OpenSSH CVE-2023-25136 description](../data/reference/nvd/product-kb/2026-12-11/openssh/cves/page_0001.json) explicitly names OpenSSH 9.2 as a fix. The description remains searchable in an overview. The NVD adapter does not populate structured fixed versions from prose. A patch link points to a document whose contents still need verification. An exclusive upper bound alone cannot establish a patched release. The snapshot preserves 3,786 deduplicated reference URLs across 321 records.
 
-Indexer đọc `chunks.jsonl`, thêm `EMBEDDING_DOCUMENT_PREFIX` vào nội dung rồi tạo một vector cho mỗi chunk. Với embedding local, SentenceTransformers mã hóa theo batch và chuẩn hóa vector. Với Qdrant Cloud Inference, Qdrant tạo vector khi ghi dữ liệu. Collection dùng cosine similarity và giữ `chunk_id`, mã CVE, sản phẩm cùng metadata để nối lại với chunk gốc. [Indexer](../src/knowledge/index.py)
+**MiniLM budget.** For `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, set `CHUNK_MAX_TOKENS=128` and unset character limits and overlap. Count the embedding document prefix, repeated header, body and tokenizer special tokens together, with truncation disabled. The [chunker](../src/data_pipeline/chunker.py) prefers sentence boundaries, then whitespace, then a smaller character span. It preserves body order with no overlap in this mode. The previous layout had 150 overlength descriptions out of 322. The new 2,518 chunks have a maximum of 128 tokens, zero overflows and 322/322 exact reconstructions after removing repeated headers. This checks preservation. [Ranking quality is measured separately](experiment-results.md).
 
-## 4. Parse và embedding câu hỏi
+For character-based runs use `CHUNK_SECTIONS`, `CHUNK_MAX_CHARS` and `CHUNK_OVERLAP_CHARS` or the corresponding CLI flags. CLI values take precedence. Regenerate the chunks and use a new collection whenever the model, prefixes or splitting policy change. [Chunk configuration](../src/data_pipeline/README.md#create-chunks)
 
-Parser xác định ý định, sản phẩm, phiên bản, mã CVE và bộ lọc như năm công bố hoặc severity. Với câu hỏi về một thiết bị, chatbot có thể lấy sản phẩm và phiên bản đang chạy từ inventory. Khi cần tìm theo vector, retriever thêm `EMBEDDING_QUERY_PREFIX` vào câu truy vấn và mã hóa bằng cùng model dùng lúc index. Tra cứu chính xác và đối chiếu CPE có thể chạy trực tiếp trên bản ghi đã chuẩn hóa. [Parser](../src/rag/retrieval/parser.py) · [Retriever](../src/rag/retrieval/retriever.py) · [Inventory](system-and-inventory.md)
+## 3. Index the chunks
 
-## 5. Tìm kiếm và đối chiếu phiên bản
+The [indexer](../src/data_pipeline/index.py) adds `EMBEDDING_DOCUMENT_PREFIX`, encodes batches, normalizes vectors and stores one point per chunk with cosine similarity. Cloud inference can also encode documents. The English online run used local MiniLM encoding and a separate Qdrant Cloud collection with 384 dimensions. Only public NVD content and associated metadata were uploaded. Keep the corresponding local snapshot available for BM25 and hydration of Qdrant hits.
 
-Retriever chọn cách tìm theo ý định và chế độ chạy. [Retriever](../src/rag/retrieval/retriever.py) · [VersionMatcher](../src/rag/retrieval/version_matcher.py)
+## 4. Decide whether to retrieve
 
-- **Câu hỏi ngữ nghĩa.** Tìm theo từ khóa với BM25 trên các chunk trong bộ nhớ và tìm theo vector với Qdrant. Reciprocal Rank Fusion (RRF) gộp hai bảng xếp hạng. `vector_only` chỉ dùng nhánh tìm theo vector.
-- **Tra cứu CVE.** Tìm chunk theo ID. Nếu câu hỏi có sản phẩm và phiên bản, `VersionMatcher` đối chiếu các quy tắc phiên bản để lấy bằng chứng applicability.
-- **Liệt kê CVE theo phiên bản.** `hybrid_cpe` xếp hạng các kết quả khớp CPE bằng BM25 và vector. `hybrid_structured` giữ toàn bộ kết quả khớp CPE. Các CVE thiếu CPE có thể xuất hiện trong `unverified_cve_candidates`.
+An identifier is optional for release and device lists. The [router replay](../data/nt539/README.md#intent-routing) correctly classified just 6/26 device questions with examples. The prompt includes service status and whether a running release is known. The application remains responsible for resolving the actual observation.
 
-## 6. LLM sinh câu trả lời và gắn nguồn
+With an explicit Ollama tag in `RAG_SCOPE_MODEL`, [ScopeRouter.decide](../src/rag/generation/scope.py) uses Ollama with a JSON schema. The English system instruction defines the six actions and treats question and inventory values as data. Serving adds seven examples. The instruction-only benchmark omits the examples. The model receives the question, optional explicit device ID and compact inventory with device IDs, product IDs, aliases and groups. The backend checks the observed version, snapshot freshness and target identity.
 
-Chatbot đưa câu hỏi và các đoạn bằng chứng vào prompt, gắn nhãn nguồn như `[S1]`. System prompt yêu cầu dẫn nguồn mặc định. Chatbot kiểm tra mã CVE và nhãn nguồn model trả về, rồi lấy URL từ evidence để điền `citations`. Các trường `verdict`, `asserted_cves` và `affected_cves` ghi nhận kết luận và các mã được nêu. [Chatbot](../src/rag/generation/chatbot.py) · [Định dạng đầu ra](../src/rag/generation/answers.py)
+| Example input | JSON action | Backend decision |
+| --- | --- | --- |
+| Which published CVEs affect OpenSSH 9.7p1? | `version` | Match the product and release. |
+| Which published CVEs affect WEB? | `device` | Resolve WEB and check the running service. |
+| What is CVE-2024-6387? | `public_cve` | Describe the record with a source if present. |
+| Which vulnerabilities affect nginx? | `out_of_scope` | Require a release or a named device. |
+| Draw my network topology. | `out_of_scope` | Stop before retrieval. |
+| Which CVEs affect the server? | `clarify` | Ask for a unique target. |
+| Which CVEs affect all my devices? | `multiple` | Ask for one device in the current serving path. |
 
-Với câu hỏi liệt kê theo phiên bản ở chế độ `hybrid_structured`, code tạo danh sách CVE và link NVD trực tiếp từ kết quả CPE. LLM có thể viết thêm tóm tắt ngắn. `context_truncated` báo khi prompt tóm tắt chỉ chứa một phần các CVE đã xác nhận. [Structured answer](../src/rag/generation/structured_version_answer.py)
+The JSON response contains one key, for example `{"action":"device"}`. Invalid output leads to clarification. The separate full-schema [QueryTarget](../src/rag/query_routing.py) remains available for older experiments. Without the optional scope model the parser and deterministic checks still run. [Inventory details](system-and-inventory.md)
 
-## Chạy từ thư mục gốc
+## 5. Retrieve and match
 
-Cài project bằng `uv pip install -r requirements.txt -e .` sau khi activate `.venv`. Chạy các lệnh dưới đây từ thư mục gốc. Ví dụ dùng OpenSSH, dữ liệu ở `data/` và bundle index ở `artifacts/index/points.json`. [Thiết lập môi trường](../README.md#1-configure-the-project) · [Đầu vào và đầu ra từng bước](../src/knowledge/README.md#openssh-example)
+The [parser](../src/rag/retrieval/parser.py) extracts product, version, CVE ID, year and severity. The [retriever](../src/rag/retrieval/retriever.py) uses the same encoder as indexing with `EMBEDDING_QUERY_PREFIX` when it needs a query vector.
+
+* A CVE detail request uses an exact local lookup. A release check uses [VersionMatcher](../src/rag/retrieval/version_matcher.py).
+* For semantic queries, BM25 scores local chunks and Qdrant ranks dense vectors. Reciprocal Rank Fusion sums `1 / (60 + rank)` over the lists containing a chunk. The online test asked for 10 results and pooled 30 candidates per branch. A separate experimental cross-encoder reads each query and candidate text together.
+* For release lists, `hybrid_cpe` ranks version matches, while `hybrid_structured` preserves the entire confirmed set. Records without CPE evidence can appear in `unverified_cve_candidates`.
+
+## 6. Generate and verify citations
+
+[RAG](../src/rag/generation/pipeline.py) labels evidence with source IDs such as `[S1]`, validates asserted CVEs and source labels, and resolves URLs from the evidence. The [response](../src/rag/generation/answers.py) exposes `verdict`, `asserted_cves`, `affected_cves` and `citations`. Insufficient evidence requires abstention. In [structured mode](../src/rag/generation/structured_version_answer.py), code produces the full CVE list and NVD URLs. An optional model writes a summary. `context_truncated` signals that only part of the list fit the summary prompt.
+
+## Run from the repository root
+
+Activate the project environment and configure the [required settings](../src/config/README.md#set-up-the-environment). This live example uses OpenSSH and a prepared index bundle. The push step writes to the configured collection.
 
 ```powershell
 python src/config/check.py --stage crawl
-python src/knowledge/crawl.py --product openssh
-python src/knowledge/process.py --product openssh --normalize-only
-python src/knowledge/process.py --chunks-only
-python src/knowledge/index.py --stage prepare
-python src/knowledge/index.py --stage push
-python src/rag/generation/chatbot.py --text "Which CVEs affect OpenSSH 9.7p1?"
+python src/data_pipeline/crawl.py --product openssh
+python src/data_pipeline/process.py --product openssh --normalize-only
+python src/data_pipeline/process.py --chunks-only
+python src/data_pipeline/index.py --stage prepare
+python src/data_pipeline/index.py --stage push
+python -m rag.generation.pipeline --text "Which CVEs affect OpenSSH 9.7p1?"
 ```
 
-Để kiểm tra khâu chuẩn hóa và chia chunk offline, dùng [ví dụ audit snapshot](../src/knowledge/README.md#audit-the-frozen-product-snapshot). Để tái lập thực nghiệm QA100, dùng [runner benchmark](evaluation.md#chạy-lại-và-xem-log), dựng Qdrant trong bộ nhớ và gọi chatbot trực tiếp.
+For repeatable evaluation, use the [frozen snapshot](../src/data_pipeline/README.md#audit-the-frozen-product-snapshot) and the [evaluation guide](evaluation.md).
+
+
+### Shared model routing
+
+Set `RAG_SCOPE_MODEL=shared` to route through the same client and provider as the answer, including a request-level provider override. The client sends the question and reduced inventory to that provider. Use this option only where the provider can receive that information. Ollama uses schema-constrained output. Other providers receive the routing instructions and the server validates the six-action JSON contract. Invalid responses cause clarification before retrieval. Leaving the option empty keeps rule-only routing. The shared Kaggle experiment uses a local Qwen2.5 checkpoint with constrained decoding before any answer adapter is applied.

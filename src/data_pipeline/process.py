@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -13,17 +13,26 @@ from shutil import copyfile, rmtree
 from typing import Any
 from uuid import uuid4
 
-from config.products import ProductProfile, get_product_catalog
+from config.products import ProductCatalog, ProductProfile, get_product_catalog
 from config.settings import MANIFEST_FILENAME, ChunkOptions, Settings, add_storage_arguments, get_settings
 from data_pipeline.chunker import create_chunks
-from data_pipeline.nvd import get_source_adapter
+from data_pipeline.nvd import get_source_adapter, write_json_file
 from data_pipeline.schemas import (
     CuratedRouterOSAdvisory,
     SourceReference,
+    TextChunk,
     VersionRule,
     VulnerabilityRecord,
 )
 from data_pipeline.versioning import detect_conflicts
+
+
+def iter_snapshot_chunks(paths: Iterable[Path]) -> Iterator[TextChunk]:
+    for path in paths:
+        with path.open("r", encoding="utf-8") as file:
+            for line in file:
+                if line.strip():
+                    yield TextChunk.model_validate_json(line)
 
 
 def _sha256(path: Path) -> str:
@@ -66,7 +75,9 @@ def resolve_processed_artifact(settings: Settings, item: dict[str, Any], kind: s
 def processed_snapshot_paths(settings: Settings, *, product_id: str | None = None) -> dict[str, list[Path]]:
     """Resolve both artifact types against one published manifest."""
     catalog = get_product_catalog(settings.product_config_file)
-    product_ids = tuple(profile.product_id for profile in catalog.products if product_id in (None, profile.product_id))
+    product_ids = tuple(
+        profile.product_id for profile in catalog.products if product_id in (None, profile.product_id)
+    )
     paths: dict[str, list[Path]] = {"structured": [], "chunks": []}
     try:
         manifest = load_processed_manifest(settings)
@@ -153,7 +164,14 @@ def _load_records(path: Path) -> dict[str, VulnerabilityRecord]:
 
 def _load_routeros_curated(path: Path) -> tuple[list[CuratedRouterOSAdvisory], dict[str, int | bool]]:
     rows: list[CuratedRouterOSAdvisory] = []
-    counts: dict[str, int | bool] = {"total": 0, "approved": 0, "draft": 0, "rejected": 0, "approved_with_rules": 0, "milestone_met": False}
+    counts: dict[str, int | bool] = {
+        "total": 0,
+        "approved": 0,
+        "draft": 0,
+        "rejected": 0,
+        "approved_with_rules": 0,
+        "milestone_met": False,
+    }
     if not path.exists():
         return rows, counts
     with path.open("r", encoding="utf-8") as file:
@@ -167,10 +185,16 @@ def _load_routeros_curated(path: Path) -> tuple[list[CuratedRouterOSAdvisory], d
             rows.append(row)
             counts["total"] += 1
             counts[row.review_status] += 1
-    duplicates = [cve for cve in {row.vulnerability_id for row in rows} if sum(item.vulnerability_id == cve for item in rows) > 1]
+    duplicates = [
+        cve
+        for cve in {row.vulnerability_id for row in rows}
+        if sum(item.vulnerability_id == cve for item in rows) > 1
+    ]
     if duplicates:
         raise ValueError(f"Curated RouterOS phải có đúng một row mỗi CVE, bị trùng: {sorted(duplicates)}")
-    counts["approved_with_rules"] = sum(row.review_status == "approved" and bool(row.version_rules) for row in rows)
+    counts["approved_with_rules"] = sum(
+        row.review_status == "approved" and bool(row.version_rules) for row in rows
+    )
     counts["milestone_met"] = int(counts["approved"]) >= 15 and int(counts["approved_with_rules"]) >= 10
     return rows, counts
 
@@ -197,7 +221,7 @@ def _merge_routeros_curated(
             raw_path=settings.source_file_reference(curated_path),
         )
         sources = tuple(dict.fromkeys((*record.sources, source)))
-        rules = tuple((*record.applicability, *row.version_rules))
+        rules = (*record.applicability, *row.version_rules)
         conflicts = detect_conflicts(rules)
         records[row.vulnerability_id] = VulnerabilityRecord.model_validate(
             {
@@ -213,7 +237,9 @@ def _merge_routeros_curated(
     return counts
 
 
-def _load_normalized_vendor_rows(path: Path) -> dict[str, list[tuple[SourceReference, tuple[VersionRule, ...]]]]:
+def _load_normalized_vendor_rows(
+    path: Path,
+) -> dict[str, list[tuple[SourceReference, tuple[VersionRule, ...]]]]:
     """Load FortiGuard normalized rows emitted beside immutable raw pages."""
 
     output: dict[str, list[tuple[SourceReference, tuple[VersionRule, ...]]]] = {}
@@ -245,7 +271,7 @@ def _merge_fortiguard(records: dict[str, VulnerabilityRecord], run_dir: Path | N
         record = records[cve]
         vendor_sources = tuple(source for source, _ in assertions)
         vendor_rules = tuple(rule for _, rules in assertions for rule in rules)
-        rules = tuple((*record.applicability, *vendor_rules))
+        rules = (*record.applicability, *vendor_rules)
         conflicts = detect_conflicts(rules)
         records[cve] = VulnerabilityRecord.model_validate(
             {
@@ -261,20 +287,40 @@ def _merge_fortiguard(records: dict[str, VulnerabilityRecord], run_dir: Path | N
     return merged
 
 
-def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+def _compact_row(row: VulnerabilityRecord | TextChunk) -> dict[str, Any]:
+    data = row.model_dump(mode="json", exclude_defaults=True)
+    data["schema_version"] = row.schema_version
+    return data
+
+
+def _write_jsonl(path: Path, rows: Iterable[VulnerabilityRecord | TextChunk]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="\n") as file:
         for row in rows:
-            file.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+            file.write(json.dumps(_compact_row(row), ensure_ascii=False, sort_keys=True) + "\n")
 
 
-def _write_chunks(path: Path, records: Iterable[VulnerabilityRecord], options: ChunkOptions) -> int:
+def _write_chunks(path: Path, records: Iterable[VulnerabilityRecord], settings: Settings) -> int:
+    options = settings.resolve_chunking()
+    counter = None
+    if options.max_tokens:
+        from transformers import AutoTokenizer
+
+        settings.require_embedding()
+        tokenizer = AutoTokenizer.from_pretrained(
+            settings.embedding_model, cache_dir=settings.embedding_cache_dir
+        )
+
+        def counter(text: str) -> int:
+            return len(
+                tokenizer.encode(settings.embedding_document_prefix + text, truncation=False, verbose=False)
+            )
+
     chunks = [
-        chunk.model_dump(mode="json")
-        for record in records
-        for chunk in create_chunks(record, options=options)
+        chunk for record in records for chunk in create_chunks(record, options=options, count_tokens=counter)
     ]
-    chunks.sort(key=lambda item: item["chunk_id"])
+    # Stable sort preserves the section and window order emitted by create_chunks.
+    chunks.sort(key=lambda chunk: chunk.record_id)
     _write_jsonl(path, chunks)
     return len(chunks)
 
@@ -303,11 +349,13 @@ def _normalize_product(
             vendor_run = None
         vendor_merged = _merge_fortiguard(records, vendor_run)
 
-    normalized_records = [record.model_dump(mode="json") for record in sorted(records.values(), key=lambda item: item.vulnerability_id)]
-    _write_jsonl(structured_path, normalized_records)
+    _write_jsonl(structured_path, (records[cve] for cve in sorted(records)))
+    input_runs = {selected.data_source: source_run.name}
+    if profile.vendor_source and vendor_run:
+        input_runs[profile.vendor_source] = vendor_run.name
     return {
         "product_id": profile.product_id,
-        "input_runs": {selected.data_source: source_run.name, **({profile.vendor_source: vendor_run.name} if profile.vendor_source and vendor_run else {})},
+        "input_runs": input_runs,
         "record_count": len(records),
         "structured_path": structured_path.relative_to(selected.processed_data_dir).as_posix(),
         "structured_sha256": _sha256(structured_path),
@@ -317,10 +365,12 @@ def _normalize_product(
 
 
 def _add_chunks(
-    settings: Settings, product: dict[str, Any], records: Iterable[VulnerabilityRecord],
+    settings: Settings,
+    product: dict[str, Any],
+    records: Iterable[VulnerabilityRecord],
 ) -> dict[str, Any]:
     path = settings.chunks_file(product["product_id"])
-    count = _write_chunks(path, records, settings.resolve_chunking())
+    count = _write_chunks(path, records, settings)
     return {
         **product,
         "chunk_count": count,
@@ -330,7 +380,9 @@ def _add_chunks(
 
 
 def process_product(
-    profile: ProductProfile, run: str = "latest", settings: Settings | None = None,
+    profile: ProductProfile,
+    run: str = "latest",
+    settings: Settings | None = None,
 ) -> dict[str, Any]:
     selected = settings or get_settings()
     product, records = _normalize_product(profile, run, selected)
@@ -366,6 +418,10 @@ def _publish_snapshot(
     }
     if chunking is not None:
         manifest["chunking"] = chunking.to_manifest()
+        if chunking.max_tokens:
+            manifest["chunking"].update(
+                tokenizer=settings.embedding_model, document_prefix=settings.embedding_document_prefix
+            )
     temporary_manifest = settings.processed_data_dir / f".manifest-{snapshot.name}.tmp"
     try:
         with temporary_manifest.open("x", encoding="utf-8") as file:
@@ -391,7 +447,10 @@ def process_data(
 
     def build(staged: Settings) -> list[dict[str, Any]]:
         if normalize_only:
-            return [_normalize_product(profile, runs.get(profile.product_id, run), staged)[0] for profile in profiles]
+            return [
+                _normalize_product(profile, runs.get(profile.product_id, run), staged)[0]
+                for profile in profiles
+            ]
         return [process_product(profile, runs.get(profile.product_id, run), staged) for profile in profiles]
 
     manifest = selected.normalized_manifest if normalize_only else selected.processed_manifest
@@ -429,64 +488,122 @@ def rechunk_data(settings: Settings, *, from_normalized: bool = False) -> list[d
 
 
 def add_chunk_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--chunk-sections", help="Comma-separated sections from overview, applicability, and remediation")
-    parser.add_argument("--chunk-max-chars", type=int, help="Maximum characters per chunk (0 keeps each section whole)")
-    parser.add_argument("--chunk-overlap-chars", type=int, help="Characters shared by consecutive chunks within a section")
+    parser.add_argument(
+        "--chunk-sections", help="Comma-separated sections from overview, applicability, and remediation"
+    )
+    parser.add_argument(
+        "--chunk-max-chars", type=int, help="Maximum characters per chunk (0 keeps each section whole)"
+    )
+    parser.add_argument(
+        "--chunk-overlap-chars", type=int, help="Characters shared by consecutive chunks within a section"
+    )
 
 
-def apply_chunk_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace, settings: Settings) -> Settings:
+def apply_chunk_arguments(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, settings: Settings
+) -> Settings:
     try:
         if args.chunk_sections is None and args.chunk_max_chars is None and args.chunk_overlap_chars is None:
             chunking = settings.resolve_chunking()
         else:
             chunking = ChunkOptions.from_env(
-                sections=args.chunk_sections, max_chars=args.chunk_max_chars, overlap_chars=args.chunk_overlap_chars,
+                sections=args.chunk_sections,
+                max_chars=args.chunk_max_chars,
+                overlap_chars=args.chunk_overlap_chars,
             )
         return replace(settings, chunking=chunking)
     except ValueError as exc:
         parser.error(str(exc))
 
 
-def main() -> int:
-    settings = get_settings()
-    catalog = get_product_catalog(settings.product_config_file)
+def _build_parser(catalog: ProductCatalog) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build structured records and chunks")
     products = parser.add_mutually_exclusive_group()
     products.add_argument("--product", choices=[item.product_id for item in catalog.products])
     products.add_argument("--all-products", action="store_true")
     parser.add_argument("--run", help="Raw run ID (default: latest)")
-    parser.add_argument("--product-snapshot", type=Path, help="Build from an independent frozen NVD product snapshot")
+    parser.add_argument(
+        "--product-snapshot", type=Path, help="Build from an independent frozen NVD product snapshot"
+    )
+    parser.add_argument("--file", "-file", type=Path, help="Normalize a single raw NVD JSON file")
+    parser.add_argument(
+        "--output", type=Path, help="Write the normalized records to this JSON file with --file"
+    )
     stages = parser.add_mutually_exclusive_group()
-    stages.add_argument("--normalize-only", action="store_true", help="Write structured records and the normalized manifest")
-    stages.add_argument("--chunks-only", action="store_true", help="Create chunks from the normalized manifest")
-    stages.add_argument("--rechunk", action="store_true", help="Rebuild chunks for the current processed snapshot")
+    stages.add_argument(
+        "--normalize-only", action="store_true", help="Write structured records and the normalized manifest"
+    )
+    stages.add_argument(
+        "--chunks-only", action="store_true", help="Create chunks from the normalized manifest"
+    )
+    stages.add_argument(
+        "--rechunk", action="store_true", help="Rebuild chunks for the current processed snapshot"
+    )
     add_chunk_arguments(parser)
     add_storage_arguments(parser)
-    args = parser.parse_args()
-    settings = settings.with_storage(data_dir=args.data_dir)
+    return parser
+
+
+def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Check stage and input combinations before writing any files."""
     chunking_only = args.chunks_only or args.rechunk
+    has_chunk_options = any(
+        value is not None for value in (args.chunk_sections, args.chunk_max_chars, args.chunk_overlap_chars)
+    )
+    if (args.file is None) != (args.output is None):
+        parser.error("--file and --output must be used together")
+    if args.file is not None and (
+        args.all_products or args.run is not None or args.product_snapshot or chunking_only
+    ):
+        parser.error("--file normalizes one NVD file for one product")
     if chunking_only and (args.product or args.all_products or args.run is not None):
         parser.error("--chunks-only and --rechunk use the input manifest's product scope")
-    if args.product_snapshot and (args.product or args.all_products or args.run is not None or chunking_only or args.normalize_only):
+    if args.product_snapshot and (
+        args.product or args.all_products or args.run is not None or chunking_only or args.normalize_only
+    ):
         parser.error("--product-snapshot uses the complete catalog and builds both records and chunks")
-    if args.normalize_only:
-        if any(value is not None for value in (args.chunk_sections, args.chunk_max_chars, args.chunk_overlap_chars)):
-            parser.error("Chunk arguments apply to stages that build chunks")
-    else:
-        settings = apply_chunk_arguments(parser, args, settings)
-    try:
-        if args.product_snapshot:
-            from data_pipeline.product_kb import process_product_snapshot
+    if (args.file is not None or args.normalize_only) and has_chunk_options:
+        parser.error("Chunk arguments apply to stages that build chunks")
 
-            results = process_product_snapshot(args.product_snapshot, settings)
-        elif chunking_only:
-            results = rechunk_data(settings, from_normalized=args.chunks_only)
-        else:
-            product_ids = None if args.all_products else [args.product or settings.default_product_id]
-            run = args.run if args.run is not None else "latest"
-            results = process_data(product_ids, run, settings, normalize_only=args.normalize_only)
+
+def _normalize_file(args: argparse.Namespace, settings: Settings, catalog: ProductCatalog) -> None:
+    if args.file.resolve() == args.output.resolve():
+        raise ValueError("--output must be different from the raw input file")
+    profile = catalog.by_id(args.product or settings.default_product_id)
+    records = get_source_adapter(settings, profile).normalize_file(args.file)
+    write_json_file(args.output, [_compact_row(record) for record in records])
+    print(f"{profile.product_id}: {len(records)} records saved to {args.output}")
+
+
+def _run_stage(args: argparse.Namespace, settings: Settings) -> list[dict[str, Any]]:
+    if args.product_snapshot:
+        from data_pipeline.product_kb import process_product_snapshot
+
+        return process_product_snapshot(args.product_snapshot, settings)
+    if args.chunks_only or args.rechunk:
+        return rechunk_data(settings, from_normalized=args.chunks_only)
+    product_ids = None if args.all_products else [args.product or settings.default_product_id]
+    run = args.run if args.run is not None else "latest"
+    return process_data(product_ids, run, settings, normalize_only=args.normalize_only)
+
+
+def main() -> int:
+    settings = get_settings()
+    catalog = get_product_catalog(settings.product_config_file)
+    parser = _build_parser(catalog)
+    args = parser.parse_args()
+    settings = settings.with_storage(data_dir=args.data_dir)
+    _validate_args(parser, args)
+    try:
+        if args.file is not None:
+            _normalize_file(args, settings, catalog)
+            return 0
+        if not args.normalize_only:
+            settings = apply_chunk_arguments(parser, args, settings)
+        results = _run_stage(args, settings)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
+
     for result in results:
         chunks = f", {result['chunk_count']} chunks" if "chunk_count" in result else ""
         print(f"{result['product_id']}: {result['record_count']} records{chunks}")

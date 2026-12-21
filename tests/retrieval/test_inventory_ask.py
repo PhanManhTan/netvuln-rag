@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import app, get_chatbot
+from api.main import app, get_rag
 from collector.mock_api import create_mock_app
 from collector.models import DeviceSnapshot, SoftwareFacts
 from collector.server import create_app, token_digest
@@ -14,7 +14,7 @@ from collector.store import SnapshotStore
 from config.settings import DEFAULT_PRODUCT_CONFIG, Settings
 from data_pipeline.chunker import create_chunks
 from data_pipeline.schemas import SourceReference, VersionRule, VulnerabilityRecord
-from rag.generation.chatbot import RAGChatbot
+from rag.generation.pipeline import RAG
 
 
 QUESTION = "What version of OpenSSH is our SSH server running, and does it need to be upgraded?"
@@ -50,7 +50,7 @@ def device_api(tmp_path, monkeypatch):
         "verdict": "affected", "answer": f"Your SSH server runs OpenSSH 9.7p1. {CVE} is fixed in 9.8p1 [S1].",
         "asserted_cves": [CVE],
     })
-    monkeypatch.setitem(app.dependency_overrides, get_chatbot, lambda: RAGChatbot(settings, llm=llm))
+    monkeypatch.setitem(app.dependency_overrides, get_rag, lambda: RAG(settings, llm=llm))
 
     def observe(device_ids=("SSH-A",), seconds_old=0, component="sshd"):
         registry = {device: {"product_id": "openssh", "version": "9.7p1", "ip": "192.0.2.1"} for device in device_ids}
@@ -69,10 +69,10 @@ def device_api(tmp_path, monkeypatch):
         yield client, llm, observe, settings
 
 
-def test_chat_uses_observed_version_and_cites_upgrade_advisory(device_api):
+def test_ask_uses_observed_version_and_cites_upgrade_advisory(device_api):
     client, llm, observe, _ = device_api
     observe()
-    response = client.post("/chat", json={"question": QUESTION})
+    response = client.post("/ask", json={"question": QUESTION})
     assert response.status_code == 200
     result = response.json()
     assert result["device"]["version"] == "9.7p1"
@@ -82,40 +82,41 @@ def test_chat_uses_observed_version_and_cites_upgrade_advisory(device_api):
     assert QUESTION in prompt and "sshd from openssh version 9.7p1" in prompt
     assert "192.0.2.1" not in prompt and "internal-boot-id" not in prompt
     assert result["matches"][0]["status"] == "affected"
-    assert set(client.get("/openapi.json").json()["paths"]) == {"/chat"}
+    assert set(client.get("/openapi.json").json()["paths"]) == {"/ask"}
+    assert client.post("/chat", json={"question": QUESTION}).status_code == 404
 
 
 @pytest.mark.parametrize(("devices", "age", "status"), [
     (("SSH-A", "SSH-B"), 0, "ambiguous"), (("SSH-A",), 90, "incomplete"),
 ])
-def test_chat_requests_clarification_or_current_inventory_without_llm(device_api, devices, age, status):
+def test_ask_requests_clarification_or_current_inventory_without_llm(device_api, devices, age, status):
     client, llm, observe, _ = device_api
     observe(devices, seconds_old=age)
-    result = client.post("/chat", json={"question": QUESTION}).json()
+    result = client.post("/ask", json={"question": QUESTION}).json()
     assert result["inventory_status"] == status and result["verdict"] == "insufficient_evidence"
     assert result["candidate_device_ids"] == list(devices)
     llm.generate.assert_not_called()
 
 
-def test_chat_targets_named_server_and_uses_collector_version_over_question(device_api):
+def test_ask_targets_named_server_and_uses_collector_version_over_question(device_api):
     client, _, observe, _ = device_api
     observe(("SSH-A", "SSH-B"))
-    result = client.post("/chat", json={"question": f"Does {CVE} affect SSH-B? I thought version 8.0p1 was installed."}).json()
+    result = client.post("/ask", json={"question": f"Does {CVE} affect SSH-B? I thought version 8.0p1 was installed."}).json()
     assert result["device"]["device_id"] == "SSH-B"
     assert result["parsed_query"]["version"] == "9.7p1"
     assert result["parsed_query"]["intent"] == "vulnerability_check"
 
 
-def test_chat_returns_observed_version_when_no_advisory_applies(device_api):
+def test_ask_returns_observed_version_when_no_advisory_applies(device_api):
     client, llm, observe, _ = device_api
     observe()
-    result = client.post("/chat", json={"question": "Does CVE-2024-9999 affect our SSH server?"}).json()
+    result = client.post("/ask", json={"question": "Does CVE-2024-9999 affect our SSH server?"}).json()
     assert result["device"]["version"] == "9.7p1" and "9.7p1" in result["answer"]
     assert result["verdict"] == "insufficient_evidence" and result["citations"] == []
     llm.generate.assert_not_called()
 
 
-def test_chat_reads_authenticated_collector_endpoint(device_api, monkeypatch):
+def test_ask_reads_authenticated_collector_endpoint(device_api, monkeypatch):
     client, llm, observe, settings = device_api
     store = observe()
     with TestClient(create_app(store.directory, store.registry, token_digest("test-reader"))) as collector:
@@ -127,13 +128,13 @@ def test_chat_reads_authenticated_collector_endpoint(device_api, monkeypatch):
         monkeypatch.setattr("rag.inventory.requests.get", get_snapshot)
         configured = replace(settings, collector_snapshot_file=None, collector_url="https://collector.example.test",
                              collector_read_token="test-reader")
-        monkeypatch.setitem(app.dependency_overrides, get_chatbot, lambda: RAGChatbot(configured, llm=llm))
-        result = client.post("/chat", json={"question": QUESTION, "device_id": "ssh-a"}).json()
+        monkeypatch.setitem(app.dependency_overrides, get_rag, lambda: RAG(configured, llm=llm))
+        result = client.post("/ask", json={"question": QUESTION, "device_id": "ssh-a"}).json()
     assert result["device"]["version"] == "9.7p1"
     assert "test-reader" not in llm.generate.call_args.args[1]
 
 
-def test_chat_reads_updated_mock_inventory_without_restarting(device_api, monkeypatch, tmp_path):
+def test_ask_reads_updated_mock_inventory_without_restarting(device_api, monkeypatch, tmp_path):
     client, llm, _, settings = device_api
     fixture_file = tmp_path / "mock.json"
     observations = [{
@@ -147,8 +148,8 @@ def test_chat_reads_updated_mock_inventory_without_restarting(device_api, monkey
     fixture_file.write_text(json.dumps(observations), encoding="utf-8")
     configured = replace(settings, collector_snapshot_file=None, collector_url="https://mock.example.test",
                          collector_read_token="test-reader")
-    chatbot = RAGChatbot(configured, llm=llm)
-    monkeypatch.setitem(app.dependency_overrides, get_chatbot, lambda: chatbot)
+    rag = RAG(configured, llm=llm)
+    monkeypatch.setitem(app.dependency_overrides, get_rag, lambda: rag)
 
     with TestClient(create_mock_app(fixture_file, "test-reader")) as collector:
         assert collector.get("/v1/snapshot").status_code == 401
@@ -158,14 +159,14 @@ def test_chat_reads_updated_mock_inventory_without_restarting(device_api, monkey
             return collector.get("/v1/snapshot", headers=kwargs["headers"])
 
         monkeypatch.setattr("rag.inventory.requests.get", get_snapshot)
-        before = client.post("/chat", json={"question": QUESTION}).json()
+        before = client.post("/ask", json={"question": QUESTION}).json()
         assert before["inventory_status"] == "ready"
         assert before["device"]["version"] == "9.7p1"
         assert before["citations"][0]["url"] == SOURCE
 
         observations[0]["software"][0]["version"] = "9.8p1"
         fixture_file.write_text(json.dumps(observations), encoding="utf-8")
-        after = client.post("/chat", json={"question": QUESTION}).json()
+        after = client.post("/ask", json={"question": QUESTION}).json()
         assert after["inventory_status"] == "ready"
         assert after["device"]["version"] == "9.8p1"
         assert all(match["status"] != "affected" for match in after["matches"])

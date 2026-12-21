@@ -13,6 +13,10 @@ from data_pipeline.schemas import TextChunk
 class FakeClient:
     def __init__(self) -> None:
         self.points = []
+        self.closed = False
+
+    def close(self):
+        self.closed = True
 
     def collection_exists(self, name):
         return False
@@ -54,7 +58,7 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
         return [[1.0, 0.0]], 2
 
     monkeypatch.setattr(indexer, "_encode_local", encode_locally)
-    monkeypatch.setattr(indexer, "_connect", lambda settings: client)
+    monkeypatch.setattr(indexer, "connect_qdrant", lambda settings: client)
     settings = Settings(
         embedding_provider=provider,
         embedding_model="intfloat/multilingual-e5-small",
@@ -65,6 +69,8 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
     count = indexer.build_index(tmp_path, settings, recreate=True)
 
     assert count == 1
+    assert client.closed
+    assert str(client.points[0].id) == "6560f561-ee64-568d-885d-49558d898bd4"
     assert client.points[0].payload["product_id"] == "fortios"
     assert client.points[0].payload["source_id"] == "FG-IR-test"
     if provider == "qdrant_cloud":
@@ -81,7 +87,7 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
         embedding_model="fallback-model", embedding_dimensions=None,
     ))
     monkeypatch.setenv("EMBEDDING_DIMENSIONS", "invalid-env-value")
-    monkeypatch.setattr(indexer, "_connect", lambda _: pytest.fail("Preparing input must not open Qdrant"))
+    monkeypatch.setattr(indexer, "connect_qdrant", lambda _: pytest.fail("Preparing input must not open Qdrant"))
     embedding_args = [
         "--embedding-provider", provider, "--embedding-model", settings.embedding_model,
         "--embedding-dimensions", str(settings.embedding_dimensions),
@@ -102,7 +108,7 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
         assert settings.qdrant_collection == "cli-collection"
         return uploaded
 
-    monkeypatch.setattr(indexer, "_connect", connect_to_selected_qdrant)
+    monkeypatch.setattr(indexer, "connect_qdrant", connect_to_selected_qdrant)
     monkeypatch.setattr(indexer, "_encode_local", lambda *args: pytest.fail("Push must reuse the saved input"))
     monkeypatch.setattr(indexer, "prepare_index_input", lambda *args: pytest.fail("Push must not read chunks"))
     monkeypatch.setattr("sys.argv", [
@@ -110,6 +116,7 @@ def test_indexer_uses_prebuilt_source_attributed_chunks(tmp_path: Path, monkeypa
         "--qdrant-url", "http://127.0.0.1:6333", "--qdrant-collection", "cli-collection", *embedding_args,
     ])
     assert indexer.main() == 0
+    assert uploaded.closed
     assert [point.model_dump(mode="json") for point in uploaded.points] == [
         point.model_dump(mode="json") for point in client.points
     ]

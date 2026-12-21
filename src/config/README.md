@@ -1,14 +1,26 @@
 # Configuration
 
+The starter environment uses [products.version-gold.json](products.version-gold.json) for OpenSSH, BIND and nginx with `hybrid_structured`. The catalog in `products.json` remains available for exact-version crawls. Set `CHUNK_MAX_TOKENS=128` for the local MiniLM profile. Clear it for the character splitter or an embedding backend with no local tokenizer. Existing environments and stored vectors must be updated separately.
+
 The product catalog defines what to crawl. Runtime settings define where to store files and which services to call. [`products.json`](products.json) contains the proposal's OpenSSH, OpenVPN Community, and FortiOS profiles. Use [`.env.example`](../../.env.example) to start with local MiniLM embeddings, a local Qdrant server, and Groq. [MiniLM model card](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
 
 Set a profile's `version_scheme` to `openssh_portable` when its release suffix is represented by the CPE `update` field, such as `9.8:p1` for `9.8p1`. Existing `openbsd:openssh` profiles select that scheme automatically when the field is omitted. Other profiles default to `numeric`.
 
+## Set up the environment
+
+Create and activate the Python environment using [Quick setup](../../README.md#quick-setup). Copy `.env.example` to `.env` and set your LLM provider and Qdrant URL. For a local Qdrant server, run this once with Docker.
+
+```bash
+docker run -d --name netvuln-qdrant -p 127.0.0.1:6333:6333 -v netvuln-qdrant:/qdrant/storage qdrant/qdrant
+```
+
+Then follow the [OpenSSH indexing example](../data_pipeline/README.md#openssh-example) or run the [in-memory walkthrough](../../evaluation/experiment_tools/README.md#trace-one-cve).
+
 ## Choose services and device
 
-Use the [uv setup](../../README.md#1-configure-the-project) and activate `.venv` before running scripts. Set these options in `.env` on a laptop or as environment variables in a notebook.
+Set these options in `.env` on a laptop or as environment variables in a notebook.
 
-Explicit CLI arguments take precedence over their matching environment variables for a single run. Omit the arguments to reuse `.env`. Index, prepare, chatbot, configuration checks, and the standard benchmark accept `--qdrant-url` and `--qdrant-collection`.
+Explicit CLI arguments take precedence over their matching environment variables for a single run. Omit the arguments to reuse `.env`. Index, prepare, RAG, configuration checks, and the standard benchmark accept `--qdrant-url` and `--qdrant-collection`.
 
 | Setting | Local service or device | Remote service |
 | --- | --- | --- |
@@ -19,11 +31,11 @@ Explicit CLI arguments take precedence over their matching environment variables
 
 Embedding computation and vector storage are independent. Local embeddings can be written to either a local or remote Qdrant server. Both embedding providers use the configured document and query prefixes. Rebuild the index after changing the model, provider, or prefixes, including when reusing a local index built before local embeddings applied prefixes. Ollama manages the generation device on its own server.
 
-Set `EMBEDDING_PROVIDER` and `EMBEDDING_MODEL` before indexing or doing vector search. For Qdrant Cloud indexing, set `EMBEDDING_DIMENSIONS` or pass `--embedding-dimensions` with the selected model's vector size. For a one-off run, `data_pipeline.index` and `rag.generation.chatbot` accept `--embedding-provider`, `--embedding-model`, and `--embedding-device` with precedence over the environment. Use matching embedding settings when preparing and pushing a bundle and when querying the resulting collection. For generation, configure `LLM_PROVIDER` and the provider's model in `.env`, or use `--provider` and `--model` in the chatbot CLI.
+Set `EMBEDDING_PROVIDER` and `EMBEDDING_MODEL` before indexing or doing vector search. For Qdrant Cloud indexing, set `EMBEDDING_DIMENSIONS` or pass `--embedding-dimensions` with the selected model's vector size. For a one-off run, `data_pipeline.index` and `rag.generation.pipeline` accept `--embedding-provider`, `--embedding-model`, and `--embedding-device` with precedence over the environment. Use matching embedding settings when preparing and pushing a bundle and when querying the resulting collection. For generation, configure `LLM_PROVIDER` and the provider's model in `.env`, or use `--provider` and `--model` in the RAG CLI.
 
 ## Use a local LLM
 
-The quickstart uses Groq online. To use Ollama for both the chatbot and the API, set these values in `.env` and start Ollama with the model available.
+The quickstart uses Groq online. To use Ollama for both the RAG and the API, set these values in `.env` and start Ollama with the model available.
 
 ```dotenv
 LLM_PROVIDER=ollama
@@ -49,7 +61,7 @@ Relative paths resolve from the repository root in a checkout or editable instal
 
 ## Use Qdrant Cloud Inference
 
-To have Qdrant Cloud compute the embeddings, set the cluster URL and database key, enable Cloud Inference, and set these values together. Rebuild the index in the E5 collection before pointing the chatbot at it. [Qdrant Cloud Inference models](https://qdrant.tech/documentation/embeddings/qdrant-cloud-inference/)
+To have Qdrant Cloud compute the embeddings, set the cluster URL and database key, enable Cloud Inference, and set these values together. Rebuild the index in the E5 collection before pointing the RAG at it. [Qdrant Cloud Inference models](https://qdrant.tech/documentation/embeddings/qdrant-cloud-inference/)
 
 ```dotenv
 EMBEDDING_PROVIDER=qdrant_cloud
@@ -71,13 +83,13 @@ QDRANT_COLLECTION=netvuln_e5_v1
 
 To use the same local embedding model on a different device, keep `EMBEDDING_MODEL` and the Qdrant collection settings the same. A model change requires re-embedding the corpus. With Qdrant Cloud Inference, the service handles embedding compute.
 
-CLI storage arguments take precedence over `.env` for the current command. Set the roots in `.env` for a shared configuration across scripts and the API. [Storage CLI examples](../knowledge/README.md#storage)
+CLI storage arguments take precedence over `.env` for the current command. Set the roots in `.env` for a shared configuration across scripts and the API. [Storage CLI examples](../data_pipeline/README.md#storage)
 
 ## Configure a specific task
 
 | Task | Where to configure it |
 | --- | --- |
-| Choose a product, tune the crawl, or change chunk sizes | [Crawl options](../knowledge/README.md#crawl) and [chunk settings](../knowledge/README.md#create-chunks) |
+| Choose a product, tune the crawl, or change chunk sizes | [Crawl options](../data_pipeline/README.md#crawl) and [chunk settings](../data_pipeline/README.md#create-chunks) |
 | Tune retrieval or generation | Use `TOP_K`, `MIN_SCORE`, `RAG_RETRIEVAL_MODE`, `CONTEXT_MAX_CHARS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT`, or `RAG_PROMPTS_FILE` for the setting you want to override |
 | Answer questions about devices | [Collector and mock inventory setup](../api/README.md#configure-inventory) |
 | Set evaluation limits and pacing | [Evaluation settings](../../evaluation/README.md#build-and-review-a-dataset) |
@@ -98,7 +110,7 @@ python src/config/check.py --stage evaluate --provider ollama
 For evaluation, pass `--dataset`, `--output-dir`, or `--provider` to mirror overrides you plan to pass to the benchmark. Example output from the crawl check
 
 ```text
-[OK] Product catalog: openssh, openvpn, fortios (…/config/products.json)
+[OK] Product catalog: openssh, bind, nginx (…/config/products.version-gold.json)
 [OK] Source: nvd
 [OK] Raw output: …/raw
 [OK] Processed output: …/processed
@@ -139,4 +151,4 @@ os.environ.update(
 )
 ```
 
-This example uses a dedicated collection for the [fresh OpenSSH run](../knowledge/README.md#openssh-example). For a checkpoint benchmark on Kaggle, run the model on the notebook GPU. [QA100 v3 notebook and results](../../docs/evaluation.md#chạy-lại-và-xem-log)
+This example uses a dedicated collection for the [fresh OpenSSH run](../data_pipeline/README.md#openssh-example). For a checkpoint benchmark on Kaggle, run the model on the notebook GPU. [QA100 v3 notebook and results](../../docs/evaluation.md#chạy-lại-và-xem-log)

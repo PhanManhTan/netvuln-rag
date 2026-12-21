@@ -20,12 +20,10 @@ def _positive_int(value: str) -> int:
     return parsed
 
 
-def main() -> int:
-    settings = get_settings()
-    catalog = get_product_catalog(settings.product_config_file)
+def _parse_args(product_ids: list[str]) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     parser = argparse.ArgumentParser(description="Prepare all RAG data")
     products = parser.add_mutually_exclusive_group()
-    products.add_argument("--product", choices=[item.product_id for item in catalog.products])
+    products.add_argument("--product", choices=product_ids)
     products.add_argument("--all-products", action="store_true")
     parser.add_argument("--limit", type=_positive_int, help="Maximum records per NVD query")
     parser.add_argument("--run", default="latest", help="Run ID or latest (with --skip-crawl)")
@@ -33,7 +31,7 @@ def main() -> int:
     index = parser.add_mutually_exclusive_group()
     index.add_argument("--skip-index", action="store_true")
     index.add_argument("--recreate-index", action="store_true", help="Replace the existing Qdrant collection")
-    parser.add_argument("--evaluate", action="store_true", help="Build questions and compare raw, BM25, and RAG after indexing")
+    parser.add_argument("--evaluate", action="store_true", help="Compare LLM-only, raw, BM25 and RAG after indexing")
     parser.add_argument("--eval-limit", type=_positive_int, help="Maximum questions to benchmark with --evaluate")
     add_chunk_arguments(parser)
     add_storage_arguments(parser, artifacts=True)
@@ -47,6 +45,33 @@ def main() -> int:
         parser.error("--evaluate requires indexing in this run")
     if args.evaluate and args.limit is not None and not args.skip_crawl:
         parser.error("--evaluate requires a complete crawl. Use --eval-limit to shorten the benchmark.")
+    return parser, args
+
+
+def _run_evaluation(args: argparse.Namespace) -> int:
+    storage_args = []
+    for flag, path in (("--data-dir", args.data_dir), ("--artifacts-dir", args.artifacts_dir)):
+        if path is not None:
+            storage_args.extend([flag, str(path)])
+    print("[evaluation] building questions from the published snapshot", flush=True)
+    build = subprocess.run([sys.executable, "-m", "evaluation.build", "--from-processed", *storage_args], check=False)
+    if build.returncode:
+        return build.returncode
+
+    command = [sys.executable, "-m", "evaluation.run", "--modes", "llm_only", "llm_raw", "llm_bm25", "rag", *storage_args]
+    for flag, value in (("--qdrant-url", args.qdrant_url), ("--qdrant-collection", args.qdrant_collection)):
+        if value is not None:
+            command.extend([flag, value])
+    if args.eval_limit is not None:
+        command.extend(["--limit", str(args.eval_limit)])
+    print("[evaluation] comparing LLM-only, raw, BM25 and RAG", flush=True)
+    return subprocess.run(command, check=False).returncode
+
+
+def main() -> int:
+    settings = get_settings()
+    catalog = get_product_catalog(settings.product_config_file)
+    parser, args = _parse_args([item.product_id for item in catalog.products])
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
     settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
     settings = apply_chunk_arguments(parser, args, settings)
@@ -78,25 +103,7 @@ def main() -> int:
     else:
         print("[index] skipped")
 
-    if not args.evaluate:
-        return 0
-
-    storage_args = []
-    for flag, path in (("--data-dir", args.data_dir), ("--artifacts-dir", args.artifacts_dir)):
-        if path is not None:
-            storage_args.extend([flag, str(path)])
-    print("[evaluation] building questions from the published snapshot", flush=True)
-    build = subprocess.run([sys.executable, "-m", "evaluation.build", "--from-processed", *storage_args], check=False)
-    if build.returncode:
-        return build.returncode
-    command = [sys.executable, "-m", "evaluation.run", "--modes", "llm_raw", "llm_bm25", "rag", *storage_args]
-    for flag, value in (("--qdrant-url", args.qdrant_url), ("--qdrant-collection", args.qdrant_collection)):
-        if value is not None:
-            command.extend([flag, value])
-    if args.eval_limit is not None:
-        command.extend(["--limit", str(args.eval_limit)])
-    print("[evaluation] comparing raw, BM25, and RAG", flush=True)
-    return subprocess.run(command, check=False).returncode
+    return _run_evaluation(args) if args.evaluate else 0
 
 
 if __name__ == "__main__":

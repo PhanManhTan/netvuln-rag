@@ -66,7 +66,7 @@ Artifact nguyên gốc, được gitignore:
   câu hỏi, câu trả lời, request attempts, retrieved context và diagnostics.
 - artifacts/aws/ansible-pilot/ và ansible-pilot-run.log — facts/playbook local.
 
-[pilot-results.json](pilot-results.json) xuất metadata/chỉ số không chứa credentials.
+local pilot-results.json xuất metadata/chỉ số không chứa credentials.
 Chạy lại facts và pilot bằng lệnh trong [README](../README.md). Để chỉ audit kết
 quả đã có, dùng python evaluation/benchmarks/pilot.py --audit-only <thư-mục-lượt-chạy>.
 Audit giữ nguyên raw answers và từ chối tái dựng context nếu hash manifest KB đổi.

@@ -2,7 +2,74 @@
 
 [Public dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539) | [Qwen3.5-2B adapters](https://huggingface.co/phanmanhtan/netvuln-nt539-qwen35-2b-lora) | [Experiment results](data/nt539/end_to_end/qwen35/)
 
-After installing the dependencies, run `python scripts/fetch_data.py` once to restore the pinned snapshot. Run `python data/nt539/end_to_end/qwen35/verify.py` to check the saved experiment without a GPU. See [dataset paths and offline setup](data/README.md).
+Ask “Which published vulnerabilities affect OpenSSH 9.7p1?” or supply a registered device. A product name alone is outside the supported list scope. Each confirmed match has a source. A missing match leaves applicability unresolved.
+
+NetVuln RAG answers questions about published CVEs for network software and devices. It uses NVD and vendor advisories, checks observed versions from the Collector when a question names a device, and returns supporting sources through a CLI or HTTP API.
+
+```mermaid
+flowchart LR
+    Advisories["Published advisories"] --> Corpus["CVE records and vector index"]
+    Corpus --> RAG["Retrieval and answer generation"]
+    Inventory["Collector inventory"] --> RAG
+    RAG --> Answer["Cited answer"]
+```
+
+## Quick setup
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run these commands from the repository root.
+
+```bash
+uv venv --python 3.12
+```
+
+Activate with `source .venv/bin/activate` on Linux or macOS, or `.\.venv\Scripts\Activate.ps1` in PowerShell.
+
+```bash
+uv pip install -r requirements.txt -e .
+python scripts/fetch_data.py
+python data/nt539/end_to_end/qwen35/verify.py
+python -m evaluation.retrieval_walkthrough
+```
+
+Run the data installer once after checkout. It restores the pinned [Hugging Face snapshot](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539) and refuses to overwrite changed files. See [dataset paths and offline setup](data/README.md). The verifier needs neither a GPU nor an API key.
+
+The walkthrough uses a saved crawl and in-memory Qdrant. To run the API, copy `.env.example` to `.env` and [configure Qdrant and an LLM](src/config/README.md#set-up-the-environment).
+
+```bash
+python -m data_pipeline.prepare --product openssh
+python -m api.main
+```
+
+Open `http://127.0.0.1:8000/docs` and try `POST /ask`.
+
+## Read the code
+
+Start with one version question and follow these entry points in order.
+
+| Step | Code | What to look for |
+| --- | --- | --- |
+| 1. Ask | [RAG.ask](src/rag/generation/pipeline.py) | Load inventory when needed, route the question and choose a lookup |
+| 2. Check scope | [resolve_scope](src/rag/generation/scope.py) | Resolve the target, reject missing releases and clarify ambiguous devices |
+| 3. Retrieve | [Retriever.search_parsed](src/rag/retrieval/retriever.py) | Select exact CVE lookup, version matching or BM25 and dense ranking |
+| 4. Cite | [build_structured_version_answer](src/rag/generation/structured_version_answer.py) and [ground_answer](src/rag/generation/answers.py) | Trace confirmed matches and validate model citations |
+| 5. Audit | [Qwen3.5 verifier](data/nt539/end_to_end/qwen35/verify.py) | Compare unordered CVE sets, citations, abstentions and reward |
+| 6. Train | [GRPO continuation](data/nt539/end_to_end/qwen35/adapt.py) and [reward function](training/p0_reward.py) | Follow sampling, scoring and one adapter update |
+
+For the ingestion path, read [crawl](src/data_pipeline/crawl.py), [process](src/data_pipeline/process.py), [chunker](src/data_pipeline/chunker.py) and [index](src/data_pipeline/index.py). The main experiment uses the NT539 snapshot. The legacy snapshot has different products and chunking.
+
+## Guides by folder
+
+| Folder | What it covers |
+| --- | --- |
+| [`src/config/`](src/config/README.md) | LLM providers, Qdrant, and the product catalog |
+| [`src/data_pipeline/`](src/data_pipeline/README.md) | Follow an NVD record through normalization, chunking, and embedding |
+| [`src/rag/`](src/rag/README.md) | See how questions are routed and what retrieval returns |
+| [`src/api/`](src/api/README.md) and [`collector/`](collector/README.md) | Run the API and supply device inventory |
+| [`data/`](data/README.md) | Find raw data, processed snapshots, and reviewed datasets |
+| [`evaluation/`](evaluation/README.md) and [`training/`](training/README.md) | Run benchmarks and train checkpoints |
+| [`infra/aws/`](infra/aws/README.md) | Set up the lab |
+
+[Local walkthrough](evaluation/experiment_tools/README.md#trace-one-cve) · [Project notes](docs/README.md)
 
 ## NT539 experiments
 
@@ -33,79 +100,3 @@ python data/nt539/show_case.py CVE-2016-10012-01
 The English dataset includes 500 supported questions, 400 false premises and 300 insufficient-evidence cases. Each split uses separate CVE families. The [guide](data/nt539/README.md#generation-data) explains how templates and inventory affect the results.
 
 In the [matched RL follow-up](data/nt539/learning.md), GRPO and RLOO each scored 76/96 on the reused test set. Both tied SFT at 74/96 on validation. RLOO corrected two false premises but lost one supported case. Four of 14 fully rewarded year corrections per method omitted the actual year. A separate version filter raised exact affected sets for supported SFT questions from 22/40 to 28/40. The ordered router prompt recognized all five out-of-scope cases in a 30-question check and incorrectly rejected three other requests.
-
-NetVuln RAG answers questions about CVEs for a software version or a device in the inventory. It looks up NVD records and returns answers with citations through a CLI or an HTTP API.
-
-## 1. Configure the project
-
-Install Git and uv, then clone the repository. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
-
-```sh
-git clone https://github.com/PhanManhTan/netvuln-rag.git
-cd netvuln-rag
-```
-
-Run the setup block for your OS once in a fresh checkout. It creates a Python 3.12 environment, installs the dependencies, and copies the example configuration.
-
-**Windows PowerShell**
-
-```powershell
-uv venv --python 3.12
-.\.venv\Scripts\Activate.ps1
-uv pip install -r requirements.txt -e .
-Copy-Item .env.example .env
-```
-
-**Linux or macOS**
-
-```bash
-uv venv --python 3.12
-source .venv/bin/activate
-uv pip install -r requirements.txt -e .
-cp .env.example .env
-```
-
-For a quick demo, set `GROQ_API_KEY` in `.env`. The example uses Groq online, MiniLM embeddings on your machine, and Qdrant at `http://127.0.0.1:6333`. Start a local Qdrant server with Docker.
-
-```sh
-docker run -d --name netvuln-qdrant -p 127.0.0.1:6333:6333 -v netvuln-qdrant:/qdrant/storage qdrant/qdrant
-```
-
-Use `docker start netvuln-qdrant` to restart the container. Set `DATA_DIR` and `ARTIFACTS_DIR` in `.env` to choose where data and results are saved. [Configuration guide](src/config/README.md)
-
-## 2. Prepare the data
-
-With `.venv` active, run this from the repository root. It fetches OpenSSH records from NVD, splits them into evidence chunks, and indexes them in Qdrant.
-
-```bash
-python src/knowledge/prepare.py --product openssh
-```
-
-[Run each stage separately and check its output](src/knowledge/README.md#openssh-example)
-
-## 3. Ask a question
-
-Ask from the terminal.
-
-```bash
-python src/rag/generation/chatbot.py --provider groq --text "Is OpenSSH 9.5p1 affected by CVE-2023-51384?"
-```
-
-Or start the API.
-
-```bash
-python src/api/main.py
-```
-
-Open `http://127.0.0.1:8000/docs` to try `POST /chat`. Use `GET /health` to check whether the corpus and Qdrant are ready. [Example request body](src/api/README.md#ask-a-question)
-
-## Guides
-
-| Task | Guide |
-| --- | --- |
-| Choose models, Qdrant, and storage paths | [Configuration](src/config/README.md) |
-| Crawl, chunk, index, and audit the data | [Knowledge base](src/knowledge/README.md) |
-| Understand retrieval, generation, and citations | [RAG](src/rag/README.md), [Pipeline](docs/pipeline.md) |
-| Benchmark base, SFT, and RL checkpoints locally | [Evaluation](evaluation/README.md#local-llm-for-benchmarks) |
-| Set up the AWS lab and collect device inventory | [Infrastructure](infra/aws/README.md), [Collector](collector/README.md) |
-| View experiment results and run tests | [Project notes](docs/README.md) |

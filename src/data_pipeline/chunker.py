@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterator
+import re
+from collections.abc import Callable, Iterator
 
 from config.settings import ChunkOptions
 from data_pipeline.schemas import SourceReference, TextChunk, VersionRule, VulnerabilityRecord
@@ -67,8 +68,43 @@ def _split_text(text: str, options: ChunkOptions) -> Iterator[str]:
         yield text[start : start + limit]
 
 
+def _token_windows(header: str, text: str, limit: int, count: Callable[[str], int]) -> Iterator[str]:
+    """Keep a CVE's identity and rule on every part. Prefer complete sentences."""
+    while count(header + text) > limit:
+        low, high = 0, len(text)
+        while low + 1 < high:
+            end = (low + high) // 2
+            if count(header + text[:end]) <= limit:
+                low = end
+            else:
+                high = end
+        if not low:
+            raise ValueError("CHUNK_MAX_TOKENS is too small for the CVE header, version rule and text")
+        sentences = [match.end() for match in re.finditer(r"(?<=[.!?])\s+|\n+", text[:low])]
+        words = [match.end() for match in re.finditer(r"\s+", text[:low])]
+        boundary = sentences[-1] if sentences else (words[-1] if words else low)
+        # Keep the CVSS/CWE footer with descriptive text instead of indexing a label-only fragment.
+        footer = text.find("\nCVSS:")
+        if footer > 0 and boundary > footer:
+            earlier = [pos for pos in sentences if pos < footer]
+            if not earlier:
+                earlier = [pos for pos in words if pos <= footer * 2 // 3]
+            if earlier and count(header + text[earlier[-1]:]) <= limit:
+                boundary = earlier[-1]
+            elif "Applicability limitations:" not in text[footer:]:
+                # A very small budget may only fit the final word alongside the footer.
+                last_word = next((pos for pos in reversed(words) if pos < footer), None)
+                if last_word and count(header + text[last_word:]) <= limit:
+                    boundary = last_word
+        end = boundary if count(header + text[:boundary]) <= limit else low
+        yield header + text[:end]
+        text = text[end:]
+    yield header + text
+
+
 def create_chunks(
     value: VulnerabilityRecord | dict[str, object], *, options: ChunkOptions | None = None,
+    count_tokens: Callable[[str], int] | None = None,
 ) -> list[TextChunk]:
     """Create chunks where every row is attributable to exactly one source."""
 
@@ -78,37 +114,45 @@ def create_chunks(
     chunks: list[TextChunk] = []
 
     def add(
-        section: str, text: str, source: SourceReference, branch: str | None = None, rule: VersionRule | None = None,
+        section: str, header: str, body: str, source: SourceReference,
+        branch: str | None = None, rule: VersionRule | None = None,
     ) -> None:
-        if selected.sections is None or section in selected.sections:
-            for part in _split_text(text, selected):
-                chunks.append(_make_chunk(record, section, part, source.source_id, source.url, branch, len(chunks), rule))
+        if selected.sections is not None and section not in selected.sections:
+            return
+        if selected.max_tokens:
+            if count_tokens is None:
+                raise ValueError("Token-based chunking requires the embedding tokenizer")
+            windows = _token_windows(header, body, selected.max_tokens, count_tokens)
+        else:
+            windows = _split_text(header + body, selected)
+        for window in windows:
+            chunks.append(_make_chunk(record, section, window, source.source_id, source.url, branch, len(chunks), rule))
 
     nvd_sources = [source for source in record.sources if source.authority == "nvd"]
     overview_sources = nvd_sources or list(record.sources[:1])
     for source in overview_sources:
         cvss = record.cvss or {}
+        header = f"{record.vulnerability_id} — {record.display_name}.\n"
         text = (
-            f"{record.vulnerability_id} — {record.display_name}.\n"
             f"Description: {record.description or 'No description supplied.'}\n"
             f"CVSS: {cvss.get('score', 'unknown')} ({cvss.get('severity', 'unknown')}).\n"
             f"CWE: {', '.join(record.weaknesses) or 'unknown'}."
         )
         if record.applicability_notes:
             text += "\nApplicability limitations: " + " ".join(record.applicability_notes)
-        add("overview", text, source)
+        add("overview", header, text, source)
 
     for rule in record.effective_rules:
         source = sources[rule.source_id]
-        text = (
+        header = (
             f"{record.vulnerability_id} {record.display_name}: {rule.status}. "
-            f"Coverage: {format_version_rule(rule)}. Evidence: {rule.evidence_text}"
+            f"Coverage: {format_version_rule(rule)}. Evidence: "
         )
-        add("applicability", text, source, rule.branch, rule)
+        add("applicability", header, rule.evidence_text, source, rule.branch, rule)
         if rule.fixed_versions:
             remediation = (
                 f"{record.vulnerability_id} remediation for {record.display_name}: "
-                f"fixed versions {', '.join(rule.fixed_versions)}. Evidence: {rule.evidence_text}"
+                f"fixed versions {', '.join(rule.fixed_versions)}. Evidence: "
             )
-            add("remediation", remediation, source, rule.branch, rule)
+            add("remediation", remediation, rule.evidence_text, source, rule.branch, rule)
     return chunks

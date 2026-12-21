@@ -18,6 +18,34 @@ from rag.retrieval.models import ParsedQuery, QueryIntent, SearchBundle, SearchR
 CVE = "CVE-2023-51384"
 
 
+def test_version_gold_export_separates_membership_labels_from_prompts():
+    from config.settings import PROJECT_ROOT
+    from evaluation.version_gold_pairs import paired_questions
+
+    rows = paired_questions(PROJECT_ROOT / "data/reference/nvd/version-gold/2026-12-11")
+    assert len({q.id for q in rows}) == 18
+    assert sum(len(q.expected_cves) for q in rows) == 356
+    assert {q.product_id for q in rows} == {"openssh", "bind", "nginx"}
+    assert all(len(q.expected_cves) == len(q.expected_source_urls) and "https://" not in q.question for q in rows)
+
+
+def test_llm_only_scores_actual_urls_without_supplying_evidence():
+    url = f"https://nvd.nist.gov/vuln/detail/{CVE}"
+    item = {"question": "Which CVEs affect OpenSSH 9.5p1?", "question_type": "version_inventory",
+            "expected_status": "affected", "expected_cves": [CVE], "expected_source_urls": [url]}
+    model = Mock()
+    model.generate.return_value = json.dumps({"answer": f"{CVE} ([source]({url})).",
+                                              "asserted_cves": [CVE], "verdict": "affected"})
+    row = run.run_baseline(item, model, "ollama")
+    assert row["citations"] == [{"url": url}]
+    assert model.generate.call_args.args[1] == item["question"]
+    assert url not in model.generate.call_args.args[0]
+    score = summarize([row], {CVE})
+    assert score["citation_set_accuracy"] == score["citation_url_precision"] == 1
+    assert summarize([{**row, "expected_source_urls": [url, "https://example.org/second"]}], {CVE})["citation_set_accuracy"] == 0
+    assert summarize([row], None)["nonexistent_cve_level_rate"] is None
+
+
 def sse_response(events):
     response = Mock()
     response.iter_lines.return_value = [
@@ -76,7 +104,7 @@ def run_cli(monkeypatch, tmp_path):
 
 
 def test_cli_persists_errors_but_scores_only_successful_pairs(monkeypatch, run_cli):
-    class FakeChatbot:
+    class FakeRAG:
         def __init__(self, settings, llm, retriever):
             self.llm = llm
 
@@ -90,7 +118,7 @@ def test_cli_persists_errors_but_scores_only_successful_pairs(monkeypatch, run_c
                 "retrieved_evidence_cves": [CVE],
             }
 
-    monkeypatch.setattr(run, "RAGChatbot", FakeChatbot)
+    monkeypatch.setattr(run, "RAG", FakeRAG)
     assert run.main() == 1
 
     run_dir, = run_cli.iterdir()
@@ -276,6 +304,8 @@ def test_cli_runs_raw_baseline_from_pinned_pages_without_processed_data(monkeypa
 
 def test_cli_runs_bm25_with_only_processed_chunks(monkeypatch, run_cli):
     settings = run.get_settings()
+    response = sse_response([{"choices": [{"delta": {"content": f"Affected by {CVE} [S1]."}}]}, "[DONE]"])
+    monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
     chunk = TextChunk(
         chunk_id="openssh-test", record_id=f"openssh:{CVE}", vulnerability_id=CVE,
         product_id="openssh", vendor="openbsd", product="openssh", section="overview",
@@ -333,7 +363,7 @@ def test_generation_records_provider_token_usage(monkeypatch, provider, payload,
 
 
 def test_cli_persists_baseline_before_rag_runs_and_keeps_it_after_interrupt(monkeypatch, run_cli):
-    class InterruptedChatbot:
+    class InterruptedRAG:
         def __init__(self, settings, llm, retriever):
             pass
 
@@ -342,7 +372,7 @@ def test_cli_persists_baseline_before_rag_runs_and_keeps_it_after_interrupt(monk
             assert json.loads(baseline_path.read_text(encoding="utf-8"))["answer"] == f"Affected by {CVE}."
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(run, "RAGChatbot", InterruptedChatbot)
+    monkeypatch.setattr(run, "RAG", InterruptedRAG)
     assert run.main() == 130
 
     run_dir, = run_cli.iterdir()
@@ -355,7 +385,7 @@ def test_cli_persists_baseline_before_rag_runs_and_keeps_it_after_interrupt(monk
 
 
 def test_interrupted_question_keeps_attempted_llm_usage_in_logs_and_main_metrics(monkeypatch, run_cli):
-    class InterruptedChatbot:
+    class InterruptedRAG:
         def __init__(self, settings, llm, retriever):
             self.llm = llm
 
@@ -363,7 +393,7 @@ def test_interrupted_question_keeps_attempted_llm_usage_in_logs_and_main_metrics
             self.llm.generate("", question, provider)
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(run, "RAGChatbot", InterruptedChatbot)
+    monkeypatch.setattr(run, "RAG", InterruptedRAG)
     assert run.main() == 130
     run_dir, = run_cli.iterdir()
     summary = json.loads((run_dir / "summary.json").read_text())
@@ -496,7 +526,7 @@ def test_cli_can_require_reviewed_labels_before_making_requests(monkeypatch, run
 def test_real_chatbot_envelope_to_evaluation_scoring(raw_answer, output_error, accuracy, filtered) -> None:
     llm = Mock()
     llm.generate.return_value = raw_answer
-    chatbot = run.RAGChatbot(Settings(), retriever=Mock(), llm=llm)
+    rag = run.RAG(Settings(), retriever=Mock(), llm=llm)
     item = {
         "question": f"Does {CVE} affect OpenSSH?", "question_type": "cve_version_check",
         "expected_cves": [CVE], "expected_status": "affected",
@@ -505,7 +535,7 @@ def test_real_chatbot_envelope_to_evaluation_scoring(raw_answer, output_error, a
     evidence = lambda _: ("Evidence", [{
         "source_id": "S1", "vulnerability_id": CVE, "url": "https://example.test/advisory",
     }])
-    row = run.run_context_baseline(item, chatbot, "groq", "llm_bm25", evidence)
+    row = run.run_context_baseline(item, rag, "groq", "llm_bm25", evidence)
     assert row["raw_answer"] == raw_answer
     assert row.get("output_error") == output_error
     summary = summarize([row], {CVE})

@@ -1,1 +1,1 @@
-"""Provider clients and user-facing chatbot components."""
+"""Provider clients and the question-answering pipeline."""

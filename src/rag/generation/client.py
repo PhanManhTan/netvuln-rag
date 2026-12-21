@@ -142,28 +142,39 @@ class LLMClient:
             raise RuntimeError("Groq returned an empty response.")
         return text
 
-    def _generate_ollama(self, system_prompt: str, user_prompt: str) -> str:
-        if not self.settings.ollama_url:
+    def generate_ollama_json(
+        self, system_prompt: str, user_prompt: str, model: str, schema: dict[str, Any],
+    ) -> str:
+        return self._generate_ollama(system_prompt, user_prompt, model=model, schema=schema)
+
+    def _generate_ollama(
+        self, system_prompt: str, user_prompt: str, *, model: str | None = None, schema: dict[str, Any] | None = None,
+    ) -> str:
+        url = self.settings.ollama_url or ("http://127.0.0.1:11434" if schema is not None else "")
+        if not url:
             raise ValueError("OLLAMA_URL is not configured.")
-        if not self.settings.ollama_model:
+        model = model or self.settings.ollama_model
+        if not model:
             raise ValueError("OLLAMA_MODEL is not configured.")
+        payload = {
+            "model": model,
+            "stream": False,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "options": {"temperature": 0.1},
+        }
+        if schema is not None:
+            payload.update(format=schema, think=False, options={"temperature": 0, "num_predict": 384})
         result = self._request_json(
-            "ollama",
-            f"{self.settings.ollama_url.rstrip('/')}/api/chat",
-            json={
-                "model": self.settings.ollama_model,
-                "stream": False,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "options": {"temperature": 0.1},
-            },
-            timeout=self.settings.llm_timeout,
+            "ollama", f"{url.rstrip('/')}/api/chat", json=payload, timeout=self.settings.llm_timeout,
         )
         self._record_response("ollama", result)
         content = result.get("message", {}).get("content", "").strip()
         if not content:
+            if schema is not None:
+                raise ValueError("Ollama did not return a scope decision.")
             raise RuntimeError("Ollama returned an empty response.")
         return content
 

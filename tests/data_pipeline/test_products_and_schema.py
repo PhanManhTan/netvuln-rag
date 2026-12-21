@@ -160,3 +160,25 @@ def test_chunks_are_traceable_to_one_rule_source() -> None:
     assert all(chunk.version_rule == rule and chunk.branch == rule.branch for chunk in split)
     restored = split[0].text + "".join(chunk.text[8:] for chunk in split[1:])
     assert restored == next(chunk.text for chunk in chunks if chunk.section == "applicability")
+
+    def count(text):
+        return len(text.split()) + 2
+
+    windows = create_chunks(record, options=ChunkOptions(sections=("overview",), max_tokens=10), count_tokens=count)
+    assert len(windows) > 1 and all(count(chunk.text) <= 10 for chunk in windows)
+    header = chunks[0].text.splitlines(keepends=True)[0]
+    assert all(chunk.text.startswith(header) for chunk in windows)
+    assert header + "".join(chunk.text.removeprefix(header) for chunk in windows) == chunks[0].text
+    assert all(chunk.source_id == source.source_id for chunk in windows)
+    with pytest.raises(ValueError, match="too small"):
+        create_chunks(record, options=ChunkOptions(max_tokens=3), count_tokens=count)
+    with pytest.raises(ValueError, match="Choose"):
+        ChunkOptions(max_tokens=128, max_chars=128)
+
+    long_record = record.model_copy(update={"description": "One short sentence. Then a much longer second sentence."})
+    description = create_chunks(long_record, options=ChunkOptions(sections=("overview",), max_tokens=12), count_tokens=count)
+    assert description[0].text.rstrip().endswith("One short sentence.")
+    assert description[1].text.startswith(header + "Then a much")
+    # A metadata-only tail would be a poor result in dense search.
+    for window in description:
+        assert not window.text.removeprefix(header).startswith(("CVSS:", "CWE:"))

@@ -1,0 +1,14 @@
+{
+  "id": "sukemcute/netvuln-generation-benchmark",
+  "title": "NetVuln Generation Benchmark",
+  "code_file": "generation_suite.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

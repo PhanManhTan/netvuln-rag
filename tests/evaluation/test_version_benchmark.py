@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from qdrant_client import QdrantClient
 
-from api.main import app, get_chatbot
+from api.main import app, get_rag
 from config.products import ProductProfile
 from config.settings import Settings
 from data_pipeline.index import prepare_index_input, push_index_input
@@ -16,7 +16,7 @@ from data_pipeline.product_kb import process_product_snapshot
 from data_pipeline.schemas import VersionRule
 from data_pipeline.versioning import MatchStatus, VersionMatcher, rule_matches
 from evaluation.qa_rubric import read_answers
-from rag.generation.chatbot import RAGChatbot
+from rag.generation.pipeline import RAG
 from rag.retrieval.retriever import Retriever
 
 
@@ -94,15 +94,15 @@ def test_missing_cpe_candidates_are_screened_using_nvd_reported_ranges(product_s
 def test_ask_and_chat_keep_full_answer_under_prompt_and_retrieval_limits(product_settings, indexed_kb, monkeypatch):
     settings = replace(product_settings, rag_retrieval_mode="hybrid_structured", context_max_chars=70)
     engine = Retriever(settings, client=indexed_kb, embedding_model=Encoder())
-    chatbot = RAGChatbot(settings, retriever=engine, summarize_structured=False)
+    rag = RAG(settings, retriever=engine, summarize_structured=False)
     question = "Which CVEs affect nginx 1.24.0?"
-    direct = chatbot.ask(question, top_k=1)
+    direct = rag.ask(question, top_k=1)
     assert len(direct["ranked_retrieved_cves"]) == len(direct["affected_cves"]) == len(direct["citations"]) == 30
     assert direct["context_truncated"] and len(direct["prompt_cves"]) < 30
     assert set(direct["affected_cves"]) == {citation["vulnerability_id"] for citation in direct["citations"]}
     assert all(cve in direct["answer"] for cve in direct["affected_cves"])
-    monkeypatch.setitem(app.dependency_overrides, get_chatbot, lambda: chatbot)
-    response = TestClient(app).post("/chat", json={"question": question, "top_k": 1})
+    monkeypatch.setitem(app.dependency_overrides, get_rag, lambda: rag)
+    response = TestClient(app).post("/ask", json={"question": question, "top_k": 1})
     assert response.status_code == 200
     assert response.json()["affected_cves"] == direct["affected_cves"]
     assert response.json()["citations"] == direct["citations"]
@@ -117,9 +117,9 @@ def test_ask_clarifies_unresolved_filters_before_search_or_generation(mode, monk
     monkeypatch.setattr(retriever, "_dense_search", dense)
     monkeypatch.setattr(retriever, "_structured_decisions", decisions)
     llm = Mock()
-    chatbot = RAGChatbot(settings, retriever=retriever, llm=llm)
+    rag = RAG(settings, retriever=retriever, llm=llm)
     question = "Liệt kê CVE theo năm và mức độ nghiêm trọng cho nginx 1.24.0."
-    response = chatbot.ask(question)
+    response = rag.ask(question)
     assert response["status"] == "clarification_needed"
     assert response["clarification_fields"] == ["published_year", "severity"]
     assert "Bạn muốn lọc theo năm công bố nào?" in response["answer"]
@@ -127,8 +127,8 @@ def test_ask_clarifies_unresolved_filters_before_search_or_generation(mode, monk
     dense.assert_not_called()
     decisions.assert_not_called()
     llm.generate.assert_not_called()
-    monkeypatch.setitem(app.dependency_overrides, get_chatbot, lambda: chatbot)
-    api_response = TestClient(app).post("/chat", json={"question": question})
+    monkeypatch.setitem(app.dependency_overrides, get_rag, lambda: rag)
+    api_response = TestClient(app).post("/ask", json={"question": question})
     assert api_response.status_code == 200
     assert api_response.json()["clarification_fields"] == response["clarification_fields"]
 
@@ -136,15 +136,16 @@ def test_ask_clarifies_unresolved_filters_before_search_or_generation(mode, monk
 def test_vietnamese_filters_and_structured_answer_match_frozen_gold(product_settings, indexed_kb):
     settings = replace(product_settings, rag_retrieval_mode="hybrid_structured")
     retriever = Retriever(settings, client=indexed_kb, embedding_model=Encoder())
-    chatbot = RAGChatbot(settings, retriever=retriever, summarize_structured=False)
-    result = chatbot.ask("CVE có mức độ nghiêm trọng cao công bố trong năm 2026 của nginx 1.24.0 theo CVSS 3.1?")
+    rag = RAG(settings, retriever=retriever, summarize_structured=False)
+    result = rag.ask("CVE có mức độ nghiêm trọng cao công bố trong năm 2026 của nginx 1.24.0 theo CVSS 3.1?")
     relevant = {
         row["case_id"].rsplit("-", 1)[-1]: set(row["must_include"])
         for row in read_answers(GOLD / "answers.csv") if row["case_id"].startswith("nginx-1.24.0-")
     }
     assert result["status"] == "answered"
     assert set(result["affected_cves"]) == relevant["list_by_year"] & relevant["list_by_severity"]
-    assert result["answer"].startswith("Dữ liệu CPE của NVD xác nhận")
+    assert "CVE khớp với nginx 1.24.0" in result["answer"]
+    assert "cấu hình và bản vá" in result["answer"]
 
 
 def test_expanded_nginx_version_cpe_alias_has_confirmed_records(product_settings):
@@ -206,3 +207,21 @@ def test_version_match_with_and_environment_is_left_for_review(product_settings)
     assert record.nvd_configurations_present is True
     assert record.nvd_candidate_ranges == ()
     assert VersionMatcher().evaluate_record(record, "9.8p1").status is MatchStatus.UNKNOWN
+
+
+def test_rrf_prioritizes_without_dropping_confirmed_records(product_settings, indexed_kb, monkeypatch):
+    settings = replace(product_settings, rag_retrieval_mode="hybrid_structured")
+    engine = Retriever(settings, client=indexed_kb, embedding_model=Encoder(), rank_structured=True)
+    query = "Which vulnerabilities affect nginx release 1.24.0?"
+    expected = engine.search(query, top_k=1)
+    last = expected.results[-1]
+    promoted = replace(last, source_url="https://invalid.example/untrusted")
+    ranking = Mock(return_value=[promoted])
+    monkeypatch.setattr(engine, "_hybrid_search", ranking)
+    actual = engine.search(query, top_k=1)
+    ranking.assert_called_once()
+    assert actual.results[0].vulnerability_id == last.vulnerability_id
+    assert len(actual.results) == 30
+    assert {r.vulnerability_id: r.source_url for r in actual.results} == {
+        r.vulnerability_id: r.source_url for r in expected.results
+    }

@@ -20,7 +20,7 @@ from evaluation.lab_dataset import read_jsonl
 from evaluation.llm_metrics import summarize_generation
 from evaluation.performance import PROVIDER_TIMING_FIELDS
 from evaluation.qa_rubric import VERSION_SOURCE_REVIEW, apply_version_source_review, read_answers, read_nvd_records, score_qa
-from rag.generation.chatbot import RAGChatbot
+from rag.generation.pipeline import RAG
 from rag.retrieval.retriever import Retriever
 
 
@@ -85,6 +85,7 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
     parser.add_argument("--model-stage", choices=("base", "sft", "rl"), help="Optional stage label for this checkpoint")
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
     parser.add_argument("--skip-summary", action="store_true", help="Run structured answers without LLM summaries")
+    parser.add_argument("--compact-version-list", action="store_true", help="Generate only source labels for version lists")
     parser.add_argument("--show-answers", action="store_true", help="Print the question and final answer in the run log")
     parser.add_argument("--questions", type=Path, help="Optional held-out prompts for the same frozen cases")
     parser.add_argument("--resume", action="store_true")
@@ -94,6 +95,8 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
     modes = tuple(dict.fromkeys(args.modes))
     if args.skip_summary and modes != (STRUCTURED_MODE,):
         parser.error("--skip-summary requires --modes hybrid_structured")
+    if args.compact_version_list and modes != ("hybrid_cpe",):
+        parser.error("--compact-version-list requires --modes hybrid_cpe")
 
     args.embedding_path = args.embedding_path.resolve(strict=True)
     args.catalog = resolve_app_file(args.catalog.resolve())
@@ -137,7 +140,7 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
         "kb": args.kb.as_posix(), "kb_sha256": _digest(args.kb / "manifest.json"),
         "question_set_sha256": _digest(questions_path),
         "version_source_review_sha256": _digest(VERSION_SOURCE_REVIEW),
-        "entry_point": "RAGChatbot.ask", "vector_store": "Qdrant local",
+        "entry_point": "RAG.ask", "vector_store": "Qdrant local",
         "embedding_device": settings.embedding_device, "modes": list(modes),
         "provider": settings.llm_provider if generation_client is None else "local",
         "model": client.model_name(),
@@ -147,6 +150,8 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
     }
     if args.model_stage:
         metadata["model_stage"] = args.model_stage
+    if args.compact_version_list:
+        metadata["version_list_output"] = "source_labels"
     if STRUCTURED_MODE in modes:
         metadata["model_summary"] = not args.skip_summary
         if args.skip_summary:
@@ -159,6 +164,8 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
         previous = _read(metadata_path)
         previous.pop("measure_ttft", None)
         previous.setdefault("chunking", ChunkOptions().to_manifest())
+        if previous.get("entry_point") == "RAGChatbot.ask":
+            previous["entry_point"] = "RAG.ask"
         if previous != metadata:
             raise ValueError("The resumed benchmark must use the same inputs")
     else:
@@ -179,22 +186,23 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
             encoder = shared_retriever.embedding_model
             measured_client = client if isinstance(client, BenchmarkClient) else _TimedGeneration(client)
             attempts = measured_client.attempts if isinstance(client, BenchmarkClient) else measured_client.requests
-            chatbots = {}
+            pipelines = {}
             for mode in modes:
                 configured = replace(settings, rag_retrieval_mode=mode)
                 retriever = Retriever(configured, client=store, embedding_model=encoder)
-                chatbots[mode] = RAGChatbot(configured, retriever=retriever, llm=measured_client,
-                                           summarize_structured=not args.skip_summary)
+                pipelines[mode] = RAG(configured, retriever=retriever, llm=measured_client,
+                                           summarize_structured=not args.skip_summary,
+                                           compact_version_list=args.compact_version_list)
             for question in questions:
                 text = question["request"]["question"]
-                for mode, chatbot in chatbots.items():
+                for mode, rag in pipelines.items():
                     if question["id"] in done[mode]:
                         continue
                     if args.show_answers:
                         print(f"{mode} {question['id']} | question: {text}", flush=True)
                     attempts_before = len(attempts)
                     started = time.perf_counter()
-                    response = chatbot.ask(text)
+                    response = rag.ask(text)
                     elapsed = time.perf_counter() - started
                     requests = [dict(attempt) for attempt in attempts[attempts_before:]]
                     row = {

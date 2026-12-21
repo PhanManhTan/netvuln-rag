@@ -34,7 +34,7 @@ from evaluation.metrics import score_record
 from evaluation.run import run_baseline, run_rag
 from infra.aws.catalog import load_lock, load_manifest
 from infra.aws.sources import sha256
-from rag.generation.chatbot import RAGChatbot
+from rag.generation.pipeline import RAG
 from rag.identifiers import normalize_dashes
 
 
@@ -224,7 +224,7 @@ def run_pilot(snapshot_path: Path, directory: Path, provider: str | None = None,
         settings = get_settings()
         provider = provider or settings.llm_provider
         llm = BenchmarkClient(settings, request_interval=6 if provider == "groq" else 0, max_retries=2)
-        chatbot = RAGChatbot(settings=settings, llm=llm)
+        rag = RAG(settings=settings, llm=llm)
         rows = []
         for mode in ("llm_only", "rag"):
             if rows and provider == "groq":
@@ -233,7 +233,7 @@ def run_pilot(snapshot_path: Path, directory: Path, provider: str | None = None,
             llm.attempts = []
             waited_before = llm.wait_seconds
             print(f"Pilot: {mode} using {provider}/{llm.model_name(provider)}", flush=True)
-            row = run_baseline(item, llm, provider) if mode == "llm_only" else run_rag(item, chatbot, provider, settings.top_k, max_context_chars=settings.context_max_chars)
+            row = run_baseline(item, llm, provider) if mode == "llm_only" else run_rag(item, rag, provider, settings.top_k, max_context_chars=settings.context_max_chars)
             row["llm_requests"] = llm.attempts
             row["pacing_wait_seconds"] = llm.wait_seconds - waited_before
             scored = score_record(row, None)

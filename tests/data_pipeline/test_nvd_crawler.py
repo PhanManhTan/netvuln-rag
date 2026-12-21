@@ -274,7 +274,12 @@ def test_exact_cpe_crawl_drives_retrieval_and_evaluation(tmp_path: Path, monkeyp
     first_only = "CVE-2024-0002"
     description = "An unchecked resource allocation can exhaust available memory."
     weaknesses = [{"description": [{"value": "CWE-400"}, {"value": "NVD-CWE-Other"}]}]
-    shared_record = vulnerability(shared, descriptions=[{"lang": "en", "value": description}], weaknesses=weaknesses)
+    shared_record = vulnerability(
+        shared,
+        descriptions=[{"lang": "en", "value": description}],
+        weaknesses=weaknesses,
+        lastModified="2026-01-02T00:00:00.000",
+    )
     session = FakeSession([
         FakeResponse({"totalResults": 2, "vulnerabilities": [shared_record]}),
         FakeResponse({"totalResults": 2, "vulnerabilities": [vulnerability(first_only, weaknesses=weaknesses)]}),
@@ -310,6 +315,12 @@ def test_exact_cpe_crawl_drives_retrieval_and_evaluation(tmp_path: Path, monkeyp
         (settings.processed_data_dir / structured_path).read_text(encoding="utf-8").splitlines()[0]
     )
     assert first_record["sources"][0]["raw_path"] == f"raw/demo-ssh/nvd/{run_dir.name}/page_0001.json"
+    assert "last_modified" not in first_record
+    assert first_record["sources"][0]["updated"] == shared_record["cve"]["lastModified"]
+    assert first_record["nvd_query_versions"] == [
+        version for rule in first_record["effective_rules"] for version in rule["exact_versions"]
+    ]
+    assert "fixed_versions" not in first_record["effective_rules"][0]
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
     assert first_record["sources"][0]["retrieved_at"] == manifest["updated_at"]
 
@@ -366,6 +377,20 @@ def test_exact_cpe_crawl_drives_retrieval_and_evaluation(tmp_path: Path, monkeyp
     assert (settings.processed_data_dir / chunks_path).read_bytes() == original_chunks
     rebuilt_chunks = process_cli.resolve_processed_artifact(settings, rebuilt, "chunks").read_text(encoding="utf-8")
     assert [json.loads(line)["section"] for line in rebuilt_chunks.splitlines()] == ["overview", "overview"]
+
+
+def test_nvd_references_are_metadata_not_ingested_advisories(tmp_path: Path) -> None:
+    url = "https://vendor.example/advisory"
+    record = NVDAdapter(make_settings(tmp_path), profile())._normalize({
+        "id": "CVE-2024-0001", "references": [
+            {"url": url, "tags": ["Vendor Advisory"]}, {"url": url, "tags": ["Patch"]},
+            {"url": "javascript:alert(1)"}, {"url": "https://[broken"}, {"url": "https://user@host"},
+        ],
+    })
+    assert record.nvd_query_versions == ()
+    assert [(ref.url, ref.tags) for ref in record.nvd_references] == [(url, ("Patch", "Vendor Advisory"))]
+    assert len(record.sources) == 1 and record.sources[0].authority == "nvd"
+    assert all(url not in chunk.text for chunk in create_chunks(record))
 
 
 def test_evaluation_rejects_truncated_version_crawl(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

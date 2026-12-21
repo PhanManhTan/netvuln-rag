@@ -1,4 +1,4 @@
-"""Run the reviewed QA100 suite through the production chatbot and a local Qdrant index."""
+"""Run the reviewed QA100 suite through the production RAG pipeline and a local Qdrant index."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from evaluation.llm_metrics import summarize_generation
 from evaluation.qa100_rubric import score_qa100
 from evaluation.system_benchmark import PromptProbe
 from evaluation.version_benchmark import DEFAULT_CATALOG, MODES, _TimedGeneration
-from rag.generation.chatbot import RAGChatbot
+from rag.generation.pipeline import RAG
 from rag.retrieval.retriever import Retriever
 
 
@@ -35,7 +35,7 @@ def _describe_run(args: argparse.Namespace, case_count: int, question_count: int
         **{f"fixture:{name}": args.fixtures / f"{name}.json" for name in fixtures},
     }
     return {
-        "entry_point": "RAGChatbot.ask", "mode": args.mode, "model": model,
+        "entry_point": "RAG.ask", "mode": args.mode, "model": model,
         "cases": case_count, "questions": question_count, "top_k": args.top_k, "context_chars": args.context_chars,
         "embedding_revision": args.embedding_path.name, "vector_store": "Qdrant local in memory",
         "inventory": "simulated collector snapshots refreshed per request",
@@ -115,12 +115,12 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
         print(f"Indexed {sum(product['record_count'] for product in products)} NVD records and {points} chunks locally.", flush=True)
         snapshots = work / "inventory.json"
         retriever = Retriever(settings, client=qdrant)
-        direct = RAGChatbot(settings, retriever=retriever, llm=recorded)
-        collector = RAGChatbot(replace(settings, collector_snapshot_file=snapshots), retriever=retriever, llm=recorded)
+        direct = RAG(settings, retriever=retriever, llm=recorded)
+        collector = RAG(replace(settings, collector_snapshot_file=snapshots), retriever=retriever, llm=recorded)
         with (args.out / "results.jsonl").open("x", encoding="utf-8", newline="\n") as target:
             for number, question in enumerate(questions, 1):
                 name = question.get("fixture")
-                chatbot = direct if name is None else collector
+                rag = direct if name is None else collector
                 if name is not None:
                     payload = "null" if name == "endpoint_error" else build_mock_inventory(fixtures[name]).model_dump_json()
                     snapshots.write_text(payload, encoding="utf-8")
@@ -130,7 +130,7 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
                 start = perf_counter()
                 request_count = len(attempts)
                 try:
-                    response = chatbot.ask(**question["request"])
+                    response = rag.ask(**question["request"])
                 except Exception as exc:
                     response = {"status": "error", "pipeline_error": type(exc).__name__}
                 row = {"id": question["id"], "case_id": question["case_id"], "question": text, "fixture": name,

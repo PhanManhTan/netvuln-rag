@@ -28,10 +28,14 @@ Paths are relative to `DATA_DIR`, which defaults to this directory.
 | `processed/snapshots/<snapshot-id>/structured/` | Normalized CVE records by product |
 | `processed/snapshots/<snapshot-id>/chunks/` | Evidence chunks for retrieval and indexing |
 | `processed/manifest.json` | Published snapshot with input run IDs, relative artifact paths, and hashes |
-| `reference/nvd/` | Optional global NVD CVE catalog |
+| `reference/nvd/` | Saved NVD reference data |
+| `reference/nvd/product-kb/<date>/` | Frozen product crawls used to build the corpus |
 | `reference/nvd/qa100/<date>/` | Dated NVD API response, CVE lookup answer CSV, and linked evaluation questions |
 | `reference/nvd/version-gold/<date>/` | CPE dictionary checks, raw NVD CVE pages, reviewed gold CSV, and version-list evaluation questions |
 | `curated/` | Reviewed vendor advisories for profiles that use them |
+| `sft/` | Training examples and their train, validation, and test splits |
 
-Copy the manifest with its referenced files when moving a snapshot between machines. Older snapshots using `processed/structured/` and `processed/chunks/` remain readable. See the [data pipeline guide](../src/knowledge/README.md) for rebuild commands. Generated evaluation datasets are stored under `$ARTIFACTS_DIR/evaluation/`.
+Copy the manifest with its referenced files when moving a snapshot between machines. Older snapshots using `processed/structured/` and `processed/chunks/` remain readable. See the [data pipeline guide](../src/data_pipeline/README.md) for rebuild commands. Generated evaluation datasets are stored under `$ARTIFACTS_DIR/evaluation/`.
+
+The [OpenSSH example](../src/data_pipeline/README.md#example-data-from-openssh) shows the same CVE in its raw, normalized, and chunked forms.
 

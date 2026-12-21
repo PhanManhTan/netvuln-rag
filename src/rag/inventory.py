@@ -75,17 +75,30 @@ def read_inventory(settings: Settings) -> CollectorInventory:
         raise InventoryUnavailable("Collector inventory is unavailable") from exc
 
 
+def named_devices(inventory: CollectorInventory, question: str) -> set[str]:
+    aliases = {item.device_id: item.network.get("aliases", []) for item in inventory.snapshots}
+    ids = set()
+    for device in inventory.devices:
+        names = aliases.get(device.device_id)
+        for name in [device.device_id, *(names if isinstance(names, list) else [])]:
+            if isinstance(name, str) and name.strip() and re.search(
+                rf"(?<![\w-]){re.escape(name)}(?![\w-])", question, re.IGNORECASE,
+            ):
+                ids.add(device.device_id)
+    return ids
+
+
 def select_service(
     inventory: CollectorInventory, question: str, product_id: str | None, device_id: str | None, max_age: float,
+    *, reference_time: datetime | None = None,
 ) -> InventorySelection:
     snapshots = {item.device_id: item for item in inventory.snapshots}
     ssh_server = bool(_SSH_SERVER.search(question))
     if device_id is not None:
         candidates = [item for item in inventory.devices if item.device_id == device_id]
     else:
-        named = [item for item in inventory.devices if re.search(
-            rf"(?<![\w-]){re.escape(item.device_id)}(?![\w-])", question, re.IGNORECASE,
-        )]
+        ids = named_devices(inventory, question)
+        named = [item for item in inventory.devices if item.device_id in ids]
         candidates = named if named or _DEVICE_ALIAS.search(question) else [
             item for item in inventory.devices
             if _matches_requested_service(item, snapshots.get(item.device_id), product_id, ssh_server)
@@ -98,7 +111,7 @@ def select_service(
     snapshot = snapshots.get(entry.device_id)
     if snapshot is None or entry.snapshot_id != snapshot.snapshot_id or entry.status != "ready":
         return InventorySelection("incomplete", device_ids)
-    age = (datetime.now(timezone.utc) - snapshot.collected_at).total_seconds()
+    age = ((reference_time or datetime.now(timezone.utc)) - snapshot.collected_at).total_seconds()
     if not -120 <= age <= max_age or snapshot.collection_status != "collected" or snapshot.errors:
         return InventorySelection("incomplete", device_ids)
     running = [item for item in snapshot.software if item.running is True and not item.error

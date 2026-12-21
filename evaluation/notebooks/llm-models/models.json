@@ -1,0 +1,10 @@
+[
+  {"id":"qwen35-08b","repo":"Qwen/Qwen3.5-0.8B","revision":"2fc06364715b967f1860aea9cf38778875588b17","size_b":0.8,"loader":"multimodal","thinking":"disabled_by_template"},
+  {"id":"lfm25-12b","repo":"LiquidAI/LFM2.5-1.2B-Instruct","revision":"b9d816ab510f9a28dca37cb182e9da8b0226e13c","size_b":1.2,"loader":"causal","thinking":"instruct_checkpoint"},
+  {"id":"qwen3-17b","repo":"Qwen/Qwen3-1.7B","revision":"70d244cc86ccca08cf5af4e1e306ecf908b1ad5e","size_b":1.7,"loader":"causal","thinking":"disabled_by_template"},
+  {"id":"qwen35-2b","repo":"Qwen/Qwen3.5-2B","revision":"15852e8c16360a2fea060d615a32b45270f8a8fc","size_b":2.0,"loader":"multimodal","thinking":"disabled_by_template"},
+  {"id":"smollm3-3b","repo":"HuggingFaceTB/SmolLM3-3B","revision":"fcdab600285a1a9288ed2b08a38e2499bb9cca79","size_b":3.0,"loader":"causal","thinking":"disabled_by_template"},
+  {"id":"phi4-mini","repo":"microsoft/Phi-4-mini-instruct","revision":"cfbefacb99257ffa30c83adab238a50856ac3083","size_b":3.8,"loader":"causal","thinking":"instruct_checkpoint"},
+  {"id":"qwen3-4b-instruct","repo":"Qwen/Qwen3-4B-Instruct-2507","revision":"cdbee75f17c01a7cc42f958dc650907174af0554","size_b":4.0,"loader":"causal","thinking":"instruct_checkpoint"},
+  {"id":"qwen35-4b","repo":"Qwen/Qwen3.5-4B","revision":"851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a","size_b":4.0,"loader":"multimodal","thinking":"disabled_by_template"}
+]

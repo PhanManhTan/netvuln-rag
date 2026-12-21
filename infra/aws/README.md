@@ -46,7 +46,7 @@ Sau đó, chạy Ansible trên MGMT để cài dịch vụ, kiểm tra chức n�
 
 ## Kiểm tra và đóng gói local
 
-Dùng [môi trường uv đã activate](../../README.md#1-configure-the-project) và chạy từ thư mục gốc. Ansible control trên MGMT dùng Python 3.12 và [control-requirements.txt](control-requirements.txt). Các lệnh sau kiểm tra offline template, collector và cách API đọc inventory.
+Dùng [môi trường uv đã activate](../../src/config/README.md#set-up-the-environment) và chạy từ thư mục gốc. Ansible control trên MGMT dùng Python 3.12 và [control-requirements.txt](control-requirements.txt). Các lệnh sau kiểm tra offline template, collector và cách API đọc inventory.
 
 ~~~bash
 uv pip install -e ".[aws,test]"
@@ -68,7 +68,7 @@ chính thức bằng SHA-256 quan sát qua HTTPS; chưa xác minh chữ ký nhà
 Bundle chỉ lấy code/cấu hình cho phép và archive đã khóa; không chứa .env,
 credentials, khóa riêng hoặc gold. Chưa có KB/RAG/scanner trong bundle.
 
-Bằng chứng build 16 bản trên Ubuntu 22.04 ở [build-results.json](audit/build-results.json).
+Bằng chứng build 16 bản trên Ubuntu 22.04 ở local build-results.json.
 Các image kiểm tra tạm đã xóa theo yêu cầu; deployment không dùng chúng.
 Có thể build native bằng python infra/aws/build.py --help; EC2 dùng cùng recipe.
 Apt dependencies chưa khóa thành snapshot tái tạo binary từng bit; inventory ghi

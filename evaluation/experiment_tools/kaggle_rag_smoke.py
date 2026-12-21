@@ -21,7 +21,8 @@ PROMPT_CONFIG = "rag/generation/prompts.json"
 SMOKE_SCRIPT = "evaluation/kaggle_rag_smoke.py"
 OVERLAY_FILES = (
     SMOKE_SCRIPT, "config/settings.py", "collector/models.py", "data_pipeline/process.py",
-    "rag/generation/answers.py", "rag/generation/chatbot.py", "rag/inventory.py", "rag/retrieval/retriever.py",
+    "data_pipeline/vector_store.py", "rag/generation/answers.py", "rag/generation/pipeline.py",
+    "rag/generation/scope.py", "rag/generation/structured_version_answer.py", "rag/inventory.py", "rag/retrieval/retriever.py",
 )
 
 
@@ -36,7 +37,7 @@ def run_smoke(
 
     from config.settings import Settings
     from data_pipeline.process import load_processed_manifest
-    from rag.generation.chatbot import RAGChatbot
+    from rag.generation.pipeline import RAG
     from rag.generation.client import LLMClient
     from rag.retrieval.retriever import Retriever
 
@@ -66,7 +67,7 @@ def run_smoke(
                 return status
             settings = replace(settings, **{secret_name.lower(): api_key})
 
-        result = RAGChatbot(settings, retriever=retriever).answer_search(bundle)
+        result = RAG(settings, retriever=retriever).answer_search(bundle)
         if result["status"] == "error":
             status["state"] = "generation_error"
             status["output_error"] = result.get("output_error")
@@ -85,7 +86,7 @@ def build_dataset(output: Path, dataset: str, product_id: str, prompts_file: Pat
     from config.products import get_product_catalog
     from config.settings import get_settings, resolve_app_file
     from data_pipeline.process import load_processed_manifest, resolve_processed_artifact
-    from rag.generation.chatbot import load_prompts
+    from rag.generation.pipeline import load_prompts
 
     settings = get_settings()
     catalog = get_product_catalog(settings.product_config_file)
@@ -152,7 +153,7 @@ def build_notebook(output: Path, kernel: str, dataset: str, repo: str, commit: s
                 "copytree(snapshot / 'data/processed', checkout / 'data/processed', dirs_exist_ok=True)\n"
                 "source_roots = (checkout / 'src', checkout / 'app', checkout)\n"
                 "knowledge = checkout / 'src' / 'knowledge'\n"
-                "if knowledge.is_dir():\n"
+                "if knowledge.is_dir() and not knowledge.with_name('data_pipeline').is_dir():\n"
                 "    copytree(knowledge, knowledge.with_name('data_pipeline'))\n"
                 f"for path in {(*OVERLAY_FILES, PRODUCT_CONFIG, PROMPT_CONFIG)!r}:\n"
                 "    target = next(root / path for root in source_roots if (root / path).parent.is_dir())\n"

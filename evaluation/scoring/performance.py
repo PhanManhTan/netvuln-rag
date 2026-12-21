@@ -46,7 +46,8 @@ QUALITY_FIELDS = (
     "questions", "errors", "version_check_questions", "abstention_questions", "conflict_questions",
     "cve_and_status_accuracy", "cve_exact_match_accuracy", "status_accuracy", "version_status_accuracy",
     "cve_precision", "cve_recall", "cve_f1", "evidence_cve_recall", "citation_url_precision",
-    "citation_url_coverage", "correct_abstention_rate", "manual_factual_correctness",
+    "citation_url_coverage", "citation_set_accuracy", "nonexistent_cve_level_rate", "nonexistent_answer_level_rate",
+    "correct_abstention_rate", "manual_factual_correctness",
     "manual_faithfulness", "manual_citation_support", "manual_factual_correctness_questions",
     "manual_faithfulness_questions", "manual_citation_support_questions",
 )
