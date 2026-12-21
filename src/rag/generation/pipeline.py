@@ -425,7 +425,7 @@ class RAG:
         unsupported = (
             not claims <= levels
             or len(summary) > 280
-            or len(summary.splitlines()) != 1
+            or len(summary.splitlines()) != 1 or r"\n" in summary
             or (language == "vi" and not re.search(r"[àáảãạăâèéẻẽẹêìíỉĩịòóỏõọôơùúủũụưỳýỷỹỵđẠ-ỹ]", summary.casefold()))
             or re.search(
                 r"\d|[{}\[\]]|\b(?:all|none|only|safe|patched|fixed|secure|unaffected|"

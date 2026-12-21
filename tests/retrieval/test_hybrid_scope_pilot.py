@@ -112,7 +112,7 @@ def test_vietnamese_gates_keep_the_language(question, status):
 
 @pytest.mark.parametrize("text", [
     "Thiết bị đã được vá.", "Máy chủ an toàn.", "Có 3 lỗ hổng.", "Có lỗ hổng mức nghiêm trọng.",
-    "Mức độ nghiêm trọng thấp.", "Có lỗi.\\nKiểm tra lại.", "Only high severity issues.",
+    "Mức độ nghiêm trọng thấp.", "Có lỗi.\nKiểm tra lại.", "Only high severity issues.",
 ])
 def test_vietnamese_summary_cannot_add_an_unsupported_claim(text):
     rag = make_rag("version")
