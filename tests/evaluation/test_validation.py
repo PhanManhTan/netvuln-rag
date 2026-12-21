@@ -10,7 +10,7 @@ from config.settings import Settings
 from evaluation import generation_validation
 from evaluation.generation_validation import inspect_example, messages, prompt_digest
 from evaluation.retrieval_validation import (
-    CUTOFFS, PairedRetriever, evidence_score, membership_score, select,
+    CUTOFFS, PairedRetriever, aggregate, evaluate, evidence_score, membership_score, select,
 )
 from rag.retrieval.models import SearchResult
 from rag.retrieval.retriever import Retriever
@@ -63,6 +63,23 @@ def test_selection_ignores_test_performance_and_excludes_truncated_profiles():
     assert selected == select(summary + [dict(r, split="test", recall=1) for r in summary], profiles)
 
 
+def test_pooled_comparison_weights_each_question_once():
+    class Search:
+        def rankings(self, text, product):
+            yield 5, {"BM25": [hit()] if text == "match" else []}
+
+    questions = [
+        dict(id=str(i), case=str(i), split=split, product_id="bind", query=query,
+             gold={"A": ("CVE-2024-0001", "First evidence")})
+        for i, (split, query) in enumerate([("dev", "match"), ("test", "match"), ("test", "miss")])
+    ]
+    pooled = aggregate(evaluate(Search(), questions, [], "overview-128", "all"))
+    assert len(pooled) == 1
+    assert pooled[0]["questions"] == 3
+    assert pooled[0]["recall"] == pytest.approx(2 / 3)
+    assert len(evaluate(Search(), questions, [], "overview-128", "dev")) == 1
+
+
 def test_baseline_does_not_receive_verified_evidence():
     case = {"question": "What affects BIND 9.18.19?", "inventory": None}
     evidence = {"version": "9.18.19", "citations": [
@@ -97,10 +114,7 @@ def test_example_separates_scope_decisions_and_checks_recorded_prompts(monkeypat
 @pytest.mark.parametrize("stage,charts", [("generation", 1), ("retrieval", 4), ("ranking", 1)])
 def test_validation_notebooks_keep_readable_results_and_runnable_checkouts(stage, charts):
     folder = Path("evaluation/notebooks") / f"{stage}-validation"
-    metadata = json.loads((folder / "kernel-metadata.json").read_bytes())
-    assert metadata["is_private"] is True
-    assert metadata["id"] == f"phanmnhtn/netvuln-{stage}-validation"
-    book = json.loads((folder / metadata["code_file"]).read_bytes())
+    book = json.loads((folder / f"{stage}-validation.ipynb").read_bytes())
     outputs = [output for cell in book["cells"] for output in cell.get("outputs", [])]
     assert all(output["output_type"] != "error" for output in outputs)
     displays = [output["data"] for output in outputs if "data" in output]

@@ -51,6 +51,8 @@ def semantic_questions():
 
 
 def version_questions(split):
+    if split == "all":
+        return [item for source in RELEASES for item in version_questions(source)]
     folder = RELEASES[split]
     answers = apply_version_source_review(read_answers(folder / "answers.csv"),
                                           json.loads(VERSION_SOURCE_REVIEW.read_bytes()))
@@ -104,7 +106,7 @@ class PairedRetriever(Retriever):
 def evaluate(engine, questions, releases, variant, split, *, rerank=False):
     rows = []
     for q in questions:
-        if q["split"] != split:
+        if split != "all" and q["split"] != split:
             continue
         base = dict(variant=variant, split=split, task="semantic", id=q["id"], case=q["case"])
         for k, orders in engine.rankings(q["query"], q["product_id"]):
@@ -135,6 +137,21 @@ def evaluate(engine, questions, releases, variant, split, *, rerank=False):
             # Structured mode keeps every verified ID. RRF and CE only change their order.
             rows.append(dict(**base, method="Hybrid + full matcher", k=k, **membership_score(verified, gold)))
     return rows
+
+
+def check_production(engine, releases, variant, split, k, results):
+    """Run the real structured retriever and verify membership and links for each question."""
+    expected = {r["id"]: r for r in results
+                if r["split"] == split and r["variant"] == variant and r["k"] == k
+                and r["method"] == "Hybrid + full matcher"}
+    for q, gold in releases:
+        bundle = engine.search(q["request"]["question"], top_k=k)
+        measured = membership_score(bundle.results, gold)
+        reference = expected[q["id"]]
+        if any(reference[key] != value for key, value in measured.items()):
+            raise ValueError(f"Runtime changed verified evidence for {q['id']}")
+        results.append(dict(variant=variant, split=split, task="version", id=q["id"], case=q["case_id"],
+                            method="Production + CE", k=k, **measured))
 
 
 def aggregate(rows):
@@ -178,7 +195,12 @@ def run(args):
     if path.name != revision:
         raise ValueError(f"Use the MiniLM snapshot directory ending in {revision}")
     encoder = SentenceTransformer(str(path), device=args.device)
-    questions, dev_releases = semantic_questions(), version_questions("dev")
+    cohort = "all" if args.compare_all else "dev"
+    questions = read_jsonl(SEMANTIC) if args.compare_all else semantic_questions()
+    releases = version_questions(cohort)
+    for items in (questions, [q for q, _ in releases]):
+        if not items or len({q["id"] for q in items}) != len(items):
+            raise ValueError("Each comparison needs distinct question IDs")
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     settings = Settings(product_config_file=DEFAULT_PRODUCT_CONFIG, embedding_model=str(path),
@@ -188,7 +210,8 @@ def run(args):
                         rag_retrieval_mode="hybrid_structured", rag_reranker="cross_encoder", top_k=20)
     inputs = [KB / "manifest.json", SEMANTIC, DEFAULT_PRODUCT_CONFIG, VERSION_SOURCE_REVIEW,
               *(folder / name for folder in RELEASES.values() for name in ("answers.csv", "questions.jsonl"))]
-    write_json(out / "protocol.json", dict(selection=SELECTION, cutoffs=CUTOFFS, model=name, revision=revision,
+    write_json(out / "protocol.json", dict(selection=None if args.compare_all else SELECTION,
+                                          cohort=cohort, cutoffs=CUTOFFS, model=name, revision=revision,
                                           device=str(encoder.device), ranker=ranking_metadata(settings),
                                           inputs={f"{p.parent.name}/{p.name}": sha256(p.read_bytes()).hexdigest()
                                                   for p in inputs}))
@@ -219,44 +242,47 @@ def run(args):
                         raise ValueError("Chunk token budget exceeded")
                     print(profile, flush=True)
                     profiles.append(profile)
-                    results.extend(evaluate(engine, questions, dev_releases, variant, "dev"))
+                    results.extend(evaluate(engine, questions, releases, variant, cohort))
+                    if args.compare_all and variant == "all-128":
+                        production = Retriever(local, client=db, embedding_model=encoder)
+                        check_production(production, releases, variant, cohort, settings.top_k, results)
                     write_json(out / "profiles.json", profiles)
-                    write_json(out / "dev.json", aggregate(results))
+                    if not args.compare_all:
+                        write_json(out / "dev.json", aggregate(results))
                 del index, engine
 
-        choice = select(aggregate(results), profiles)
-        write_json(out / "selection.json", choice)
-        print("Locked selection", choice, flush=True)
-        # Open the second release cohort only after locking the selection.
-        for variant in dict.fromkeys((choice["variant"], "all-128")):
-            profile = next(p for p in profiles if p["variant"] == variant)
-            selected = replace(settings, processed_data_dir=work / variant)
-            index = prepare_index_input(selected.chunks_data_dir, selected)
-            with closing(QdrantClient(":memory:")) as db:
-                push_index_input(index, selected, client=db, require_new_collection=True)
-                engine = PairedRetriever(selected, client=db, embedding_model=encoder)
-                releases = version_questions("test")
-                results.extend(evaluate(engine, questions, releases, variant, "test", rerank=True))
-                # Re-run the actual structured retriever with CE to check the set-level invariant.
-                production = Retriever(selected, client=db, embedding_model=encoder)
-                for q, gold in releases:
-                    k = choice["hybrid_k"] if variant == choice["variant"] else 20
-                    bundle = production.search(q["request"]["question"], top_k=k)
-                    measured = membership_score(bundle.results, gold)
-                    reference = next(r for r in results if r["split"] == "test" and r["variant"] == variant
-                                     and r["id"] == q["id"] and r["method"] == "Hybrid + full matcher" and r["k"] == k)
-                    if any(reference[key] != measured[key] for key in measured):
-                        raise ValueError(f"Runtime changed verified evidence for {q['id']}")
-                    results.append(dict(variant=variant, split="test", task="version", id=q["id"], case=q["case_id"],
-                                        method="Production + CE", k=k, **measured))
+        if not args.compare_all:
+            validate_selection(settings, encoder, work, out, profiles, questions, results)
     write_jsonl(out / "questions.jsonl", results)
     write_json(out / "summary.json", aggregate(results))
     print("Finished", len(results), "paired measurements", flush=True)
 
 
+def validate_selection(settings, encoder, work, out, profiles, questions, results):
+    """Optional configuration selection with a separate cohort for the final check."""
+    choice = select(aggregate(results), profiles)
+    write_json(out / "selection.json", choice)
+    print("Locked selection", choice, flush=True)
+    # Open the second release cohort only after locking the selection.
+    for variant in dict.fromkeys((choice["variant"], "all-128")):
+        selected = replace(settings, processed_data_dir=work / variant)
+        index = prepare_index_input(selected.chunks_data_dir, selected)
+        with closing(QdrantClient(":memory:")) as db:
+            push_index_input(index, selected, client=db, require_new_collection=True)
+            engine = PairedRetriever(selected, client=db, embedding_model=encoder)
+            releases = version_questions("test")
+            results.extend(evaluate(engine, questions, releases, variant, "test", rerank=True))
+            # Re-run the actual structured retriever with CE to check the set-level invariant.
+            production = Retriever(selected, client=db, embedding_model=encoder)
+            k = choice["hybrid_k"] if variant == choice["variant"] else settings.top_k
+            check_production(production, releases, variant, "test", k, results)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--compare-all", action="store_true",
+                        help="Score every configuration on the same questions without selecting a winner")
     parser.add_argument("--embedding-path", type=Path, help="Optional local pinned MiniLM snapshot")
     parser.add_argument("--device", choices=("cpu", "cuda"), default=None)
     run(parser.parse_args())
