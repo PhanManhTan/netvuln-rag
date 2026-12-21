@@ -20,7 +20,7 @@ from rag.generation.pipeline import RAG
 from rag.retrieval.retriever import Retriever
 
 
-CATALOG = Path("src/config/products.version-gold.json")
+CATALOG = Path("src/config/products.json")
 KB = Path("data/reference/nvd/product-kb/2026-12-11")
 GOLD = Path("data/reference/nvd/version-gold/2026-12-11")
 
@@ -28,7 +28,7 @@ GOLD = Path("data/reference/nvd/version-gold/2026-12-11")
 @pytest.fixture(scope="module")
 def product_settings(tmp_path_factory):
     settings = Settings(product_config_file=CATALOG, processed_data_dir=tmp_path_factory.mktemp("product-kb"),
-                        embedding_provider="local", embedding_model="fixture")
+                        embedding_provider="local", embedding_model="fixture", rag_reranker="none")
     process_product_snapshot(KB, settings)
     return settings
 
@@ -225,3 +225,24 @@ def test_rrf_prioritizes_without_dropping_confirmed_records(product_settings, in
     assert {r.vulnerability_id: r.source_url for r in actual.results} == {
         r.vulnerability_id: r.source_url for r in expected.results
     }
+
+
+@pytest.mark.parametrize("scope_model", ["", "shared"])
+def test_ranking_is_independent_of_router_and_preserves_sources(product_settings, indexed_kb, monkeypatch, scope_model):
+    settings = replace(product_settings, rag_scope_model=scope_model, rag_reranker="cross_encoder",
+                       rag_retrieval_mode="hybrid_structured")
+    engine = RAG(settings, llm=Mock()).retriever
+    engine._client = indexed_kb
+    engine._embedding_model = Encoder()
+    question = "Which vulnerabilities affect nginx 1.24.0?"
+    before = Retriever(product_settings, client=indexed_kb, embedding_model=Encoder()).search(question, top_k=1)
+    ranker = Mock()
+    ranker.predict.return_value = list(range(len(before.results)))
+    monkeypatch.setattr("rag.retrieval.retriever._cross_encoder", lambda *_: ranker)
+    after = engine.search(question, top_k=1)
+    ranker.predict.assert_called_once_with([(question, hit.text) for hit in before.results], show_progress_bar=False)
+    assert [r.vulnerability_id for r in after.results] == [m.vulnerability_id for m in after.version_matches]
+    assert [(r.vulnerability_id, r.source_url) for r in after.results] == [
+        (r.vulnerability_id, r.source_url) for r in reversed(before.results)
+    ]
+    assert after.results[0].payload["pre_rerank_position"] == len(before.results)

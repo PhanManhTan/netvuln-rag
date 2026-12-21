@@ -1,8 +1,28 @@
 # Configuration
 
-The starter environment uses [products.version-gold.json](products.version-gold.json) for OpenSSH, BIND and nginx with `hybrid_structured`. The catalog in `products.json` remains available for exact-version crawls. Set `CHUNK_MAX_TOKENS=128` for the local MiniLM profile. Clear it for the character splitter or an embedding backend with no local tokenizer. Existing environments and stored vectors must be updated separately.
+The application and demo share [products.json](products.json). A `versions` array selects exact queries. Without it, the crawler uses every configured CPE family for the product. The optional `example_version` only selects a release for the notebook preview. Inventory is read at question time.
 
-The product catalog defines what to crawl. Runtime settings define where to store files and which services to call. [`products.json`](products.json) contains the proposal's OpenSSH, OpenVPN Community, and FortiOS profiles. Use [`.env.example`](../../.env.example) to start with local MiniLM embeddings, a local Qdrant server, and Groq. [MiniLM model card](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
+Use [`.env.example`](../../.env.example) to start with [local MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), `CHUNK_MAX_TOKENS=128` including special tokens, a local Qdrant server and Groq. A new embedding model or chunking policy requires rebuilding the affected index.
+
+## Try a setting for one run
+
+For settings exposed by a command, the order of precedence is **CLI flag > process environment > repository `.env` > Python default**. The application reads `.env` via `get_settings()`. `.env.example` is a template. Use `--help` to see what a particular command accepts. CLI overrides leave `.env` unchanged.
+
+```bash
+python -m rag.generation.pipeline --text "Which published CVEs affect BIND 9.18.19?" --top-k 10 --reranker none
+python -m rag.generation.pipeline --text "Which published CVEs affect BIND 9.18.19?" --top-k 10 --reranker cross_encoder
+```
+
+| Setting | Override | Applies to |
+| --- | --- | --- |
+| `PRODUCT_CONFIG_FILE` | `--productlist src/config/products.json` | Crawl, process, prepare, index |
+| `CHUNK_MAX_TOKENS` | `--chunk-max-tokens 128` | Process and prepare. An explicit character limit switches to the character splitter |
+| `EMBEDDING_MODEL` | `--embedding-model NAME` | Index and query. Use the model that built the vectors |
+| `RAG_RETRIEVAL_MODE` | `--retrieval-mode hybrid_structured` | Query CLI and `evaluation.run`. QA100 uses `--mode` and the version benchmark uses `--modes` |
+| `TOP_K` | `--top-k 20` | Query CLI and answer benchmarks |
+| `RAG_RERANKER` | `--reranker none` or `--reranker cross_encoder` | Structured release lists in the query CLI and answer benchmarks |
+
+Start the API with the desired environment and restart it after changing settings. In a notebook, set the environment before loading settings and creating the retriever. Restart the kernel to clear cached configuration. Keep credentials in the environment.
 
 Set a profile's `version_scheme` to `openssh_portable` when its release suffix is represented by the CPE `update` field, such as `9.8:p1` for `9.8p1`. Existing `openbsd:openssh` profiles select that scheme automatically when the field is omitted. Other profiles default to `numeric`.
 
@@ -90,7 +110,7 @@ CLI storage arguments take precedence over `.env` for the current command. Set t
 | Task | Where to configure it |
 | --- | --- |
 | Choose a product, tune the crawl, or change chunk sizes | [Crawl options](../data_pipeline/README.md#crawl) and [chunk settings](../data_pipeline/README.md#create-chunks) |
-| Tune retrieval or generation | Use `TOP_K`, `MIN_SCORE`, `RAG_RETRIEVAL_MODE`, `CONTEXT_MAX_CHARS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT`, or `RAG_PROMPTS_FILE` for the setting you want to override |
+| Tune retrieval or generation | Use `TOP_K`, `MIN_SCORE`, `RAG_RETRIEVAL_MODE`, `RAG_RERANKER`, `CONTEXT_MAX_CHARS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT`, or `RAG_PROMPTS_FILE` for the setting you want to override |
 | Answer questions about devices | [Collector and mock inventory setup](../api/README.md#configure-inventory) |
 | Set evaluation limits and pacing | [Evaluation settings](../../evaluation/README.md#build-and-review-a-dataset) |
 | Run the Kaggle smoke test | [Kaggle settings and commands](../../evaluation/README.md#run-the-openssh-pilot-on-kaggle) |
@@ -110,7 +130,7 @@ python src/config/check.py --stage evaluate --provider ollama
 For evaluation, pass `--dataset`, `--output-dir`, or `--provider` to mirror overrides you plan to pass to the benchmark. Example output from the crawl check
 
 ```text
-[OK] Product catalog: openssh, bind, nginx (…/config/products.version-gold.json)
+[OK] Product catalog: openssh, bind, nginx, openvpn, fortios, routeros (…/config/products.json)
 [OK] Source: nvd
 [OK] Raw output: …/raw
 [OK] Processed output: …/processed

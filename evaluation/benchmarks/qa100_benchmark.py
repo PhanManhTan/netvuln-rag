@@ -15,7 +15,7 @@ from time import perf_counter
 from qdrant_client import QdrantClient
 
 from collector.mock_inventory import build_mock_inventory
-from config.settings import get_settings, resolve_app_file
+from config.settings import add_ranking_arguments, get_settings, resolve_app_file
 from data_pipeline.index import prepare_index_input, push_index_input
 from data_pipeline.product_kb import process_product_snapshot
 from evaluation.client import BenchmarkClient
@@ -23,9 +23,9 @@ from evaluation.lab_dataset import read_jsonl
 from evaluation.llm_metrics import summarize_generation
 from evaluation.qa100_rubric import score_qa100
 from evaluation.system_benchmark import PromptProbe
-from evaluation.version_benchmark import DEFAULT_CATALOG, MODES, _TimedGeneration
+from evaluation.version_benchmark import MODES, _TimedGeneration
 from rag.generation.pipeline import RAG
-from rag.retrieval.retriever import Retriever
+from rag.retrieval.retriever import Retriever, ranking_metadata
 
 
 def _describe_run(args: argparse.Namespace, case_count: int, question_count: int, fixtures: dict, model: str | None) -> dict:
@@ -45,17 +45,19 @@ def _describe_run(args: argparse.Namespace, case_count: int, question_count: int
 
 
 def main(argv: list[str] | None = None, *, generation_client=None) -> None:
+    defaults = get_settings()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=Path("data/curated/qa100-v3"))
     parser.add_argument("--fixtures", type=Path, default=Path("data/curated/qa100-v2/fixtures"))
     parser.add_argument("--kb", type=Path, default=Path("data/reference/nvd/product-kb/2026-12-11"))
-    parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
+    parser.add_argument("--catalog", type=Path, default=defaults.product_config_file)
     parser.add_argument("--embedding-path", type=Path, required=True)
     parser.add_argument("--embedding-device", type=str.lower, help="Override EMBEDDING_DEVICE for the local model")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--mode", choices=MODES, default="hybrid_structured")
-    parser.add_argument("--top-k", type=int, default=30)
-    parser.add_argument("--context-chars", type=int, default=6000)
+    parser.add_argument("--mode", choices=MODES, default=defaults.rag_retrieval_mode)
+    add_ranking_arguments(parser, include_mode=False)
+    parser.add_argument("--top-k", type=int, default=defaults.top_k)
+    parser.add_argument("--context-chars", type=int, default=defaults.context_max_chars)
     parser.add_argument("--probe-only", action="store_true", help="Exercise retrieval and inventory without a real model")
     parser.add_argument("--show-answers", action="store_true")
     args = parser.parse_args(argv)
@@ -79,7 +81,7 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
             fixtures[name] = json.loads((args.fixtures / f"{name}.json").read_bytes())
             build_mock_inventory(fixtures[name])
 
-    defaults = get_settings()
+    defaults = replace(defaults, rag_reranker=args.reranker or defaults.rag_reranker)
     chunking = defaults.resolve_chunking()
     settings = replace(
         defaults, product_config_file=args.catalog, rag_retrieval_mode=args.mode, top_k=args.top_k,
@@ -102,6 +104,8 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
         recorded = _TimedGeneration(llm)
         attempts = recorded.requests
     manifest = _describe_run(args, len(gold), len(questions), fixtures, None if args.probe_only else llm.model_name())
+    if args.mode == "hybrid_structured":
+        manifest["structured_ranking"] = ranking_metadata(settings)
     manifest["chunking"] = chunking.to_manifest()
     manifest["embedding_device"] = settings.embedding_device
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

@@ -57,7 +57,7 @@ def prepare():
             z.write(SRC/path,"src/"+path)
         for package in ("config","collector","data_pipeline","rag","rag/generation","rag/retrieval"):
             z.writestr("src/"+package+"/__init__.py","")
-        for path in ("config/products.version-gold.json","rag/generation/prompts.json"):
+        for path in ("config/products.json","rag/generation/prompts.json"):
             z.write(SRC/path,"src/"+path)
         z.write(ROOT/"collector/models.py","src/collector/models.py")
         z.write(KB/"points.json","points.json")

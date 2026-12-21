@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from config.products import get_product_catalog
-from config.settings import add_qdrant_arguments, add_storage_arguments, get_settings
+from config.settings import add_qdrant_arguments, add_ranking_arguments, add_storage_arguments, get_settings
 from data_pipeline.cve_catalog import load_catalog, load_catalog_manifest
 from data_pipeline.process import load_processed_manifest, resolve_processed_artifact
 from evaluation.baselines import Evidence, bm25_context, document_contexts, raw_contexts, raw_snapshot_ids
@@ -29,7 +29,7 @@ from rag.generation.answers import ANSWER_SCHEMA_VERSION, STRUCTURED_ANSWER_INST
 from rag.generation.answers import SOURCE_LIST_SEPARATOR
 from rag.generation.pipeline import RAG, load_prompts
 from rag.generation.client import LLMClient
-from rag.retrieval.retriever import Retriever
+from rag.retrieval.retriever import Retriever, ranking_metadata
 
 
 BASELINE_SYSTEM_PROMPT = load_prompts()["baseline_system_prompt"] + (
@@ -185,6 +185,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     add_storage_arguments(parser, artifacts=True)
     add_qdrant_arguments(parser)
+    add_ranking_arguments(parser)
     parser.add_argument(
         "--dataset",
         type=Path,
@@ -224,6 +225,8 @@ def main() -> int:
     args = parser.parse_args()
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
     settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
+    settings = replace(settings, rag_retrieval_mode=args.retrieval_mode or settings.rag_retrieval_mode,
+                       rag_reranker=args.reranker or settings.rag_reranker)
     if args.provider not in LLMClient.supported_providers:
         parser.error(f"Unsupported LLM provider: {args.provider}")
     if args.model is not None:
@@ -331,6 +334,7 @@ def main() -> int:
         "model": llm.model_name(args.provider),
         "modes": modes,
         "retrieval_mode": settings.rag_retrieval_mode,
+        "structured_ranking": ranking_metadata(settings) if settings.rag_retrieval_mode == "hybrid_structured" else None,
         "scope_model": settings.rag_scope_model or None,
         "top_k": args.top_k,
         "context_max_chars": max_chars,

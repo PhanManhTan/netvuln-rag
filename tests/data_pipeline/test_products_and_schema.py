@@ -12,9 +12,10 @@ from data_pipeline.chunker import create_chunks
 def test_product_catalog_matches_proposal() -> None:
     catalog = get_product_catalog()
     assert {item.product_id: len(item.versions) for item in catalog.products} == {
-        "openssh": 5, "openvpn": 5, "fortios": 6,
+        "openssh": 5, "openvpn": 5, "fortios": 6, "bind": 0, "nginx": 0, "routeros": 0,
     }
-    assert all(item.vendor_source is None for item in catalog.products)
+    assert catalog.by_id("routeros").vendor_source == "mikrotik_curated"
+    assert catalog.by_id("fortios").vendor_source is None
     assert catalog.by_id("openssh").versions[2].version == "9.7p1"
 
 
@@ -182,3 +183,21 @@ def test_chunks_are_traceable_to_one_rule_source() -> None:
     # A metadata-only tail would be a poor result in dense search.
     for window in description:
         assert not window.text.removeprefix(header).startswith(("CVSS:", "CWE:"))
+
+
+def test_chunk_cli_can_switch_splitter_without_editing_environment(monkeypatch):
+    from data_pipeline.process import _build_parser, apply_chunk_arguments
+    from config.settings import Settings
+
+    parser = _build_parser()
+    monkeypatch.setenv("CHUNK_MAX_TOKENS", "128")
+    settings = Settings()
+    chars = apply_chunk_arguments(parser, parser.parse_args(["--chunk-max-chars", "400"]), settings)
+    assert chars.chunking.max_chars == 400 and chars.chunking.max_tokens is None
+    assert settings.resolve_chunking().max_tokens == 128
+    monkeypatch.delenv("CHUNK_MAX_TOKENS")
+    monkeypatch.setenv("CHUNK_MAX_CHARS", "400")
+    monkeypatch.setenv("CHUNK_OVERLAP_CHARS", "40")
+    tokens = apply_chunk_arguments(parser, parser.parse_args(["--chunk-max-tokens", "96"]), settings)
+    assert tokens.chunking.max_tokens == 96 and tokens.chunking.max_chars is None
+    assert settings.resolve_chunking().max_chars == 400

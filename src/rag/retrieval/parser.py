@@ -11,8 +11,12 @@ from rag.retrieval.models import ParsedQuery, QueryIntent
 
 
 EXPLICIT_VERSION_PATTERN = re.compile(
-    r"\b(?:phiên\s*bản|version|release)\s*v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
+    r"\b(?:phiên\s*bản|versions?|releases?)\s*v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
     re.IGNORECASE,
+)
+NEXT_RELEASE = re.compile(
+    r"\s*(?:,|/|&|and|or|vs\.?|versus|to|through|v\u00e0|ho\u1eb7c)\s*"
+    r"(?:(?:release|version)\s+)?v?([0-9]+(?:\.[0-9A-Za-z-]+)+)", re.I,
 )
 CVSS_VERSION = re.compile(r"\bcvss\s*(?:(?:version|phiên bản)\s*)?v?(\d+(?:\.\d+)+)\b", re.I)
 CVSS_VERSION_INTENT = re.compile(r"\bcvss\s+(?:version|phiên bản)\b", re.I)
@@ -101,31 +105,26 @@ def parse_query(
     else:
         alias_pairs.extend((alias, default_product or alias.lower()) for alias in product_aliases if alias)
     alias_pairs.sort(key=lambda item: len(item[0]), reverse=True)
-    product_id = next(
-        (
-            product_id
-            for alias, product_id in alias_pairs
-            if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", text, re.IGNORECASE)
-        ),
-        None,
+    products = dict.fromkeys(
+        product_id for alias, product_id in alias_pairs
+        if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", text, re.IGNORECASE)
     )
+    product_id = next(iter(products), None)
 
     year, severity, cvss_version, unresolved = _parse_filters(text)
-    version = None
-    match = EXPLICIT_VERSION_PATTERN.search(CVSS_VERSION.sub("", text))
-    if match:
-        version = match.group(1)
-    else:
-        for alias, alias_product_id in alias_pairs:
-            alias_pattern = re.compile(
-                rf"(?<!\w){re.escape(alias)}\s+v?([0-9]+(?:\.[0-9A-Za-z-]+)+)",
-                re.IGNORECASE,
-            )
-            match = alias_pattern.search(text)
-            if match:
-                version = match.group(1)
-                product_id = alias_product_id
-                break
+    release_text = CVSS_VERSION.sub("", text)
+    matches = list(EXPLICIT_VERSION_PATTERN.finditer(release_text))
+    for alias, _ in alias_pairs:
+        pattern = rf"(?<!\w){re.escape(alias)}\s+v?([0-9]+(?:\.[0-9A-Za-z-]+)+)"
+        matches.extend(re.finditer(pattern, release_text, re.I))
+    version = matches[0][1] if matches else None
+    releases = {match[1].casefold() for match in matches}
+    # Only extend a known release list. An unrelated IP or score is not a second target.
+    for match in matches:
+        following = NEXT_RELEASE.match(release_text, match.end())
+        while following:
+            releases.add(following[1].casefold())
+            following = NEXT_RELEASE.match(release_text, following.end())
 
     if version and default_product:
         product_id = product_id or default_product
@@ -150,4 +149,5 @@ def parse_query(
         cvss_version=cvss_version,
         language="vi" if VIETNAMESE.search(text) else "en",
         unresolved_filters=unresolved,
+        multiple_targets=len(products) > 1 or len(releases) > 1,
     )

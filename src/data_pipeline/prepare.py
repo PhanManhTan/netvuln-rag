@@ -11,7 +11,7 @@ from config.products import add_product_arguments, select_products
 from config.settings import add_qdrant_arguments, add_storage_arguments, get_settings
 from data_pipeline.crawl import crawl_product
 from data_pipeline.index import build_index, check_new_collection
-from data_pipeline.process import add_chunk_arguments, apply_chunk_arguments, process_data
+from data_pipeline.process import add_chunk_arguments, apply_chunk_arguments, format_product_summary, process_data
 
 
 def _positive_int(value: str) -> int:
@@ -92,7 +92,7 @@ def main() -> int:
     print("[process] validating structured records and building chunks")
     results = process_data(profiles, args.run, settings, nvd_runs=nvd_runs)
     for result in results:
-        print(f"  {result['product_id']}: {result['record_count']} records / {result['chunk_count']} chunks")
+        print("  " + format_product_summary(result))
 
     if not args.skip_index:
         print("[index] writing the configured collection")

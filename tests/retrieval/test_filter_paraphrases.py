@@ -42,7 +42,7 @@ from rag.retrieval.parser import parse_query
      "nginx", "1.24.0", None, None, None, ("severity", "cvss_version")),
 ])
 def test_held_out_filter_paraphrase(question, product, version, year, severity, cvss, unresolved):
-    catalog = get_product_catalog(Path("src/config/products.version-gold.json"))
+    catalog = get_product_catalog(Path("src/config/products.json"))
     parsed = parse_query(question, catalog=catalog)
     assert parsed.intent == QueryIntent.VERSION_INVENTORY
     assert (parsed.product_id, parsed.version) == (product, version)

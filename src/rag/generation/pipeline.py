@@ -63,7 +63,8 @@ FILTER_QUESTIONS = {
 SCOPE_CLARIFICATIONS = {
     "unclear_intent": "Please specify the CVE, software and version, or device you want to check.",
     "unknown_target": "Please specify a device from the inventory.",
-    "ambiguous_target": "Please specify one device from the inventory.",
+    "ambiguous_target": "Please specify one device or one software release.",
+    "multiple_targets": "Please ask about one product and version at a time.",
     "unsupported_filter": "Please specify a supported filter, such as one publication year or severity.",
 }
 
@@ -94,9 +95,7 @@ class RAG:
         inventory_reference_time: datetime | None = None,
     ) -> None:
         self.settings = settings or get_settings()
-        self.retriever = retriever or Retriever(
-            self.settings, rank_structured=bool(self.settings.rag_scope_model)
-        )
+        self.retriever = retriever or Retriever(self.settings)
         self.llm = llm or LLMClient(self.settings)
         self.scope_router = None
         if self.settings.rag_scope_model:
@@ -261,6 +260,8 @@ class RAG:
         service: ObservedService | None = None,
     ) -> dict[str, Any]:
         query = bundle.query
+        if query.multiple_targets:
+            return self._scope_clarification("multiple_targets")
         if query.needs_filter_clarification:
             questions = FILTER_QUESTIONS[query.language]
             return self._with_retrieval_trace(

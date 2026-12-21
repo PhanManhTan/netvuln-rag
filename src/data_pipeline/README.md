@@ -1,6 +1,6 @@
 # Data pipeline
 
-The starter environment selects the product-wide [experiment catalog](../config/products.version-gold.json). Process the frozen crawl with `python -m data_pipeline.process --product-snapshot data/reference/nvd/product-kb/2026-12-11`. Valid outbound links and tags from NVD are stored in `nvd_references` for review. Only ingested evidence contributes citations. Exact-version crawls also record `nvd_query_versions` alongside their literal rules. Product-wide snapshots retain ranges in `effective_rules`.
+The [shared catalog](../config/products.json) includes six products. A frozen snapshot only rebuilds the products in its checksummed manifest. For example, `python -m data_pipeline.process --product-snapshot data/reference/nvd/product-kb/2026-12-11` rebuilds the original OpenSSH, BIND and nginx corpus. The current release list does not change the scope of a historical crawl. NVD outbound links remain in `nvd_references` for review. Only ingested evidence contributes citations.
 
 The default [product catalog](../config/products.json) defines products, version labels, and full CPE names. The crawler calls NVD CVE API 2.0 with `cpeName` and `isVulnerable` for each configured version, including labels such as `9.7p1`.
 
@@ -130,7 +130,7 @@ Run `python src/config/check.py --stage index --data-dir "artifacts/openssh demo
 Run the commands below from the project root. Each example uses its own data directory.
 
 ```bash
-python -m data_pipeline.prepare --productlist src/config/products.version-gold.json --data-dir artifacts/catalog --skip-index
+python -m data_pipeline.prepare --productlist src/config/products.json --data-dir artifacts/catalog --skip-index
 python -m data_pipeline.prepare --product openssh 9.7p1 --data-dir artifacts/release --skip-index
 ```
 
@@ -140,16 +140,16 @@ python -m data_pipeline.prepare --product openssh 9.7p1 --data-dir artifacts/rel
 | `--product ID VERSION` | Request only this release with `cpeName` and `isVulnerable`. A configured CPE takes priority. |
 | `--product ID` | Use that product's default scope in the active catalog. |
 
-Use the [three-product catalog](../config/products.version-gold.json) for product-wide queries or the [versioned catalog](../config/products.json) for explicit version targets. To choose one release, the ID must exist in the active catalog. Set `PRODUCT_CONFIG_FILE` to choose another catalog. A new numeric release inherits its product's CPE fields. OpenSSH 9.7p1 maps to version `9.7` and update `p1`. For other version formats, supply an explicit version target in the JSON file.
+Use the same [products.json](../config/products.json) for both scopes. The default list contains 16 exact releases for OpenSSH, OpenVPN and FortiOS. BIND, nginx and RouterOS use product-wide CPEs. For a single release, `--product openssh 9.7p1` maps to CPE version `9.7` and update `p1`. A release query for nginx uses both `nginx` and `nginx_open_source`. The builder combines their CVEs into one reference set per release. The `example_version` field only affects notebook previews.
 
 Use the same selection for separate crawl and normalization commands. For a single release, run both commands with `--product openssh 9.7p1`. For a file, pass `--productlist FILE` through chunking and indexing or set `PRODUCT_CONFIG_FILE` to the same file. The legacy `--all-products` flag still uses the active catalog. With a catalog, `--output` sets the raw root and preserves a separate run per product. With `--product` it selects one run directory. With `--cve` it selects one JSON file.
 
 ### Follow the demo files
 
 ```bash
-python -m data_pipeline.crawl --productlist src/config/products.version-gold.json --output artifacts/demo/raw
-python -m data_pipeline.process --productlist src/config/products.version-gold.json --data-dir artifacts/demo --normalize-only
-python -m data_pipeline.process --productlist src/config/products.version-gold.json --data-dir artifacts/demo --chunks-only
+python -m data_pipeline.crawl --productlist src/config/products.json --output artifacts/demo/raw
+python -m data_pipeline.process --productlist src/config/products.json --data-dir artifacts/demo --normalize-only
+python -m data_pipeline.process --productlist src/config/products.json --data-dir artifacts/demo --chunks-only
 ```
 
 The processor looks for the `raw/` directory inside `--data-dir`. If you choose a standalone folder such as `--output rawdata`, set `RAW_DATA_DIR=rawdata` for processing and leave both `DATA_DIR` and `--data-dir` unset.
@@ -178,10 +178,10 @@ Get-Content artifacts/cve-demo/processed.json -Raw
 The first command saves the full NVD response. The second writes an indented JSON array using the same compact record fields as the normalized JSONL. This mode uses the version evidence in the raw page and skips chunking and snapshot publication.
 
 ```bash
-python -m data_pipeline.crawl --productlist src/config/products.version-gold.json
+python -m data_pipeline.crawl --productlist src/config/products.json
 ```
 
-Each product run is stored under `$DATA_DIR/raw/<product>/<source>/<run-id>/`. The raw manifest records the source, query CPEs, page filenames, and record counts. Use `--product openssh --limit 2` for a sample of up to two records per CPE. The evaluation builder requires completed queries with all results.
+Each product run is stored under `$DATA_DIR/raw/<product>/<source>/<run-id>/`. Use `--product openssh --limit 2` on the crawl command for a raw sample. If any query stops before its reported total, the manifest records `partial`. Normalization and evaluation require full runs, including for older samples labeled `completed`. A limit that still retrieves every result is allowed. `latest` selects the latest complete run. Check its run ID when a newer sample exists.
 
 Use `--product` to choose a product for one run, `DEFAULT_PRODUCT_ID` to change the default selection, or `PRODUCT_CONFIG_FILE` to select another catalog. The bundled catalog uses NVD. Set `SOURCE_API_KEY` if you have an NVD key. For custom sources or rate limits, the crawl reads `DATA_SOURCE`, `SOURCE_API_URL`, `SOURCE_PAGE_SIZE`, `SOURCE_REQUEST_DELAY`, `SOURCE_REQUEST_TIMEOUT`, `SOURCE_MAX_RETRIES`, `SOURCE_RETRY_BACKOFF`, and `SOURCE_USER_AGENT`.
 
@@ -190,7 +190,7 @@ Use `--product` to choose a product for one run, `DEFAULT_PRODUCT_ID` to change 
 ### Normalize the raw data
 
 ```bash
-python -m data_pipeline.process --productlist src/config/products.version-gold.json --normalize-only
+python -m data_pipeline.process --productlist src/config/products.json --normalize-only
 ```
 
 This reads the latest completed raw run for each selected product, deduplicates CVEs, and writes `structured/<product>/vulnerabilities.jsonl` under `processed/snapshots/<snapshot-id>/`. `processed/normalized-manifest.json` records the structured file hashes and raw run IDs. Use `--product openssh --run <run-id>` to pin a specific run. The published retrieval snapshot stays active during normalization.
@@ -200,7 +200,7 @@ The output keeps the CVE ID, product, description, version evidence, source URLs
 ### Create chunks
 
 ```bash
-python -m data_pipeline.process --chunks-only --productlist src/config/products.version-gold.json
+python -m data_pipeline.process --chunks-only --productlist src/config/products.json
 ```
 
 This reads the normalized manifest, runs [`chunker.py`](chunker.py), and writes `chunks/<product>/chunks.jsonl` into a new snapshot alongside the structured files. It publishes `processed/manifest.json` after all selected products finish. Use `--rechunk` to take structured files from the already published retrieval snapshot instead. The default `process` command combines normalization and chunking.
@@ -210,7 +210,7 @@ Both `process` and `prepare` accept these options. A CLI argument overrides its 
 | Environment variable | CLI argument | Effect |
 | --- | --- | --- |
 | `CHUNK_SECTIONS` | `--chunk-sections` | Accepts `overview,applicability,remediation`. An unset value includes all available sections |
-| `CHUNK_MAX_TOKENS` | Environment only | Count the document prefix and special tokens with the embedding tokenizer. Set 128 for MiniLM. Use separately from character limits and overlap. |
+| `CHUNK_MAX_TOKENS` | `--chunk-max-tokens` | Count the document prefix and special tokens with the embedding tokenizer. Set 128 for MiniLM. Use separately from character limits and overlap. |
 | `CHUNK_MAX_CHARS` | `--chunk-max-chars` | An unset value or `0` keeps each section whole |
 | `CHUNK_OVERLAP_CHARS` | `--chunk-overlap-chars` | An unset value or `0` gives no overlap. A positive overlap must be smaller than the chunk limit |
 
@@ -223,7 +223,7 @@ Copy the processed directory with its manifest when moving a corpus between mach
 ### Prepare index inputs
 
 ```bash
-python -m data_pipeline.index --stage prepare --productlist src/config/products.version-gold.json
+python -m data_pipeline.index --stage prepare --productlist src/config/products.json
 ```
 
 This reads the published `chunks.jsonl` files and saves `$ARTIFACTS_DIR/index/points.json`. With `EMBEDDING_PROVIDER=local`, the file contains computed vectors. With `EMBEDDING_PROVIDER=qdrant_cloud`, it contains document text and model names. Both contain the point IDs, source metadata, and embedding settings.
@@ -241,16 +241,16 @@ This reads the saved file and upserts into the selected Qdrant collection. `--qd
 Run from the repository root on a laptop or in a Kaggle notebook shell.
 
 ```bash
-python -m data_pipeline.prepare --productlist src/config/products.version-gold.json
+python -m data_pipeline.prepare --productlist src/config/products.json
 ```
 
 Add `--evaluate` to build questions from the published snapshot and compare LLM-only, raw documents, BM25 and RAG. Start Ollama with the model configured in `OLLAMA_MODEL` before running the benchmark. In PowerShell, set `$env:LLM_PROVIDER = "ollama"` in the benchmark terminal before running the Python command. [Local benchmark setup](../../evaluation/README.md#local-llm-for-benchmarks)
 
 ```bash
-LLM_PROVIDER=ollama python -m data_pipeline.prepare --productlist src/config/products.version-gold.json --evaluate --eval-limit 5
+LLM_PROVIDER=ollama python -m data_pipeline.prepare --productlist src/config/products.json --evaluate --eval-limit 5
 ```
 
-Omit `--eval-limit` to score the entire generated question file. Use `--product openssh` in place of `--productlist src/config/products.version-gold.json` for an OpenSSH run. The individual commands above retain the normalized manifest and prepared index input for later use.
+Omit `--eval-limit` to score the entire generated question file. Use `--product openssh` in place of `--productlist src/config/products.json` for an OpenSSH run. The individual commands above retain the normalized manifest and prepared index input for later use.
 
 ### What to rerun
 
@@ -263,7 +263,7 @@ Omit `--eval-limit` to score the entire generated question file. Use `--product 
 
 `--rechunk` rebuilds the chunks for the products in the currently published manifest. It copies the structured records into a new snapshot, preserves their raw run IDs, and switches the manifest after all chunks are written. Use a fresh `QDRANT_COLLECTION` before indexing changes to the corpus or embedding configuration. This keeps the previous collection available for comparison. `--recreate` explicitly drops the configured collection before rebuilding it.
 
-Use `python -m data_pipeline.prepare --productlist src/config/products.version-gold.json --skip-index` to crawl and process in one command. Without `--skip-index`, the command creates a new collection. Choose a fresh collection for a new corpus or pass `--recreate-index` to explicitly replace the current one. With the standalone index command, `--recreate` drops the current collection before indexing.
+Use `python -m data_pipeline.prepare --productlist src/config/products.json --skip-index` to crawl and process in one command. Without `--skip-index`, the command creates a new collection. Choose a fresh collection for a new corpus or pass `--recreate-index` to explicitly replace the current one. With the standalone index command, `--recreate` drops the current collection before indexing.
 
 ## OpenSSH example
 
@@ -294,15 +294,14 @@ See the [scored examples](../../evaluation/README.md#openssh-pilot-results) for 
 
 ## Audit the frozen product snapshot
 
-This check rebuilds the structured records and chunks from the archived product-wide NVD crawl. Use a separate activated PowerShell terminal for the catalog override. It writes a new processed manifest under the directory selected with `--data-dir`.
+This check rebuilds the structured records and chunks from the archived product-wide NVD crawl. It writes a new processed manifest under the directory selected with `--data-dir`.
 
 ```powershell
-$env:PRODUCT_CONFIG_FILE = "src/config/products.version-gold.json"
 python src/data_pipeline/process.py --product-snapshot data/reference/nvd/product-kb/2026-12-11 --data-dir artifacts/audit/knowledge --chunk-sections overview,applicability,remediation --chunk-max-chars 0 --chunk-overlap-chars 0
 ```
 
 Open `artifacts/audit/knowledge/processed/manifest.json` to check the product counts, raw snapshot IDs, and hashes of the records and chunks. The archived input yields 322 product/CVE records and 2,314 chunks. The command runs offline.
 
-## Legacy catalog
+## Optional vendor evidence
 
-[src/config/products.legacy.json](../config/products.legacy.json) contains RouterOS and FortiOS profiles with vendor advisories. Select it through `PRODUCT_CONFIG_FILE` and use separate data roots and a separate Qdrant collection for that corpus. See the [RouterOS advisory curation guide](../../data/curated/routeros/README.md).
+RouterOS can merge approved local records from the [advisory curation guide](../../data/curated/routeros/README.md). FortiOS uses NVD by default. Set `"vendor_source": "fortiguard"` in its profile to opt into an additional vendor crawl.

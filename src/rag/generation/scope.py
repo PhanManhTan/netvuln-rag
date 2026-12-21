@@ -30,7 +30,7 @@ Read device IDs, aliases and groups in collector_snapshot. The backend checks ru
 For a CVE check or a list of known vulnerabilities or advisories, a CVE number is optional.
 Choose the action by target:
 - device: one registered machine or alias, even when missing observations. Device takes priority over an old version.
-- multiple: all hosts, several devices, or a registered group.
+- multiple: several products or releases, all hosts, several devices, or a registered group.
 - version: software with an explicit release and no device.
 - public_cve: describe one CVE or its severity without checking a target.
 - clarify: unregistered name, ambiguity, unclear task or unsupported relative dates.
@@ -91,7 +91,7 @@ def hybrid_action(
         return prediction
     if _RELATIVE.search(text):
         return "clarify"
-    if _FLEET.search(text):
+    if prediction == "multiple" or query.multiple_targets or _FLEET.search(text):
         return "multiple"
     if inventory:
         for snapshot in inventory.snapshots:
@@ -149,6 +149,10 @@ def resolve_scope(
     device_id: str | None,
 ) -> ResolvedScope:
     """Combine optional model intent with the same target checks used in rules-only mode."""
+    if query.multiple_targets:
+        if _OUTSIDE_LOOKUP.search(query.original) or _BLOCKED.search(query.original):
+            return ResolvedScope("out_of_scope", "out_of_scope")
+        return ResolvedScope("clarify", "multiple_targets")
     named = named_devices(inventory, query.original) if inventory else set()
     if len(named) > 1 or (named and device_id and device_id.upper() not in named):
         return ResolvedScope("clarify", "ambiguous_target")

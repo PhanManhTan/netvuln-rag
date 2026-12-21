@@ -45,7 +45,7 @@ def pip(*args):
 def run(name,*args):
     subprocess.run([sys.executable, str(DATA.parent/name),str(DATA),str(OUT),*map(str,args)],check=True)
 APPLICATION_ONLY=True  # False also runs the original 96 diagnostics.
-pip("install","-q","transformers==4.57.6","peft==0.17.1","qdrant-client==1.19.1","python-dotenv","pydantic>=2.11,<3")'''.replace("DIGEST",hashlib.sha256((BASE/"end-input/nt539-eval.bin").read_bytes()).hexdigest()))
+pip("install","-q","transformers==4.57.6","peft==0.17.1","qdrant-client==1.19.1","sentence-transformers>=5,<6","python-dotenv","pydantic>=2.11,<3")'''.replace("DIGEST",hashlib.sha256((BASE/"end-input/nt539-eval.bin").read_bytes()).hexdigest()))
 add("lookup-method","""## 1. Route questions and retrieve evidence
 
 The 322-record KB contains 2,518 indexed chunks. MiniLM document and query vectors were computed before upload. Rebuild an in-memory Qdrant collection, run the application parser, route with constrained decoding, fuse BM25 and dense rankings at k = 20 and evaluate every eligible version rule. Report candidates missing CPE separately. Gold labels are used only in the scoring step.""",True)

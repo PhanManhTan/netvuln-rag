@@ -18,10 +18,14 @@ flowchart LR
 
 Open the [demo notebook](evaluation/notebooks/demo/demo.ipynb) in a fresh Kaggle or Jupyter session with Internet access. It clones the source and uses the existing CLI to crawl NVD, process records, chunk and embed them. The [demo files](src/data_pipeline/README.md#follow-the-demo-files) start in `artifacts/demo/raw/`. Compare raw entries, normalized records and chunks by product, then follow one BIND advisory through the version rules and embedding plot. Check the Qdrant count, compare ranks before and after reranking, and locate the citation in the prompt. A separate chart compares four saved Qwen3.5-2B runs on 39 questions.
 
+One [product catalog](src/config/products.json) drives the crawler, parser, API and demo. `--productlist` selects all six products. OpenSSH, OpenVPN Community and FortiOS use 5, 5 and 6 configured releases. BIND, nginx and RouterOS use product-wide queries. The notebook shows each crawl scope separately from the example release checked with `VersionMatcher`. Inventory supplies observed versions for device questions and does not expand the crawl.
+
+The default version-list path uses `hybrid_structured`, `TOP_K=20` and `RAG_RERANKER=cross_encoder`. The LLM router is optional. An offline replay of the earlier 274-record demo loaded 2,425 vectors into local Qdrant. For BIND 9.18.19, reranking moved 15 of 17 results and preserved all 17 CVE and source pairs. This checks evidence preservation on one query. The [configuration guide](src/config/README.md#try-a-setting-for-one-run) shows how to compare settings without editing `.env`.
+
 To crawl and process a [product catalog or a single release](src/data_pipeline/README.md#choose-a-product-or-a-release) after installation, run either example.
 
 ```bash
-python -m data_pipeline.prepare --productlist src/config/products.version-gold.json --skip-index --data-dir artifacts/catalog
+python -m data_pipeline.prepare --productlist src/config/products.json --skip-index --data-dir artifacts/catalog
 python -m data_pipeline.prepare --product openssh 9.7p1 --skip-index --data-dir artifacts/release
 ```
 
@@ -84,7 +88,7 @@ For the ingestion path, read [crawl](src/data_pipeline/crawl.py), [process](src/
 
 ## NT539 experiments
 
-[Shared Qwen3.5-2B evaluation](data/nt539/end_to_end/qwen35/) used one base for routing and generation. On 27 answerable lists, RAG recovered 569/587 CVE occurrences. SFT and GRPO each recovered 575/587 with 25 complete lists, 575 correct citations and 37/39 exact answers including controls. Seven GRPO updates left greedy answers unchanged. Both incomplete lists involved BIND. The 27 questions cover nine distinct reference sets. [Inspect the scores](data/nt539/end_to_end/qwen35/results/table.md).
+[Shared Qwen3.5-2B evaluation](data/nt539/end_to_end/qwen35/) used one base for routing and generation. On 27 answerable lists, RAG recovered 569/587 CVE occurrences. SFT and GRPO each recovered 575/587 with 25 complete lists, 575 correct citations and 37/39 exact answers including controls. Seven GRPO updates left greedy answers unchanged. Both incomplete lists involved BIND. The 27 list questions cover nine distinct reference sets. The other 12 questions test scope handling. This archived run used the original three-product snapshot and RRF without cross-encoder reranking. [Inspect the scores](data/nt539/end_to_end/qwen35/results/table.md).
 
 [Shared Qwen2.5 follow-up](data/nt539/end_to_end/#shared-qwen25-follow-up) reran 39 application cases with one checkpoint for routing and answers. SFT and GRPO both recovered 189/587 declared CVE occurrences independent of order. Correct citations fell from 133 to 120 on a single changed response. Mean reward on the 27 lists fell from 0.0413 to 0.0095. All 39 backend decisions and 587 verified links stayed correct.
 

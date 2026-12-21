@@ -6,7 +6,9 @@
       "product": "openssh",
       "display_name": "OpenSSH",
       "aliases": [
-        "open ssh"
+        "Portable OpenSSH",
+        "OpenBSD OpenSSH",
+        "Open SSH"
       ],
       "cpe": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*",
       "versions": [
@@ -30,7 +32,34 @@
           "version": "9.9p1",
           "cpe": "cpe:2.3:a:openbsd:openssh:9.9:p1:*:*:*:*:*:*"
         }
-      ]
+      ],
+      "example_version": "9.8p1"
+    },
+    {
+      "product_id": "bind",
+      "vendor": "isc",
+      "product": "bind",
+      "display_name": "BIND",
+      "aliases": [
+        "BIND 9",
+        "BIND9"
+      ],
+      "cpe": "cpe:2.3:a:isc:bind:*:*:*:*:-:*:*:*",
+      "example_version": "9.18.19"
+    },
+    {
+      "product_id": "nginx",
+      "vendor": "f5",
+      "product": "nginx",
+      "display_name": "nginx",
+      "aliases": [
+        "nginx Open Source"
+      ],
+      "cpe": "cpe:2.3:a:f5:nginx:*:*:*:*:*:*:*:*",
+      "cpe_aliases": [
+        "cpe:2.3:a:f5:nginx_open_source:*:*:*:*:*:*:*:*"
+      ],
+      "example_version": "1.24.0"
     },
     {
       "product_id": "openvpn",
@@ -102,6 +131,20 @@
           "cpe": "cpe:2.3:o:fortinet:fortios:7.4.5:*:*:*:*:*:*:*"
         }
       ]
+    },
+    {
+      "product_id": "routeros",
+      "vendor": "mikrotik",
+      "product": "routeros",
+      "display_name": "MikroTik RouterOS",
+      "aliases": [
+        "routeros",
+        "mikrotik routeros",
+        "mikrotik"
+      ],
+      "cpe": "cpe:2.3:o:mikrotik:routeros:*:*:*:*:*:*:*:*",
+      "version_strategy": "numeric_branch_intervals",
+      "vendor_source": "mikrotik_curated"
     }
   ]
 }

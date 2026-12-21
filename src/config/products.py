@@ -36,6 +36,7 @@ class ProductProfile(BaseModel):
     cpe_aliases: tuple[str, ...] = ()
     version_strategy: Literal["numeric_branch_intervals"] = "numeric_branch_intervals"
     version_scheme: Literal["numeric", "openssh_portable"] = "numeric"
+    example_version: str | None = None
     vendor_source: str | None = None
     versions: tuple[VersionTarget, ...] = ()
 
@@ -90,6 +91,21 @@ class ProductProfile(BaseModel):
     @property
     def cpe_families(self) -> dict[tuple[str, ...], str]:
         return {tuple(cpe.split(":")[2:5]): cpe for cpe in (self.cpe, *self.cpe_aliases)}
+
+    @property
+    def version_targets(self) -> tuple[VersionTarget, ...]:
+        """Query each release under every configured CPE family."""
+        targets = []
+        for target in self.versions:
+            exact = target.cpe.split(":")
+            for family, cpe in self.cpe_families.items():
+                if family == tuple(exact[2:5]):
+                    targets.append(target)
+                else:
+                    parts = cpe.split(":")
+                    parts[5:7] = exact[5:7]
+                    targets.append(VersionTarget(version=target.version, cpe=":".join(parts)))
+        return tuple(targets)
 
     def for_version(self, version: str) -> ProductProfile:
         """Select one exact NVD target without mutating the cached catalog."""

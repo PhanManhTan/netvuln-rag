@@ -79,7 +79,7 @@ def make_engine():
 
     torch.set_num_threads(4)
     s = replace(get_settings(), processed_data_dir=(KB/"replay/processed").resolve(),
-                product_config_file=Path("src/config/products.version-gold.json"), embedding_provider="local",
+                product_config_file=Path("src/config/products.json"), embedding_provider="local",
                 embedding_model=ENCODERS["MiniLM"][0], embedding_device="cpu", qdrant_collection="control",
                 rag_retrieval_mode="hybrid_structured", rag_scope_model="qwen3.5:2b",
                 collector_url="", collector_snapshot_file=None)

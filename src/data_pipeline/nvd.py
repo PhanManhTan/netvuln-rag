@@ -22,6 +22,18 @@ from data_pipeline.schemas import CVE_PATTERN, NVDReference, SourceReference, Ve
 from data_pipeline.versioning import derive_branch
 
 
+def is_partial_crawl(manifest: dict[str, Any]) -> bool:
+    """Recognize old limited runs even when the original writer marked them completed."""
+    queries = manifest.get("version_queries") or manifest.get("cpe_queries") or []
+    return manifest.get("status") == "partial" or any(
+        row.get("stopped_early") or (
+            row.get("downloaded") is not None and row.get("total_results") is not None
+            and row["downloaded"] < row["total_results"]
+        )
+        for row in [manifest, *queries]
+    )
+
+
 NUMERIC_CNA_VERSION = re.compile(r"(?P<release>\d+(?:\.\d+)+)(?:p\d+|-[a-z][a-z0-9]*)?", re.I)
 
 
@@ -211,7 +223,7 @@ class NVDAdapter:
         save_manifest("running")
         session = self._create_session()
         try:
-            version_queries = [(target, target.cpe) for target in self.profile.versions]
+            version_queries = [(target, target.cpe) for target in self.profile.version_targets]
             for target, cpe in version_queries or [(None, name) for name in self.profile.cpe_families.values()]:
                 filters = {"cpeName": cpe, "isVulnerable": ""} if target else {"virtualMatchString": cpe}
                 query: dict[str, Any] = {
@@ -261,7 +273,7 @@ class NVDAdapter:
         finally:
             session.close()
 
-        save_manifest("completed")
+        save_manifest("partial" if any(query["stopped_early"] for query in queries) else "completed")
         return run_dir
 
     @staticmethod
@@ -297,6 +309,8 @@ class NVDAdapter:
         retrieved_at = None
         if manifest_path.is_file():
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if is_partial_crawl(manifest):
+                raise ValueError("Incomplete NVD crawl. Repeat the crawl without --limit.")
             retrieved_at = manifest.get("updated_at") or manifest.get("created_at")
             if manifest.get("version_queries") and not self.profile.versions:
                 raise ValueError("This crawl is version-specific. Repeat the same --product ID VERSION or --productlist FILE.")
@@ -343,16 +357,33 @@ class NVDAdapter:
                     raise ValueError(f"Expected a CVE object in each NVD vulnerability: {page_path}")
                 yield page_path, item["cve"]
 
+    @classmethod
+    def for_saved_run(cls, settings: Settings, profile: ProductProfile, run_dir: Path) -> NVDAdapter:
+        """Reconstruct a published single-release override without changing the catalog."""
+        manifest = json.loads((run_dir / MANIFEST_FILENAME).read_bytes())
+        if manifest.get("product_id", profile.product_id) != profile.product_id:
+            raise ValueError(f"Unexpected product in {run_dir}")
+        queries = manifest.get("version_queries") or []
+        versions = {query["version"] for query in queries}
+        if len(versions) == 1:
+            profile = profile.for_version(versions.pop())
+        elif not queries:
+            profile = profile.model_copy(update={"versions": ()})
+        return cls(settings, profile)
+
     def read_version_queries(
         self, run_dir: Path, *, require_complete: bool = False
     ) -> Iterable[tuple[VersionTarget, dict[str, tuple[Path, dict[str, Any]]]]]:
         """Read the raw CVE membership for each configured CPE from one NVD run."""
         manifest = json.loads((run_dir / MANIFEST_FILENAME).read_text(encoding="utf-8"))
+        if is_partial_crawl(manifest):
+            raise ValueError("Incomplete NVD crawl. Repeat the crawl without --limit.")
         queries = manifest.get("version_queries")
         if manifest.get("status") != "completed" or manifest.get("product_id") != self.profile.product_id or not queries:
             raise ValueError(f"{run_dir} cần là completed run crawl theo CPE từng phiên bản")
         targets = [VersionTarget(version=query["version"], cpe=query["cpe"]) for query in queries]
-        if len(targets) != len(self.profile.versions) or set(targets) != set(self.profile.versions):
+        expected_targets = self.profile.version_targets
+        if len(targets) != len(expected_targets) or set(targets) != set(expected_targets):
             raise ValueError(f"Version/CPE trong {run_dir} khác cấu hình hiện tại. Hãy crawl lại.")
         used_pages: set[str] = set()
         for target, query in zip(targets, queries, strict=True):

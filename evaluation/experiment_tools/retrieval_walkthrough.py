@@ -20,7 +20,7 @@ from rag.retrieval.retriever import Retriever
 
 SNAPSHOT = PROJECT_ROOT / "data/reference/nvd/product-kb/2026-12-11"
 NVD_PAGE = SNAPSHOT / "openssh/cves/page_0001.json"
-CATALOG = PROJECT_ROOT / "src/config/products.version-gold.json"
+CATALOG = PROJECT_ROOT / "src/config/products.json"
 MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 CVE = "CVE-2023-51384"
 SEMANTIC_QUESTION = "Which OpenSSH advisory covers incomplete destination constraints for PKCS#11 keys in ssh-agent?"

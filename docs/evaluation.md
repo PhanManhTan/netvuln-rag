@@ -32,7 +32,7 @@ Activate the project environment and install the local embedding dependencies. U
 
 ```powershell
 $env:PROCESSED_DATA_DIR = 'artifacts/nt539/data/processed'
-$env:PRODUCT_CONFIG_FILE = 'src/config/products.version-gold.json'
+$env:PRODUCT_CONFIG_FILE = 'src/config/products.json'
 $env:EMBEDDING_PROVIDER = 'local'
 $env:EMBEDDING_CACHE_DIR = 'artifacts/index/version-gold-embedding-cache'
 $env:EMBEDDING_MODEL = (Resolve-Path "$env:EMBEDDING_CACHE_DIR/models--sentence-transformers--paraphrase-multilingual-MiniLM-L12-v2/snapshots/e8f8c211226b894fcb81acc59f3b34ba3efd5f42").Path
@@ -53,7 +53,7 @@ Run the same model on the same 18 Version Gold questions in `llm_only` and `rag`
 
 ```powershell
 $env:DATA_DIR = 'artifacts/nt539/data'
-$env:PRODUCT_CONFIG_FILE = 'src/config/products.version-gold.json'
+$env:PRODUCT_CONFIG_FILE = 'src/config/products.json'
 $env:EMBEDDING_PROVIDER = 'local'
 $env:EMBEDDING_MODEL = 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'
 $env:CHUNK_MAX_TOKENS = '128'

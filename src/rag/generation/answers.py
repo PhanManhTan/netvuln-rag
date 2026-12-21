@@ -139,6 +139,36 @@ def parse_version_list_selection(text: str, evidence: dict[str, str]) -> ParsedA
     return ParsedAnswer(answer, "affected", cves, structured=True, affected_cves=cves)
 
 
+URL_PATTERN = re.compile(r"https?://[^\s<>\"']+", re.I)
+
+
+def _invalid_citations(answer: str, claims: set[str], citations: list[dict[str, str]]) -> set[str]:
+    """Check the labels following each claim, even when a line contains several claims."""
+    sources = {item["source_id"]: item for item in citations}
+    invalid = claims - {source["vulnerability_id"].upper() for source in citations}
+    for line in normalize_dashes(answer).splitlines():
+        # An NVD URL can repeat the ID. Keep offsets aligned with the original line.
+        masked = URL_PATTERN.sub(lambda match: " " * len(match[0]), line)
+        mentions = list(CVE_PATTERN.finditer(masked))
+        for index, mention in enumerate(mentions):
+            cve = mention[0].upper()
+            if cve not in claims:
+                continue
+            end = mentions[index + 1].start() if index + 1 < len(mentions) else len(line)
+            span = line[mention.end():end]
+            labels = find_citation_ids(span)
+            if not labels or any(
+                label not in sources or sources[label]["vulnerability_id"].upper() != cve
+                for label in labels
+            ):
+                invalid.add(cve)
+                continue
+            urls = {sources[label]["url"] for label in labels}
+            if any(url.rstrip(".,)]") not in urls for url in URL_PATTERN.findall(span)):
+                invalid.add(cve)
+    return invalid
+
+
 def ground_answer(
     parsed: ParsedAnswer,
     raw_answer: str,
@@ -167,18 +197,12 @@ def ground_answer(
     rejected_cves = set(find_cve_ids(parsed.answer)) - allowed_cves
     rejected_sources = cited_ids - {source["source_id"] for source in sources}
     citations = [source for source in sources if source["source_id"] in cited_ids and source.get("url")]
-    cited_cves = {source["vulnerability_id"].upper() for source in citations}
     claims = set(parsed.asserted_cves or ())
     abstained = parsed.verdict == "insufficient_evidence" and not claims
     if not abstained:
         claims.update(find_cve_ids(parsed.answer))
-    missing = claims - cited_cves
-    for line in parsed.answer.splitlines():
-        labels = find_citation_ids(line)
-        if labels:
-            supported = {source["vulnerability_id"].upper() for source in citations if source["source_id"] in labels}
-            missing.update((set(find_cve_ids(line)) & claims) - supported)
-    links = {link.rstrip(".,)]") for link in re.findall(r"""https?://[^\s<>"']+""", parsed.answer, re.I)}
+    missing = _invalid_citations(parsed.answer, claims, citations)
+    links = {link.rstrip(".,)]") for link in URL_PATTERN.findall(parsed.answer)}
     rejected_links = links - {source["url"] for source in citations}
     if rejected_cves or rejected_sources or rejected_links or missing or (not abstained and not citations):
         return {

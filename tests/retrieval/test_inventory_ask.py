@@ -28,7 +28,7 @@ def device_api(tmp_path, monkeypatch):
     settings = Settings(
         collector_url="", collector_snapshot_file=inventory_file, collector_max_age_seconds=60,
         processed_data_dir=tmp_path / "processed", product_config_file=DEFAULT_PRODUCT_CONFIG,
-        default_product_id="fortios",
+        default_product_id="fortios", rag_retrieval_mode="default",
     )
     rule = VersionRule(source_id="vendor", authority="vendor", status="affected", exact_versions=("9.7p1",), literal_exact=True,
                        fixed_versions=("9.8p1",), evidence_text="OpenSSH 9.7p1 is affected. OpenSSH 9.8p1 fixes this CVE.")
@@ -171,3 +171,15 @@ def test_ask_reads_updated_mock_inventory_without_restarting(device_api, monkeyp
         assert after["device"]["version"] == "9.8p1"
         assert all(match["status"] != "affected" for match in after["matches"])
         assert llm.generate.call_count == 1
+
+
+def test_inventory_does_not_override_multiple_products(device_api):
+    client, llm, observe, _ = device_api
+    observe()
+    result = client.post("/ask", json={
+        "question": "Which CVEs affect OpenSSH 9.7p1 and nginx 1.24.0 on SSH-A?"
+    }).json()
+    assert result["status"] == "clarification_needed"
+    assert result["routing_reason"] == "multiple_targets"
+    assert result["citations"] == []
+    llm.generate.assert_not_called()

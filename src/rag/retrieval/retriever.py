@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import replace
-from functools import cached_property
+from functools import cached_property, lru_cache
 from pathlib import Path
 from threading import Lock
 from typing import TYPE_CHECKING, Any
@@ -26,6 +26,37 @@ if TYPE_CHECKING:
 
 
 RRF_RANK_OFFSET = 60
+RERANKER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+RERANKER_REVISION = "1427fd652930e4ba29e8149678df786c240d8825"
+
+
+def ranking_metadata(settings: Settings) -> dict[str, Any]:
+    return {
+        "rrf_offset": RRF_RANK_OFFSET,
+        "reranker": settings.rag_reranker,
+        "model": RERANKER_MODEL if settings.rag_reranker == "cross_encoder" else None,
+        "revision": RERANKER_REVISION if settings.rag_reranker == "cross_encoder" else None,
+    }
+
+
+@lru_cache(maxsize=2)
+def _cross_encoder(device: str | None, cache: Path | None):
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(RERANKER_MODEL, revision=RERANKER_REVISION, device=device, cache_folder=cache)
+
+
+def _rerank_verified(question: str, results: list[SearchResult], settings: Settings) -> list[SearchResult]:
+    """Only reorder verified evidence. Never use model output as a CVE or URL."""
+    if not results or settings.rag_reranker == "none":
+        return results
+    ranker = _cross_encoder(settings.embedding_device, settings.embedding_cache_dir)
+    scores = ranker.predict([(question, hit.text) for hit in results], show_progress_bar=False)
+    scored = [
+        replace(hit, payload={**hit.payload, "pre_rerank_position": position, "rerank_score": float(score)})
+        for position, (hit, score) in enumerate(zip(results, scores, strict=True), 1)
+    ]
+    return sorted(scored, key=lambda hit: hit.payload["rerank_score"], reverse=True)
 
 
 def format_evidence_context(
@@ -86,7 +117,7 @@ class Retriever:
         snapshot_paths: dict[str, list[Path]] | None = None,
         client: QdrantClient | None = None,
         embedding_model: SentenceTransformer | None = None,
-        rank_structured: bool = False,
+        rank_structured: bool = True,
     ) -> None:
         self.settings = settings or get_settings()
         self.catalog = get_product_catalog(self.settings.product_config_file)
@@ -179,7 +210,7 @@ class Retriever:
         limit = top_k if top_k is not None else self.settings.top_k
         if limit < 1:
             raise ValueError("top_k phải lớn hơn 0")
-        if query.needs_filter_clarification:
+        if query.multiple_targets or query.needs_filter_clarification:
             return SearchBundle(query, [], [])
         if scope_to_product and query.product_id and self._snapshot_paths is None:
             paths = processed_snapshot_paths(self.settings, product_id=query.product_id)
@@ -223,6 +254,10 @@ class Retriever:
         unverified = self._unverified_candidates(query, limit)
         if structured:
             results = self._confirmed_inventory(query, decisions)
+            if self.rank_structured:
+                results = _rerank_verified(query.original, results, self.settings)
+                order = {hit.vulnerability_id: i for i, hit in enumerate(results)}
+                decisions.sort(key=lambda item: order.get(item.vulnerability_id, len(order)))
         else:
             results = self._ranked_version_evidence(query, decisions, limit)
         return SearchBundle(query, results, decisions, unverified)

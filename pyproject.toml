@@ -38,7 +38,7 @@ evaluation = "evaluation"
 infra = "infra"
 
 [tool.setuptools.package-data]
-config = ["products*.json"]
+config = ["products.json"]
 evaluation = [
   "datasets/*.py", "datasets/*.json", "datasets/*.jsonl",
   "benchmarks/*.py", "scoring/*.py", "scoring/*.json", "experiment_tools/*.py",

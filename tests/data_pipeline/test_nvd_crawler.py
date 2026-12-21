@@ -24,7 +24,7 @@ from evaluation.dataset import load_questions
 
 
 def test_nginx_cpe_alias_is_normalized_under_the_shared_product(tmp_path: Path) -> None:
-    nginx = get_product_catalog(Path("src/config/products.version-gold.json")).by_id("nginx")
+    nginx = get_product_catalog(Path("src/config/products.json")).by_id("nginx")
     adapter = NVDAdapter(make_settings(tmp_path), nginx)
     cve = adapter._normalize({
         "id": "CVE-2024-0001",
@@ -133,7 +133,14 @@ def test_crawl_paginates_and_respects_record_limit(
     assert (run_dir / "page_0002.json").exists()
 
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["status"] == "completed"
+    assert manifest["status"] == "partial"
+    with pytest.raises(ValueError, match="--limit"):
+        adapter.process(run_dir, tmp_path / "partial.jsonl")
+    with pytest.raises(ValueError, match="--limit"):
+        process_cli.select_run(tmp_path, run_dir.name)
+    (run_dir / "manifest.json").write_text(json.dumps({**manifest, "status": "completed"}))
+    with pytest.raises(FileNotFoundError):
+        process_cli.select_run(tmp_path, "latest")
     assert manifest["requested_limit"] == 3
     assert manifest["downloaded"] == 3
     assert manifest["total_results"] == 10
@@ -350,7 +357,7 @@ def test_exact_cpe_crawl_drives_retrieval_and_evaluation(tmp_path: Path, monkeyp
     assert shared not in semantic["question"] and first_only not in semantic["question"]
     assert sum(row["question_type"] == "semantic" for row in rows.values()) == 1
 
-    retriever = Retriever(settings)
+    retriever = Retriever(replace(settings, rag_retrieval_mode="default"))
     monkeypatch.setattr(retriever, "_hybrid_search", lambda *args: pytest.fail("Unexpected dense search"))
     bundle = retriever.search(inventory["question"])
     assert {result.vulnerability_id for result in bundle.results} == {shared, first_only}
@@ -404,7 +411,7 @@ def test_evaluation_rejects_truncated_version_crawl(tmp_path: Path, monkeypatch:
 
     run_dir = adapter.crawl(CrawlOptions(limit=1))
 
-    with pytest.raises(ValueError, match="bỏ --limit"):
+    with pytest.raises(ValueError, match="--limit"):
         build_questions.build_raw_questions(adapter, run_dir, {})
 
 
@@ -429,17 +436,20 @@ def test_one_release_uses_the_same_target_for_crawl_and_process(tmp_path, monkey
     assert session.calls[0]["params"]["cpeName"] == "cpe:2.3:a:openbsd:openssh:9.7:p1:*:*:*:*:*:*"
     path, = process_cli.processed_snapshot_paths(settings)["structured"]
     assert json.loads(path.read_bytes())["nvd_query_versions"] == ["9.7p1"]
+    product, = process_cli.load_processed_manifest(settings)["products"]
+    assert product["query_versions"] == ["9.7p1"]
+    assert "openssh [9.7p1]" in process_cli.format_product_summary(product)
 
     # A product-wide profile must not silently accept the one-release snapshot.
-    wide = replace(settings, product_config_file=Path("src/config/products.version-gold.json"))
+    wide = get_product_catalog().by_id("openssh").model_copy(update={"versions": ()})
     with pytest.raises(ValueError, match="version-specific"):
-        process_cli.process_data(["openssh"], settings=wide)
+        process_cli.process_data([wide], settings=settings)
 
 
 def test_productlist_overrides_configured_catalog(monkeypatch, tmp_path):
     settings = make_settings(tmp_path)
     monkeypatch.setattr(crawl, "get_settings", lambda: settings)
-    path = Path("src/config/products.version-gold.json")
+    path = Path("src/config/products.json")
     selected = []
 
     def capture(profile, output, limit, settings):
@@ -450,7 +460,7 @@ def test_productlist_overrides_configured_catalog(monkeypatch, tmp_path):
     monkeypatch.setattr(crawl, "crawl_product", capture)
     monkeypatch.setattr("sys.argv", ["crawl", "--productlist", str(path)])
     assert crawl.main() == 0
-    assert selected == ["openssh", "bind", "nginx"]
+    assert selected == ["openssh", "bind", "nginx", "openvpn", "fortios", "routeros"]
 
 
 def test_catalog_output_is_a_raw_root_readable_by_process(tmp_path, monkeypatch):
@@ -458,7 +468,7 @@ def test_catalog_output_is_a_raw_root_readable_by_process(tmp_path, monkeypatch)
     for module in (crawl, process_cli):
         monkeypatch.setattr(module, "get_settings", lambda: settings)
     catalog = tmp_path / "products.json"
-    profiles = get_product_catalog(Path("src/config/products.version-gold.json")).products[:2]
+    profiles = tuple(p.model_copy(update={"versions": ()}) for p in get_product_catalog().products[:2])
     catalog.write_text(ProductCatalog(products=profiles).model_dump_json(), encoding="utf-8")
     session = FakeSession([
         FakeResponse({"totalResults": 1, "vulnerabilities": [vulnerability("CVE-2024-0001")]})
@@ -474,6 +484,8 @@ def test_catalog_output_is_a_raw_root_readable_by_process(tmp_path, monkeypatch)
     manifest = json.loads((data / "processed/normalized-manifest.json").read_bytes())
     assert [p["product_id"] for p in manifest["products"]] == ["openssh", "bind"]
     for product in manifest["products"]:
+        assert product["query_versions"] == []
+        assert "[no version filter]" in process_cli.format_product_summary(product)
         run = data / "raw" / product["product_id"] / "nvd" / product["input_runs"]["nvd"]
         assert json.loads((run / "manifest.json").read_bytes())["downloaded"] == product["record_count"] == 1
 
@@ -499,3 +511,52 @@ def test_bad_selection_stops_before_crawl(monkeypatch, args):
     with pytest.raises(SystemExit) as exc:
         crawl.main()
     assert exc.value.code == 2
+
+
+def test_catalog_pipeline_processes_all_six_products(tmp_path, monkeypatch):
+    settings = replace(make_settings(tmp_path), artifacts_dir=tmp_path / "artifacts")
+    session = FakeSession([
+        FakeResponse({"totalResults": 1, "vulnerabilities": [vulnerability(
+            f"CVE-2024-{1000+i}", descriptions=[{"lang": "en", "value": "Example advisory."}]
+        )]})
+        for i in range(20)
+    ])
+    monkeypatch.setattr(NVDAdapter, "_create_session", lambda self: session)
+    monkeypatch.setattr(prepare, "get_settings", lambda: settings)
+    monkeypatch.setattr("sys.argv", ["prepare", "--productlist", "src/config/products.json", "--skip-index"])
+    assert prepare.main() == 0
+    products = process_cli.load_processed_manifest(settings)["products"]
+    assert {p["product_id"]: p["record_count"] for p in products} == {
+        "openssh": 5, "openvpn": 5, "fortios": 6, "bind": 1, "nginx": 2, "routeros": 1,
+    }
+    assert all(p["chunk_count"] >= p["record_count"] for p in products)
+    assert sum("cpeName" in call["params"] for call in session.calls) == 16
+    assert sum("virtualMatchString" in call["params"] for call in session.calls) == 4
+    monkeypatch.setattr(build_questions, "get_settings", lambda: settings)
+    monkeypatch.setattr("sys.argv", ["build_questions", "--from-processed"])
+    assert build_questions.main() == 0
+    rows = load_questions(settings.evaluation_questions_file)
+    assert {row["product_id"] for row in rows} == {p["product_id"] for p in products}
+    assert sum(row["question_type"] == "version_inventory" for row in rows) == 16
+
+
+def test_exact_nginx_unions_aliases_and_builds_one_inventory_question(tmp_path, monkeypatch):
+    nginx = get_product_catalog().by_id("nginx").for_version("1.24.0")
+    adapter = NVDAdapter(make_settings(tmp_path), nginx)
+    shared, alias_only = "CVE-2024-0001", "CVE-2024-0002"
+    session = FakeSession([
+        FakeResponse({"totalResults": 1, "vulnerabilities": [vulnerability(shared)]}),
+        FakeResponse({"totalResults": 2, "vulnerabilities": [vulnerability(shared), vulnerability(alias_only)]}),
+    ])
+    monkeypatch.setattr(adapter, "_create_session", lambda: session)
+    run = adapter.crawl(CrawlOptions(limit=2))
+    assert json.loads((run / "manifest.json").read_bytes())["status"] == "completed"
+    assert [call["params"]["cpeName"].split(":")[4:6] for call in session.calls] == [
+        ["nginx", "1.24.0"], ["nginx_open_source", "1.24.0"],
+    ]
+    output = tmp_path / "records.jsonl"
+    assert adapter.process(run, output) == 2
+    assert all(json.loads(line)["nvd_query_versions"] == ["1.24.0"] for line in output.read_bytes().splitlines())
+    rows = build_questions.build_raw_questions(adapter, run, {})
+    inventory, = [row for row in rows if row["question_type"] == "version_inventory"]
+    assert inventory["expected_cves"] == [shared, alias_only]

@@ -86,7 +86,11 @@ def run_retrieval(model, tokenizer, model_name, *, smoke=False):
         actions=classify(messages,model,tokenizer)
 
     index=IndexInput.model_validate_json((DATA/"points.json").read_bytes())
-    settings=Settings(processed_data_dir=DATA/"processed",product_config_file=DATA/"src/config/products.version-gold.json",
+    catalog = DATA / "src/config/products.json"
+    if not catalog.exists():
+        # The immutable 2026 evaluation archive predates the shared catalog.
+        catalog, = catalog.parent.glob("products.*.json")
+    settings=Settings(processed_data_dir=DATA/"processed",product_config_file=catalog,
         embedding_provider="local",embedding_model=index.embedding_model,embedding_device="cpu",
         qdrant_collection="nt539-evaluation",rag_retrieval_mode="hybrid_structured",rag_scope_model=model_name,
         collector_url="",collector_snapshot_file=None,top_k=20,min_score=0.0)

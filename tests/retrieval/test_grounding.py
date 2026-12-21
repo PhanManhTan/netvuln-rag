@@ -15,6 +15,12 @@ from rag.retrieval.retriever import Retriever
     ("answer", "status", "citations"),
     [
         ("CVE‑2024‑0001 is affected 【 S1 】.", "answered", ["S1"]),
+        ("CVE-2024-0002 [S2], CVE-2024-0001 [S1]", "answered", ["S1", "S2"]),
+        ("CVE-2024-0001 [S2], CVE-2024-0002 [S1]", "insufficient_evidence", []),
+        ("CVE-2024-0001 [S1] [S2]", "insufficient_evidence", []),
+        ("CVE-2024-0001 [S1] and CVE-2024-0001", "insufficient_evidence", []),
+        ("CVE-2024-0001\n[S1]", "insufficient_evidence", []),
+        ("CVE-2024-0001 [S1] https://example.test/second CVE-2024-0002 [S2]", "insufficient_evidence", []),
         ("CVE-2024-0001 is affected.", "insufficient_evidence", []),
         ("CVE-2024-0001 is affected [S2].", "insufficient_evidence", []),
         ("CVE-2024-0001 [S2]\nCVE-2024-0002 [S1]", "insufficient_evidence", []),

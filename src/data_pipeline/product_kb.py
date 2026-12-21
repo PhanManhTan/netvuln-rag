@@ -21,12 +21,18 @@ def process_product_snapshot(snapshot: Path, settings: Settings) -> list[dict]:
 
     def build(staged: Settings) -> list[dict]:
         products = []
-        for profile in get_product_catalog(staged.product_config_file).products:
+        # Replay only products whose files are pinned in this historical snapshot.
+        catalog = get_product_catalog(staged.product_config_file)
+        pinned = {name.split("/")[0] for name in hashes if name.endswith("/cves/manifest.json")}
+        if not pinned or pinned - {profile.product_id for profile in catalog.products}:
+            raise ValueError("Expected a pinned product-only crawl for known products")
+        for profile in catalog.products:
             product = profile.product_id
+            if product not in pinned:
+                continue
+            profile = profile.model_copy(update={"versions": ()})
             raw = snapshot / product / "cves"
             relative = f"{product}/cves"
-            if profile.versions or f"{relative}/manifest.json" not in hashes:
-                raise ValueError(f"Expected a pinned product-only crawl for {product}")
             crawl = json.loads((raw / "manifest.json").read_bytes())
             queries = crawl.get("cpe_queries", [{**crawl, "cpe": crawl.get("target_cpe")}])
             pages = {page.name for page in raw.glob("page_*.json")}
@@ -58,6 +64,7 @@ def process_product_snapshot(snapshot: Path, settings: Settings) -> list[dict]:
             row = {
                 "product_id": product,
                 "input_runs": {"nvd": snapshot.name},
+                "query_versions": [],
                 "record_count": len(records),
                 "structured_path": path.relative_to(staged.processed_data_dir).as_posix(),
                 "structured_sha256": _sha256(path),

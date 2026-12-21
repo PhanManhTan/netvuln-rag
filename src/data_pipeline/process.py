@@ -16,7 +16,7 @@ from uuid import uuid4
 from config.products import ProductProfile, add_product_arguments, get_product_catalog, select_products
 from config.settings import MANIFEST_FILENAME, ChunkOptions, Settings, add_storage_arguments, get_settings
 from data_pipeline.chunker import create_chunks
-from data_pipeline.nvd import get_source_adapter, write_json_file
+from data_pipeline.nvd import get_source_adapter, is_partial_crawl, write_json_file
 from data_pipeline.schemas import (
     CuratedRouterOSAdvisory,
     SourceReference,
@@ -110,6 +110,8 @@ def select_run(source_dir: Path, run: str) -> Path:
         if not selected.is_dir():
             raise FileNotFoundError(f"Run không tồn tại: {selected}")
         manifest = json.loads((selected / MANIFEST_FILENAME).read_text(encoding="utf-8"))
+        if is_partial_crawl(manifest):
+            raise ValueError(f"Incomplete NVD crawl: {selected}. Repeat the crawl without --limit.")
         if manifest.get("status") != "completed":
             raise ValueError(f"Run chưa crawl thành công: {selected}")
         return selected
@@ -122,7 +124,7 @@ def select_run(source_dir: Path, run: str) -> Path:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        if manifest.get("status") == "completed":
+        if manifest.get("status") == "completed" and not is_partial_crawl(manifest):
             candidates.append(directory)
     if not candidates:
         raise FileNotFoundError(f"Không có completed run trong {source_dir}")
@@ -356,6 +358,7 @@ def _normalize_product(
     return {
         "product_id": profile.product_id,
         "input_runs": input_runs,
+        "query_versions": [target.version for target in profile.versions],
         "record_count": len(records),
         "structured_path": structured_path.relative_to(selected.processed_data_dir).as_posix(),
         "structured_sha256": _sha256(structured_path),
@@ -493,7 +496,9 @@ def add_chunk_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--chunk-sections", help="Comma-separated sections from overview, applicability, and remediation"
     )
-    parser.add_argument(
+    limits = parser.add_mutually_exclusive_group()
+    limits.add_argument("--chunk-max-tokens", type=int, help="Maximum tokenizer length including special tokens")
+    limits.add_argument(
         "--chunk-max-chars", type=int, help="Maximum characters per chunk (0 keeps each section whole)"
     )
     parser.add_argument(
@@ -501,16 +506,22 @@ def add_chunk_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _has_chunk_options(args: argparse.Namespace) -> bool:
+    values = (args.chunk_sections, args.chunk_max_chars, args.chunk_max_tokens, args.chunk_overlap_chars)
+    return any(value is not None for value in values)
+
+
 def apply_chunk_arguments(
     parser: argparse.ArgumentParser, args: argparse.Namespace, settings: Settings
 ) -> Settings:
     try:
-        if args.chunk_sections is None and args.chunk_max_chars is None and args.chunk_overlap_chars is None:
+        if not _has_chunk_options(args):
             chunking = settings.resolve_chunking()
         else:
             chunking = ChunkOptions.from_env(
                 sections=args.chunk_sections,
                 max_chars=args.chunk_max_chars,
+                max_tokens=args.chunk_max_tokens,
                 overlap_chars=args.chunk_overlap_chars,
             )
         return replace(settings, chunking=chunking)
@@ -547,9 +558,7 @@ def _build_parser() -> argparse.ArgumentParser:
 def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     """Check stage and input combinations before writing any files."""
     chunking_only = args.chunks_only or args.rechunk
-    has_chunk_options = any(
-        value is not None for value in (args.chunk_sections, args.chunk_max_chars, args.chunk_overlap_chars)
-    )
+    has_chunk_options = _has_chunk_options(args)
     if (args.file is None) != (args.output is None):
         parser.error("--file and --output must be used together")
     if args.file is not None and (
@@ -562,7 +571,7 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
     if args.product_snapshot and (
         args.product or args.all_products or args.run is not None or chunking_only or args.normalize_only
     ):
-        parser.error("--product-snapshot uses the complete catalog and builds both records and chunks")
+        parser.error("--product-snapshot uses the products in the snapshot and builds both records and chunks")
     if (args.file is not None or args.normalize_only) and has_chunk_options:
         parser.error("Chunk arguments apply to stages that build chunks")
 
@@ -591,6 +600,14 @@ def _run_stage(
     return process_data(profiles, run, settings, normalize_only=args.normalize_only)
 
 
+def format_product_summary(result: dict[str, Any]) -> str:
+    """Report the crawl scope separately from any later release matching."""
+    versions = result.get("query_versions")
+    scope = "scope unavailable" if versions is None else ", ".join(versions) or "no version filter"
+    chunks = f", {result['chunk_count']} chunks" if "chunk_count" in result else ""
+    return f"{result['product_id']} [{scope}]: {result['record_count']} records{chunks}"
+
+
 def main() -> int:
     settings = get_settings()
     parser = _build_parser()
@@ -609,8 +626,7 @@ def main() -> int:
         parser.error(str(exc))
 
     for result in results:
-        chunks = f", {result['chunk_count']} chunks" if "chunk_count" in result else ""
-        print(f"{result['product_id']}: {result['record_count']} records{chunks}")
+        print(format_product_summary(result))
     return 0
 
 

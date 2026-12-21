@@ -21,6 +21,8 @@ DEFAULT_PRODUCT_CONFIG = PACKAGE_ROOT / "config" / "products.json"
 MANIFEST_FILENAME = "manifest.json"
 CHUNK_SECTIONS = ("overview", "applicability", "remediation")
 EMBEDDING_PROVIDERS = ("local", "qdrant_cloud")
+RETRIEVAL_MODES = ("default", "vector_only", "hybrid_cpe", "hybrid_structured")
+RERANKERS = ("none", "cross_encoder")
 
 
 def _resolve_project_path(path: Path) -> Path:
@@ -58,6 +60,12 @@ def add_storage_arguments(parser: ArgumentParser, *, artifacts: bool = False) ->
         parser.add_argument("--artifacts-dir", type=Path, help="Override ARTIFACTS_DIR (relative to the repository root or absolute)")
 
 
+def add_ranking_arguments(parser: ArgumentParser, *, include_mode: bool = True) -> None:
+    if include_mode:
+        parser.add_argument("--retrieval-mode", choices=RETRIEVAL_MODES, help="Override RAG_RETRIEVAL_MODE")
+    parser.add_argument("--reranker", choices=RERANKERS, help="Override RAG_RERANKER for structured version lists")
+
+
 def add_qdrant_arguments(parser: ArgumentParser) -> None:
     parser.add_argument("--qdrant-url", type=str.strip, help="Override QDRANT_URL for this run")
     parser.add_argument("--qdrant-collection", type=str.strip, help="Override QDRANT_COLLECTION for this run")
@@ -86,15 +94,21 @@ class ChunkOptions:
     @classmethod
     def from_env(
         cls, *, sections: str | None = None, max_chars: int | None = None, overlap_chars: int | None = None,
+        max_tokens: int | None = None,
     ) -> ChunkOptions:
         selected = sections if sections is not None else os.getenv("CHUNK_SECTIONS")
         limit = max_chars if max_chars is not None else os.getenv("CHUNK_MAX_CHARS")
         overlap = overlap_chars if overlap_chars is not None else os.getenv("CHUNK_OVERLAP_CHARS")
+        # Explicit CLI limits switch splitters even when the other one is configured in .env.
+        if max_tokens is not None:
+            limit, overlap = max_chars, overlap_chars
+        elif max_chars is None and os.getenv("CHUNK_MAX_TOKENS"):
+            max_tokens = int(os.environ["CHUNK_MAX_TOKENS"])
         return cls(
             sections=tuple(part.strip().lower() for part in selected.split(",")) if selected is not None else None,
             max_chars=int(limit) if limit is not None else None,
             overlap_chars=int(overlap) if overlap is not None else None,
-            max_tokens=int(os.environ["CHUNK_MAX_TOKENS"]) if os.getenv("CHUNK_MAX_TOKENS") else None,
+            max_tokens=max_tokens,
         )
 
     def to_manifest(self) -> dict[str, object]:
@@ -239,8 +253,9 @@ class Settings:
         default_factory=lambda: os.getenv("OPENAI_MODEL", "").strip()
     )
 
-    top_k: int = field(default_factory=lambda: int(os.getenv("TOP_K", "5")))
-    rag_retrieval_mode: str = field(default_factory=lambda: os.getenv("RAG_RETRIEVAL_MODE", "default"))
+    top_k: int = field(default_factory=lambda: int(os.getenv("TOP_K", "20")))
+    rag_retrieval_mode: str = field(default_factory=lambda: os.getenv("RAG_RETRIEVAL_MODE", "hybrid_structured"))
+    rag_reranker: str = field(default_factory=lambda: os.getenv("RAG_RERANKER", "cross_encoder").strip().lower())
     rag_scope_model: str = field(default_factory=lambda: os.getenv("RAG_SCOPE_MODEL", "").strip())
     min_score: float = field(default_factory=lambda: float(os.getenv("MIN_SCORE", "0")))
     llm_max_output_tokens: int = field(
@@ -265,8 +280,10 @@ class Settings:
     chunking: ChunkOptions | None = None
 
     def __post_init__(self) -> None:
-        if self.rag_retrieval_mode not in {"default", "vector_only", "hybrid_cpe", "hybrid_structured"}:
+        if self.rag_retrieval_mode not in RETRIEVAL_MODES:
             raise ValueError(f"Unknown RAG_RETRIEVAL_MODE: {self.rag_retrieval_mode}")
+        if self.rag_reranker not in RERANKERS:
+            raise ValueError(f"Unknown RAG_RERANKER: {self.rag_reranker}")
         if self.embedding_device == "auto":
             object.__setattr__(self, "embedding_device", None)
         for name, value in (

@@ -313,17 +313,26 @@ def build_raw_questions(
     semantic_per_product: int | None = None,
 ) -> list[dict[str, Any]]:
     profile = adapter.profile
-    snapshots = []
+    if not profile.versions:
+        # Broad queries provide descriptions and weaknesses, never release membership labels.
+        records = {raw["id"].upper(): raw for _, raw in adapter.read_product_records(run_dir)}
+        rows = _build_content_questions(profile, records, famous, details_per_product, semantic_per_product)
+        return [{**row, "raw_run_id": run_dir.name} for row in rows]
+
+    members = {target.version: set() for target in profile.versions}
+    cpes = {target.version: [] for target in profile.versions}
     raw_records: dict[str, dict[str, Any]] = {}
     for target, records in adapter.read_version_queries(run_dir, require_complete=True):
-        snapshots.append((target, sorted(records)))
+        members[target.version].update(records)
+        cpes[target.version].append(target.cpe)
         for cve, (_, raw) in records.items():
             raw_records.setdefault(cve, raw)
     rows: list[dict[str, Any]] = []
+    snapshots = [(target, sorted(members[target.version])) for target in profile.versions]
     for index, (target, cves) in enumerate(snapshots):
         identifier = f"{profile.product_id}-{target.version}"
         notes = (
-            f"NVD isVulnerable query for {target.cpe}. Review against original CVE records. "
+            f"NVD isVulnerable query for {', '.join(cpes[target.version])}. Review against original CVE records. "
             "Labels express saved query membership, not unconditional impact on every deployment."
         )
         urls = [cve_url(cve) for cve in cves]
@@ -355,7 +364,7 @@ def build_raw_questions(
                 rows[-1]["label_basis"] = "absence_from_complete_nvd_query"
                 rows[-1]["label_evidence"] = [{
                     "source_url": cve_url(missing),
-                    "excerpt": f"Saved complete query for {target.cpe} did not return {missing}; it was returned for {neighbor.cpe}. This supports abstention only, not not_affected.",
+                    "excerpt": f"Saved queries for {', '.join(cpes[target.version])} did not return {missing}. It was returned for release {neighbor.version}. This supports abstention only, not not_affected.",
                 }]
                 break
     rows.extend(_build_content_questions(profile, raw_records, famous, details_per_product, semantic_per_product))
@@ -452,17 +461,16 @@ def main() -> int:
             parser.error("No selected products in the published snapshot")
     famous = load_famous_review_list(args.famous_list)
     rows: list[dict[str, Any]] = []
-    versioned = [profile for profile in profiles if profile.versions]
-    if versioned:
-        if len(versioned) != len(profiles):
-            parser.error("Hãy dùng --product nếu catalog trộn crawl theo product và theo version")
-        for profile in versioned:
+    if args.from_processed or any(profile.versions for profile in profiles):
+        for profile in profiles:
             run = processed_runs.get(profile.product_id) if args.from_processed else args.run
             if not run or (args.from_processed and run == "latest"):
                 parser.error(f"The published snapshot has no pinned NVD run for {profile.product_id}")
             run_dir = select_run(settings.raw_product_source_dir(profile.product_id, "nvd"), run)
+            adapter = (NVDAdapter.for_saved_run(settings, profile, run_dir)
+                       if args.from_processed else NVDAdapter(settings, profile))
             rows.extend(build_raw_questions(
-                NVDAdapter(settings, profile), run_dir, famous, args.checks_per_version,
+                adapter, run_dir, famous, args.checks_per_version,
                 details_per_product=args.details_per_product, semantic_per_product=args.semantic_per_product,
             ))
     else:

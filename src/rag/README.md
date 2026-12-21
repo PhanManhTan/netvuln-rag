@@ -20,7 +20,11 @@ Read the request path in this order.
 | “Which advisory covers incomplete destination constraints in OpenSSH?” | Rank chunks with BM25 and vector search, then combine the ranks with RRF |
 | “Is our SSH server affected by CVE-2023-51384?” | Read its observed software version from the Collector before checking the advisory |
 
-The default `TOP_K=5` controls the ranked shortlist. Version-rule lookups can return a longer list when the request calls for all matching evidence.
+The default `hybrid_structured` path uses `TOP_K=20` for the BM25 and dense shortlist. RRF prioritizes candidates independently of the router. Version rules select all confirmed records, including matches outside the shortlist. The cross-encoder scores only those verified records. `--reranker none` keeps the order before that step. The RAG builds the complete cited list in code and can ask the LLM for a short summary. The original question is preserved when a prompt is built.
+
+The router receives device names, aliases, groups and which products have known running versions when a Collector inventory is available. The application resolves the actual release from the selected service. A request such as "Which CVEs affect OpenSSH 9.8p1 and nginx 1.24.0?" needs two evidence sets. The current lookup accepts one target, so it returns `clarification_needed` before searching. Two distinct releases of one product behave the same way.
+
+For generated prose, attach each citation after its CVE on the same line, before the next CVE. For example, `CVE-2024-0002 [S2], CVE-2024-0001 [S1]` is valid when each label points to the corresponding ID. Exchanging the labels invalidates both claims. The validator checks IDs, labels and supplied URLs. It does not establish the accuracy of every sentence in a summary.
 
 Generation requests a JSON envelope with a separate `verdict`, `answer`, and `asserted_cves`. The API and CLI display the explanation as text; evaluation uses the explicit verdict rather than scanning recommendations for phrases such as “not affected.” Saved responses retain the raw model output and identify structured versus legacy text. Malformed JSON is an output error. Filtered CVEs/citations and conclusions that contradict a structured version decision remain available in the audit fields and do not count as correct abstentions.
 

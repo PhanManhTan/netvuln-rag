@@ -4,7 +4,7 @@ Run `python scripts/fetch_data.py` from the project root once to restore the [pi
 
 For the paired NT539 comparison, follow the [Version Gold export and evaluation commands](../docs/evaluation.md). The `llm_only` baseline receives the question without retrieved evidence. The runner extracts URLs from its answer, measures exact citation sets, and reports scores on all attempted pairs alongside the successful subset. Missing global CVE catalogs leave nonexistent-ID metrics undefined.
 
-The benchmark uses the same model and questions across the selected modes. With the default catalog, the builder generates draft questions and expected answers from the raw NVD snapshot.
+The benchmark uses the same model and questions across the selected modes. With `--from-processed`, the builder uses pinned raw runs. Exact queries supply draft release labels. Product-wide queries supply description and weakness questions. NVD queries for multiple CPE families of the same release contribute to one deduplicated reference set.
 
 ## Find the code
 
@@ -132,13 +132,13 @@ python evaluation/benchmarks/version_benchmark.py \
   --embedding-path <local-model-snapshot> --out <run-dir> --show-answers
 ```
 
-The KB uses complete product-wide NVD CPE crawls and supplemental NVD records whose CPE configurations are missing. The runner checks the KB manifests and builds the production chunks and Qdrant index from that input. The answer snapshot supplies questions and rubric data. `src/config/products.version-gold.json` supplies both nginx CPE families to normalization and parsing. Use the `2026-12-11-expanded` answer snapshot as a separate cohort. Use `--questions` to run held-out wording against the same answer cases.
+The KB uses complete product-wide NVD CPE crawls and supplemental NVD records whose CPE configurations are missing. The runner checks the KB manifests and builds the production chunks and Qdrant index from that input. The answer snapshot supplies questions and rubric data. `src/config/products.json` supplies both nginx CPE families to normalization and parsing. Use the `2026-12-11-expanded` answer snapshot as a separate cohort. Use `--questions` to run held-out wording against the same answer cases.
 
 The applicability matcher retains unconditional wildcard CPEs with no version bounds. Two of the 30 OpenSSH 9.8p1 matches in this KB came from such rules. Applicability that depends on an unmodeled environment or deployment condition requires review. In the expanded gold, nginx 1.26.3 has 29 confirmed CVEs after resolving both CPE families.
 
 The [source review](scoring/version_gold_source_review.json) marks CVE-2024-6387 as a conflict for Portable OpenSSH 9.8p1. The benchmark keeps its frozen NVD CPE membership for retrieval metrics and omits it from both sides of the applicability F1 calculation. QA100 v2 checks the source conflict separately in A05.
 
-The benchmark calls `RAG.ask()` directly in Python. FastAPI `/ask` uses the same entry point for interactive demos. Set `RAG_RETRIEVAL_MODE=hybrid_structured` to select the structured version inventory in the demo.
+The benchmark and FastAPI `/ask` use `RAG.ask()`. The query CLI, demo and structured QA benchmarks use the same retriever. The default shortlist is 20 and the default reranker is `cross_encoder`. Run the structured condition twice with the same inputs, different output folders and `--reranker none` versus `--reranker cross_encoder` to isolate its effect. Version and QA100 manifests record the ranking settings. Frozen experiments keep their recorded inputs and original scores.
 
 The default run compares dense retrieval, CPE-filtered BM25 and dense retrieval, and the structured inventory. The structured answer shows the full list of confirmed matches and canonical NVD citations. The evidence budget applies to the model summary. Select `--modes hybrid_structured --skip-summary` to verify the structured inventory independently of generation. Both CPE modes rank records with missing configurations separately and report their review coverage. The report includes retrieved and prompted CVE IDs, answer quality by question type, and paraphrase consistency by case.
 

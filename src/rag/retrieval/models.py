@@ -28,6 +28,7 @@ class ParsedQuery:
     cvss_version: str | None = None
     language: str = "en"
     unresolved_filters: tuple[str, ...] = ()
+    multiple_targets: bool = False
 
     @property
     def needs_filter_clarification(self) -> bool:

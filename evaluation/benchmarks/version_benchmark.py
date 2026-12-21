@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 from qdrant_client import QdrantClient
 
-from config.settings import DEFAULT_PRODUCT_CONFIG, ChunkOptions, get_settings, resolve_app_file
+from config.settings import DEFAULT_PRODUCT_CONFIG, ChunkOptions, add_ranking_arguments, get_settings, resolve_app_file
 from data_pipeline.index import prepare_index_input, push_index_input
 from data_pipeline.product_kb import process_product_snapshot
 from evaluation.client import BenchmarkClient
@@ -21,12 +21,12 @@ from evaluation.llm_metrics import summarize_generation
 from evaluation.performance import PROVIDER_TIMING_FIELDS
 from evaluation.qa_rubric import VERSION_SOURCE_REVIEW, apply_version_source_review, read_answers, read_nvd_records, score_qa
 from rag.generation.pipeline import RAG
-from rag.retrieval.retriever import Retriever
+from rag.retrieval.retriever import Retriever, ranking_metadata
 
 
 STRUCTURED_MODE = "hybrid_structured"
 MODES = ("vector_only", "hybrid_cpe", STRUCTURED_MODE)
-DEFAULT_CATALOG = DEFAULT_PRODUCT_CONFIG.with_name("products.version-gold.json")
+DEFAULT_CATALOG = DEFAULT_PRODUCT_CONFIG
 
 
 def _read(path: Path) -> dict:
@@ -71,15 +71,17 @@ class _TimedGeneration:
 
 
 def main(argv: list[str] | None = None, *, generation_client=None) -> None:
+    defaults = get_settings()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kb", required=True, type=Path)
     parser.add_argument("--snapshot", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--embedding-path", required=True, type=Path)
     parser.add_argument("--embedding-device", type=str.lower, help="Override EMBEDDING_DEVICE for the local model")
-    parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
-    parser.add_argument("--top-k", type=int, default=30)
-    parser.add_argument("--context-chars", type=int, default=6000)
+    parser.add_argument("--catalog", type=Path, default=defaults.product_config_file)
+    add_ranking_arguments(parser, include_mode=False)
+    parser.add_argument("--top-k", type=int, default=defaults.top_k)
+    parser.add_argument("--context-chars", type=int, default=defaults.context_max_chars)
     parser.add_argument("--interval", type=float, default=4)
     parser.add_argument("--provider")
     parser.add_argument("--model-stage", choices=("base", "sft", "rl"), help="Optional stage label for this checkpoint")
@@ -100,7 +102,7 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
 
     args.embedding_path = args.embedding_path.resolve(strict=True)
     args.catalog = resolve_app_file(args.catalog.resolve())
-    defaults = get_settings()
+    defaults = replace(defaults, rag_reranker=args.reranker or defaults.rag_reranker)
     chunking = defaults.resolve_chunking()
     settings = replace(defaults, product_config_file=args.catalog, embedding_provider="local",
                        embedding_model=str(args.embedding_path),
@@ -153,6 +155,7 @@ def main(argv: list[str] | None = None, *, generation_client=None) -> None:
     if args.compact_version_list:
         metadata["version_list_output"] = "source_labels"
     if STRUCTURED_MODE in modes:
+        metadata["structured_ranking"] = ranking_metadata(settings)
         metadata["model_summary"] = not args.skip_summary
         if args.skip_summary:
             metadata["provider"] = metadata["model"] = None

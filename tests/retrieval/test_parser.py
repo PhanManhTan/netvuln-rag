@@ -63,7 +63,7 @@ def test_product_alias_is_not_a_substring_of_an_unrelated_word() -> None:
      ("nginx", "1.26.3", None, "low", "3.0")),
 ])
 def test_filter_wording(question, expected):
-    catalog = get_product_catalog(Path("src/config/products.version-gold.json"))
+    catalog = get_product_catalog(Path("src/config/products.json"))
     parsed = parse_query(question, catalog=catalog)
     assert parsed.intent == QueryIntent.VERSION_INVENTORY
     assert (parsed.product_id, parsed.version, parsed.published_year, parsed.severity, parsed.cvss_version) == expected
@@ -77,7 +77,7 @@ def test_filter_wording(question, expected):
     ("Which HIGH severity CVEs affect nginx 1.24.0?", "high", None),
 ])
 def test_reported_filter_regressions(question, severity, year):
-    catalog = get_product_catalog(Path("src/config/products.version-gold.json"))
+    catalog = get_product_catalog(Path("src/config/products.json"))
     parsed = parse_query(question, catalog=catalog)
     assert parsed.intent == QueryIntent.VERSION_INVENTORY
     assert (parsed.severity, parsed.published_year) == (severity, year)
@@ -89,7 +89,7 @@ def test_reported_filter_regressions(question, severity, year):
     "Liệt kê CVE cho nginx 1.24.0, kèm mức độ nghiêm trọng và năm công bố.",
 ])
 def test_unrestricted_inventory_does_not_require_clarification(question):
-    catalog = get_product_catalog(Path("src/config/products.version-gold.json"))
+    catalog = get_product_catalog(Path("src/config/products.json"))
     parsed = parse_query(question, catalog=catalog)
     assert parsed.intent == QueryIntent.VERSION_INVENTORY
     assert not parsed.needs_filter_clarification

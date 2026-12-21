@@ -4,7 +4,7 @@ import argparse
 from dataclasses import replace
 from typing import Any
 
-from config.settings import EMBEDDING_PROVIDERS, add_qdrant_arguments, add_storage_arguments, get_settings
+from config.settings import EMBEDDING_PROVIDERS, add_qdrant_arguments, add_ranking_arguments, add_storage_arguments, get_settings
 from rag.generation.client import LLMClient
 from rag.generation.pipeline import RAG
 
@@ -17,6 +17,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Ask NetVuln RAG a question")
     add_storage_arguments(parser)
     add_qdrant_arguments(parser)
+    add_ranking_arguments(parser)
     parser.add_argument("--text", help="Send one question and exit")
     parser.add_argument(
         "--provider", type=str.lower, choices=LLMClient.supported_providers, help="Override LLM_PROVIDER"
@@ -42,6 +43,8 @@ def main() -> int:
 
     settings = get_settings().with_storage(data_dir=args.data_dir)
     settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
+    settings = replace(settings, rag_retrieval_mode=args.retrieval_mode or settings.rag_retrieval_mode,
+                       rag_reranker=args.reranker or settings.rag_reranker)
     provider = (args.provider or settings.llm_provider).strip().lower()
     if args.model is not None:
         if provider not in LLMClient.supported_providers or not args.model.strip():

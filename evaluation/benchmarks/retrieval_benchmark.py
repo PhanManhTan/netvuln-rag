@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 
 from qdrant_client import QdrantClient
 
-from config.settings import DEFAULT_PRODUCT_CONFIG, get_settings
+from config.settings import get_settings
 from data_pipeline.index import prepare_index_input, push_index_input
 from data_pipeline.process import iter_snapshot_chunks, processed_snapshot_paths
 from data_pipeline.product_kb import process_product_snapshot
@@ -213,7 +213,7 @@ def main():
         parser.error("--cases-per-type must be positive")
     args.embedding_path = args.embedding_path.resolve(strict=True)
     defaults = get_settings()
-    catalog = args.catalog or (DEFAULT_PRODUCT_CONFIG.with_name("products.version-gold.json") if args.kb else defaults.product_config_file)
+    catalog = args.catalog or defaults.product_config_file
     settings = replace(defaults, product_config_file=catalog, embedding_provider="local", embedding_model=str(args.embedding_path),
                        qdrant_collection="chunk-retrieval-benchmark", min_score=0)
     args.out.mkdir(parents=True, exist_ok=False)

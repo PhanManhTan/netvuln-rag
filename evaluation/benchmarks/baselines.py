@@ -52,9 +52,9 @@ def raw_contexts(
     contexts = {}
     for product, run in raw_runs.items():
         profile = catalog.by_id(product)
-        adapter = NVDAdapter(settings, profile)
         run_dir = select_run(settings.raw_product_source_dir(product, "nvd"), run)
-        if profile.versions:
+        adapter = NVDAdapter.for_saved_run(settings, profile, run_dir)
+        if adapter.profile.versions:
             raw_rows = (
                 row
                 for _, records in adapter.read_version_queries(run_dir, require_complete=True)

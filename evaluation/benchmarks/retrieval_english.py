@@ -102,5 +102,5 @@ if __name__ == "__main__":
     args.batch_size, args.rerank_top, args.rerankers, args.allow_missing = 12, 10, ["mMiniLM"], False
     torch.set_num_threads(4)
     settings = replace(get_settings(), processed_data_dir=args.processed.resolve(),
-                       product_config_file=Path("src/config/products.version-gold.json"))
+                       product_config_file=Path("src/config/products.json"))
     (semantic if args.experiment == "semantic" else online)(settings, args)

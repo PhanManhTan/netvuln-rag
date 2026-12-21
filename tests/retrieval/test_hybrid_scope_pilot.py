@@ -30,7 +30,7 @@ def test_year_in_front_of_publication_term(text, expected):
 def make_rag(action):
     retriever = Mock()
     rag = RAG(Settings(rag_scope_model="test", collector_url="", collector_snapshot_file=None,
-                       product_config_file=Path("src/config/products.version-gold.json")),
+                       product_config_file=Path("src/config/products.json")),
               retriever=retriever, llm=Mock())
     rag.scope_router.decide = Mock(return_value=action)
     rag.answer_search = Mock(return_value={"status": "answered"})
@@ -69,3 +69,46 @@ def test_invalid_summary_cannot_replace_verified_list(summary):
     rag._summarize_inventory("List advisories.", "CVE-2026-4444 | HIGH | 2026-01-01", response, None, "en")
     assert response == {"answer": "Verified list", "citations": [{"source_id": "S1"}],
                         "summary_status": "invalid_summary"}
+
+
+@pytest.mark.parametrize("action", [None, "version", "device", "multiple"])
+@pytest.mark.parametrize("question", [
+    "Which CVEs affect OpenSSH 9.8p1 and nginx 1.24.0?",
+    "Which advisories cover BIND 9.18.19 and 9.18.22?",
+    "Compare OpenSSH versions 9.7p1 vs. 9.8p1 for published CVEs.",
+])
+def test_multiple_releases_never_search_just_the_first(question, action):
+    rag = make_rag(action)
+    if action is None:
+        rag.scope_router = None
+    result = rag.ask(question)
+    assert result["status"] == "clarification_needed"
+    assert result["routing_reason"] == "multiple_targets"
+    rag.retriever.search.assert_not_called()
+    rag.retriever.search_parsed.assert_not_called()
+
+
+def test_one_release_with_alias_and_cvss_is_unambiguous():
+    rag = make_rag("version")
+    question = "Which CVEs affect BIND 9.18.19 (BIND9) with CVSS version 3.1?"
+    assert rag.ask(question)["status"] == "answered"
+    rag.retriever.search.assert_called_once_with(question, None)
+
+
+def test_cli_ranking_overrides_apply_to_one_run(monkeypatch):
+    from rag.generation import cli
+
+    defaults = Settings(rag_retrieval_mode="hybrid_structured", rag_reranker="cross_encoder", top_k=20)
+    monkeypatch.setattr(cli, "get_settings", lambda: defaults)
+    pipeline = Mock()
+    pipeline.return_value.ask.return_value = {"status": "answered", "answer": "Example"}
+    monkeypatch.setattr(cli, "RAG", pipeline)
+    for flags, mode, reranker, top_k in [
+        (["--retrieval-mode", "vector_only", "--reranker", "none", "--top-k", "7"], "vector_only", "none", 7),
+        ([], "hybrid_structured", "cross_encoder", 20),
+    ]:
+        monkeypatch.setattr("sys.argv", ["ask", "--text", "Which CVEs affect BIND 9.18.19?", *flags])
+        assert cli.main() == 0
+        actual = pipeline.call_args.args[0]
+        assert (actual.rag_retrieval_mode, actual.rag_reranker) == (mode, reranker)
+        assert pipeline.return_value.ask.call_args.kwargs["top_k"] == top_k
