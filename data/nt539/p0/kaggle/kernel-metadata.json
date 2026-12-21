@@ -1,0 +1,18 @@
+{
+  "id": "sukemcute/netvuln-nt539-p0-pilot-20261221",
+  "title": "NetVuln NT539 P0 pilot 20261221",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [
+    "sukemcute/netvuln-nt539-p0-cases-20261221"
+  ],
+  "kernel_sources": [
+    "sukemcute/netvuln-nt539-english-pilot-20261221"
+  ],
+  "competition_sources": [],
+  "model_sources": []
+}

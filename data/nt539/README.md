@@ -1,5 +1,7 @@
 # NT539 experiment pack
 
+[P0 pilot and revised reward](p0/) covers 48 generation questions, 36 routing decisions and a separate replay of 384 training responses. Run `python data/nt539/p0/verify_pilot.py` to check the pilot without running the final evaluation.
+
 See the [paired GRPO and RLOO run, reward walkthrough and router diagnostics](learning.md). Both RL variants scored 76/96 against SFT's 75/96 on the reused test set. All three tied at 74/96 on validation, retaining SFT. The original pilot below used a smaller training budget.
 
 This directory is the entry point for the 21 December 2026 experiments. A checkout includes the English questions, expected answers, evidence, model responses, catalog and scores. The offline checks need Python 3.10+ only. They never start a model, contact a service or load an environment file.

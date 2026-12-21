@@ -2,6 +2,8 @@
 
 ## NT539 experiments
 
+[P0 pilot](data/nt539/p0/) tested two LoRA continuations without running the final benchmark. The varied data raised strict P0 answers from 15/48 to 17/48 against the original adapter, but missed IDs increased from 39 to 43 out of 69. Keep structured enumeration for lists. The hybrid router matched 33/36 actions with one out-of-scope acceptance.
+
 Start with the [offline review guide](data/nt539/). The repository includes [1,200 labeled examples](data/nt539/training/), [paired model answers](data/nt539/qa/), [routing predictions](data/nt539/router/) and [scores](data/nt539/results/summary.json). Run these commands with Python 3.10+ from a checkout. No credentials, model downloads or vector database are required.
 
 ```sh

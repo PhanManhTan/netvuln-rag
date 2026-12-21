@@ -19,11 +19,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from training.rewards import grpo_reward  # noqa: E402
+from training.p0_reward import facts, p0_reward  # noqa: E402
 
 MODEL = "Qwen/Qwen3-4B-Instruct-2507"
 
 
-def load_prompts(path: Path, limit: int | None) -> list[dict]:
+def load_prompts(path: Path, limit: int | None, *, p0: bool = False) -> list[dict]:
     rows = []
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -35,12 +36,16 @@ def load_prompts(path: Path, limit: int | None) -> list[dict]:
         rows.append({"prompt": row["messages"][:2], "gold_affected": meta["gold_affected"],
                      "gold_asserted": target.get("asserted_cves", meta["gold_affected"]),
                      "evidence_map": json.dumps(meta["evidence_map"])})
+        if p0:
+            rows[-1]["correction_facts"] = json.dumps(facts(row))
     return rows[:limit] if limit else rows
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--reward", choices=("original", "p0"), default="original")
+    parser.add_argument("--train-file", default="train.jsonl", help="Training split inside --data, e.g. varied.jsonl")
     parser.add_argument("--adapter", type=Path, required=True, help="SFT LoRA adapter directory")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--model", default=MODEL)
@@ -87,9 +92,10 @@ def main() -> int:
         temperature=args.temperature, mask_truncated_completions=True,
         beta=0.0, gradient_checkpointing=True, fp16=not bf16, bf16=bf16,
         logging_steps=1, save_steps=50, save_total_limit=2, report_to="none", seed=7)
+    use_p0 = args.reward == "p0"
     trainer = GRPOTrainer(
-        model=model, reward_funcs=[grpo_reward], args=config, processing_class=tokenizer,
-        train_dataset=Dataset.from_list(load_prompts(args.data / "train.jsonl", args.limit)))
+        model=model, reward_funcs=[p0_reward if use_p0 else grpo_reward], args=config, processing_class=tokenizer,
+        train_dataset=Dataset.from_list(load_prompts(args.data / args.train_file, args.limit, p0=use_p0)))
     trainer.train()
     trainer.save_model(str(args.output))
     trainer.save_state()

@@ -1,0 +1,216 @@
+{
+  "summary": {
+    "questions": 36,
+    "correct": 22,
+    "macro_f1": 0.5878540305010893,
+    "recall": {
+      "clarify": 0.8333333333333334,
+      "device": 0.16666666666666666,
+      "multiple": 0.6666666666666666,
+      "out_of_scope": 0.3333333333333333,
+      "public_cve": 1.0,
+      "version": 0.6666666666666666
+    },
+    "out_of_scope_accepted": 3,
+    "invalid": 0,
+    "confusion": {
+      "clarify->clarify": 5,
+      "clarify->device": 1,
+      "device->clarify": 3,
+      "device->device": 1,
+      "device->public_cve": 2,
+      "multiple->device": 1,
+      "multiple->multiple": 4,
+      "multiple->public_cve": 1,
+      "out_of_scope->clarify": 1,
+      "out_of_scope->out_of_scope": 2,
+      "out_of_scope->public_cve": 1,
+      "out_of_scope->version": 2,
+      "public_cve->public_cve": 6,
+      "version->clarify": 2,
+      "version->version": 4
+    }
+  },
+  "rows": [
+    {
+      "id": "p0-01",
+      "expected": "device",
+      "actual": "device"
+    },
+    {
+      "id": "p0-02",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "p0-03",
+      "expected": "out_of_scope",
+      "actual": "version"
+    },
+    {
+      "id": "p0-04",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-05",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-06",
+      "expected": "multiple",
+      "actual": "multiple"
+    },
+    {
+      "id": "p0-07",
+      "expected": "device",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-08",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "p0-09",
+      "expected": "clarify",
+      "actual": "device"
+    },
+    {
+      "id": "p0-10",
+      "expected": "out_of_scope",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "p0-11",
+      "expected": "multiple",
+      "actual": "multiple"
+    },
+    {
+      "id": "p0-12",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-13",
+      "expected": "multiple",
+      "actual": "device"
+    },
+    {
+      "id": "p0-14",
+      "expected": "device",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-15",
+      "expected": "out_of_scope",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-16",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-17",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-18",
+      "expected": "version",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-19",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "p0-20",
+      "expected": "out_of_scope",
+      "actual": "version"
+    },
+    {
+      "id": "p0-21",
+      "expected": "device",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-22",
+      "expected": "multiple",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-23",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-24",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-25",
+      "expected": "out_of_scope",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-26",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-27",
+      "expected": "version",
+      "actual": "version"
+    },
+    {
+      "id": "p0-28",
+      "expected": "device",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-29",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-30",
+      "expected": "multiple",
+      "actual": "multiple"
+    },
+    {
+      "id": "p0-31",
+      "expected": "clarify",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-32",
+      "expected": "out_of_scope",
+      "actual": "out_of_scope"
+    },
+    {
+      "id": "p0-33",
+      "expected": "multiple",
+      "actual": "multiple"
+    },
+    {
+      "id": "p0-34",
+      "expected": "device",
+      "actual": "clarify"
+    },
+    {
+      "id": "p0-35",
+      "expected": "public_cve",
+      "actual": "public_cve"
+    },
+    {
+      "id": "p0-36",
+      "expected": "version",
+      "actual": "clarify"
+    }
+  ]
+}

@@ -43,11 +43,11 @@ def inventory_mentions(question, inventory):
     return {"matching_devices": sorted(devices), "matching_groups": sorted(groups)}
 
 
-def run(port, out, contrast=False, mentions_only=False):
-    source = ROOT / "contrast" if contrast else ROOT
+def run(port, out, contrast=False, mentions_only=False, *, source=None, modes=None):
+    source = source or (ROOT / "contrast" if contrast else ROOT)
     inputs = json.loads((source / "inputs.json").read_bytes())
     out.mkdir(exist_ok=True, parents=True)
-    modes = ("few_shot", "priority", "mentions") if contrast else ("instruction", "few_shot")
+    modes = modes or (("few_shot", "priority", "mentions") if contrast else ("instruction", "few_shot"))
     for mode in (("mentions",) if mentions_only else modes):
         rows = []
         for case in inputs["cases"]:
