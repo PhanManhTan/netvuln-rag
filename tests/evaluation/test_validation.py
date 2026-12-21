@@ -112,6 +112,16 @@ def test_example_separates_scope_decisions_and_checks_recorded_prompts(monkeypat
         inspect_example(tmp_path, "sample")
 
 
+def saved_table(book, cell_id):
+    """Read a saved table even when the cell prints progress before displaying it."""
+    cell = next(c for c in book["cells"] if c["id"] == cell_id)
+    for output in cell["outputs"]:
+        html = "".join(output.get("data", {}).get("text/html", []))
+        if "<table" in html:
+            return html
+    pytest.fail(f"No saved table in cell {cell_id}")
+
+
 @pytest.mark.parametrize("stage,charts", [("generation", 1), ("retrieval", 4), ("ranking", 1), ("catalog", 1)])
 def test_validation_notebooks_keep_readable_results_and_runnable_checkouts(stage, charts):
     folder = Path("evaluation/notebooks") / f"{stage}-validation"
@@ -140,8 +150,7 @@ def test_validation_notebooks_keep_readable_results_and_runnable_checkouts(stage
     saved = {c["id"] for c in book["cells"] if c.get("outputs")}
     assert set(examples[stage]) <= saved
     if stage in {"catalog", "ranking"}:
-        comparison = next(c for c in book["cells"] if c["id"] == "metrics")
-        table = "".join(comparison["outputs"][0]["data"]["text/html"])
+        table = saved_table(book, "metrics")
         for method in ("BM25", "Dense", "Hybrid"):
             assert f">{method}<" in table
             assert f">{method} + rerank<" in table
@@ -151,8 +160,7 @@ def test_validation_notebooks_keep_readable_results_and_runnable_checkouts(stage
             assert "Recall@5" in table and "paired" in saved and "paired.json" in script
         else:
             assert "Macro Hit@1" in table and 'queries = cases[["product", "question"]]' in script
-            chart = next(c for c in book["cells"] if c["id"] == "products")
-            product_table = "".join(chart["outputs"][0]["data"]["text/html"])
+            product_table = saved_table(book, "products")
             for product in json.loads(Path("src/config/products.json").read_bytes())["products"]:
                 assert product["display_name"] in product_table
         assert "split" not in table and 'groupby("method"' in script
