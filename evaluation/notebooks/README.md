@@ -1,11 +1,38 @@
 # Evaluation notebooks
 
+Open a notebook in GitHub to read the recorded input, output and charts. The notebooks run independently. Start with Catalog to compare first-place results for all six products or jump to generation to read the model replies.
+
+| Notebook | Example input | What to inspect | Kaggle runtime |
+| --- | --- | --- | --- |
+| [Catalog](catalog-validation/catalog-validation.ipynb) | One question per source advisory across six products | The top result, expected rank, Hit@1 by product and effect of reranking | GPU |
+| [Ranking](ranking-validation/ranking-validation.ipynb) | A BIND question about DNS-over-TLS | The expected passage and the top five results before and after reranking | CPU or GPU |
+| [Retrieval](retrieval-validation/retrieval-validation.ipynb) | Which CVEs affect BIND 9.18.41? | The 13 expected IDs, the four found by the shortlist and the nine recovered by version matching | GPU |
+| [Generation](generation-validation/generation-validation.ipynb) | An OpenSSH question with nine verified sources | The input, verdict, citations and missing IDs for four conditions, plus examples of scope decisions | GPU |
+| [Classroom demo](demo/demo.ipynb) | A fresh NVD crawl | Raw records, normalization, chunks, vectors, retrieval and the prompt | See the setup cells |
+
+## Rerun on Kaggle
+
+1. Download the `.ipynb` from GitHub and import it into a fresh Kaggle session. Enable Internet access and select the accelerator in the table.
+2. Choose **Run All**. Each validation notebook clones the source and prints the revision. Catalog downloads its own frozen records and questions from Hugging Face. The other three experiments restore the pinned public dataset with `python scripts/fetch_data.py`. A successful `Verified` line confirms that the snapshot passed its checksum check.
+3. Read the tables in the notebook or download the files under `catalog-ranking/`, `ranking/`, `retrieval/` or `generation/` in the Kaggle output. Each run uses a new directory.
+
+The optional `--depth 1` flag skips older Git history. Kaggle CLI users can create their own local `kernel-metadata.json`. The validation folders exclude account-specific settings from Git. A manual notebook import needs only the notebook file.
+
+## How to compare the results
+
+- **Catalog** uses [343 distinct English questions](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539/tree/main/catalog-v1) for 349 advisory records. Six questions each have two accepted sources. Qwen drafted the questions before indexing. Each search receives only the product and question. It retrieves up to 20 chunks and keeps each document's first occurrence after ranking. Hit@1 measures whether a source document is first. Macro Hit@1 gives each product the same weight. The notebook saves the correct label, returned chunk IDs and observed rank for each question.
+- **Ranking** fixes 526 description chunks and scores all 52 questions. The answer key maps each required CVE and phrase to matching chunk IDs before search. Reranking can only change the order of the same 20 candidates per method.
+- **Retrieval** uses `--compare-all` to score every configuration on 52 topic questions and 36 release questions. It uses 128 tokens and K=20 for the application comparison. It makes no automatic selection. Omit the flag for the separate configuration-selection experiment.
+- **Generation** uses the full 2,518-chunk index with version matching. The unaided LLM receives no evidence. The three RAG conditions share the same decisions and sources. The SFT and GRPO adapters are loaded from Hugging Face. The notebook checks each displayed input against the recorded prompt hash and distinguishes a skipped generation from a model reply.
+
+The retrieval sweep calls hybrid search separately at each K. The fusion pool changes with K. The ranking notebook always takes the first five of an existing 20-candidate list. Directly requesting five candidates in the sweep can therefore return a different order.
+
+Catalog covers the six products in the December 21 UTC crawl. The other three validation notebooks share the December 11 snapshot of OpenSSH, BIND and nginx. A live crawl can have different records and counts. The synthetic document task and the reviewed passage task have different targets. Keep their results separate.
+
+## Earlier experiments
+
 | Evaluation | Notebook | Experiment links |
 | --- | --- | --- |
-| **Start here** | [Which search method finds the right evidence?](ranking-validation/ranking-validation.ipynb) | 526 fixed chunks, a reviewed answer key and four rankers |
-| Chunking, hybrid retrieval and version matching | [Retrieval validation](retrieval-validation/retrieval-validation.ipynb) | 8 index variants and 7 cutoffs |
-| End-to-end Qwen3.5-2B | [Generation validation](generation-validation/generation-validation.ipynb) | LLM only, RAG, SFT and GRPO on 39 questions |
-| Classroom walkthrough | [From NVD to a cited answer](demo/demo.ipynb) | [Four Qwen3.5-2B conditions](../../data/nt539/end_to_end/qwen35/results/table.md) |
 | OpenSSH full pipeline | [OpenSSH](openssh/openssh_local_pipeline.ipynb) | [Kaggle v7](https://www.kaggle.com/code/tnphanmnh/netvuln-local-full-pipeline?scriptVersionId=382256615) |
 | Chunk retrieval and reranking | [Retrieval suite](retrieval-suite/retrieval_suite.ipynb) | [Kaggle](https://www.kaggle.com/code/sukemcute/netvuln-retrieval-benchmark-suite) |
 | Generation and training methods | [Generation suite](generation-suite/generation_suite.ipynb) | [Kaggle](https://www.kaggle.com/code/sukemcute/netvuln-generation-benchmark) |
@@ -14,24 +41,6 @@
 | Small models without thinking | [Model revisions and decoding modes](llm-models/models.json) · [Notebook builder](llm-models/build_notebooks.py) | One private Kaggle notebook per model |
 | QA100 v3 | [QA100](qa100/qa100_full_pipeline.ipynb) | [Kaggle](https://www.kaggle.com/code/tnphanmnh/netvuln-qa100-full-pipeline) |
 | Version Gold checkpoint comparison | [Train and benchmark](version-gold/compare_checkpoints.ipynb) · [Benchmark saved checkpoints](version-gold/benchmark_checkpoints.ipynb) | [Reproduction guide](../../data/nt539/end_to_end/) |
-
-## Reading and reproducing the saved results
-
-Open the first three notebooks directly on GitHub. They include the tables, original Kaggle plots and selected console output. The Kaggle source download omits cell outputs, so the table cells were run locally using the downloaded result files. Full logs, checkpoints and per-question files stay outside Git. Keep them in the ignored `output/<run>/` folder beside each notebook.
-
-To rerun, start a fresh Kaggle session with Internet access. The generation and retrieval sweeps use a GPU. The optional `--depth 1` flag skips older Git history. Run `python scripts/fetch_data.py` once per fresh checkout to restore the pinned public dataset from Hugging Face. A successful `Verified` line confirms the snapshot passed its checksum check. Anonymous downloads work for this public snapshot.
-
-| Notebook | Start with this input | Inspect this output |
-| --- | --- | --- |
-| Ranking | One BIND description and a DNS-over-TLS question | Two chunks from one CVE, the required passage, four top-five rankings and three remaining misses |
-| Retrieval | A BIND 9.18.41 question and 13 reviewed CVEs | One row per expected CVE showing which of three methods returned it |
-| Generation | An OpenSSH question with nine verified sources | Four replies, source-by-source coverage, a paraphrase and an inventory gate decision |
-
-The generation notebook verifies the exact reconstructed prompt against each stored digest. Across 156 decisions, 120 invoked the generator and 36 stopped at the scope check. The example prints the user message and generated verdict and answer. Raw JSON remains in the per-condition files.
-
-Use the ranking notebook for a direct comparison. Its hybrid and reranked rows use one candidate list of 20 per question and score its first five entries. The retrieval sweep calls hybrid search separately at each K. The fusion pool changes with K, so asking for five hits directly can produce a different ranking from taking the first five of 20.
-
-## Earlier experiments
 
 The retrieval suite crawls public NVD data and saves generated English and Vietnamese queries with chunk labels before embedding. One run compares BM25, two dense encoders, RRF, cross-encoder reranking, and routing by CVE and evidence section. Open `retrieval-benchmark/report.html` in the Kaggle output for the charts, or use `summary.csv` and `rerank-delta.csv` for the underlying numbers.
 
@@ -53,9 +62,7 @@ The comparison counts missing CVE predictions as zero in end-to-end macro F1 and
 
 ## Generation and the scanner baseline
 
-The generation pilot holds the questions, synthetic inventory and evidence fixed across the base model, LoRA and QLoRA at epochs 1, 2 and 4, and GRPO and RLOO with four and eight samples per prompt. LoRA and QLoRA use the same adapter rank and data order. LoRA includes a second learning rate. All RL runs start from the same SFT checkpoint chosen on development. The test split holds out CVE IDs used for answer labels. Reported accuracy checks the device, verdict, CVE and supporting source together. The evidence-conditioned metric also credits abstention when retrieved sources miss a gold claim. The notebook saves an HTML report, per-question predictions, checkpoint hashes and training diagnostics under `generation-benchmark/`.
-
-The RL tuning notebook attaches the completed generation run, verifies the frozen input and SFT adapter hashes, and keeps its development and test prompts. It ranks groups from the training split by reward spread after adding and reordering distractors and raising the sampling temperature. It then compares GRPO and RLOO from the same SFT adapter, with the same group size and reward function. Its report and mining log are saved under `rl-tuning/`.
+See the [earlier training experiments](../../data/nt539/learning.md) for the saved reward analysis and training variants.
 
 The Greenbone/OpenVAS baseline in proposal section 4 reports precision, recall and F1 for each assessed device and CVE pair. Use an existing completed, unfiltered XML export from the experimental network. Prepare a JSON gold file with `asset_by_ip` mapping scan IPs to stable collector asset IDs, `snapshot_at`, `feed_version`, and lists `assessed` and `affected`. Each list entry has `host` and `cve`. Include only independently resolved applicability pairs in `assessed`. Record affected pairs in both lists. The scanner import can also score LLM or RAG findings against the same gold. The optional findings JSON maps each system or checkpoint name to its asserted affected pairs in the same `host` and `cve` format.
 

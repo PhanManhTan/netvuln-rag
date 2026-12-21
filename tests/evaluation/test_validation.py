@@ -1,5 +1,6 @@
 """Integrity checks for paired retrieval and generation validation."""
 
+import ast
 import base64
 import json
 from pathlib import Path
@@ -111,7 +112,7 @@ def test_example_separates_scope_decisions_and_checks_recorded_prompts(monkeypat
         inspect_example(tmp_path, "sample")
 
 
-@pytest.mark.parametrize("stage,charts", [("generation", 1), ("retrieval", 4), ("ranking", 1)])
+@pytest.mark.parametrize("stage,charts", [("generation", 1), ("retrieval", 4), ("ranking", 1), ("catalog", 1)])
 def test_validation_notebooks_keep_readable_results_and_runnable_checkouts(stage, charts):
     folder = Path("evaluation/notebooks") / f"{stage}-validation"
     book = json.loads((folder / f"{stage}-validation.ipynb").read_bytes())
@@ -123,38 +124,76 @@ def test_validation_notebooks_keep_readable_results_and_runnable_checkouts(stage
     assert len(images) == charts
     assert all(base64.b64decode(image).startswith(b"\x89PNG\r\n\x1a\n") for image in images)
     script = "\n".join("".join(c["source"]) for c in book["cells"])
-    assert "git clone" in script and "python scripts/fetch_data.py" in script
+    assert "git clone" in script
+    if stage == "catalog":
+        assert "catalog-v1/questions.jsonl" in script and "snapshot_download(" in script
+    else:
+        assert "python scripts/fetch_data.py" in script
     assert "extractall" not in script and "b64decode" not in script
     examples = {
         "generation": ("input", "direct", "context", "base-answer", "sft-answer", "rl-answer",
                        "pairs", "contrast", "scope", "gate-messages", "scope-scores"),
         "retrieval": ("release-input", "one", "release-ids"),
+        "catalog": ("data", "labels", "coverage", "metrics", "products", "pairs", "example"),
         "ranking": ("record-input", "counts", "right-chunk", "example", "movement"),
     }
     saved = {c["id"] for c in book["cells"] if c.get("outputs")}
     assert set(examples[stage]) <= saved
-    if stage == "ranking":
+    if stage in {"catalog", "ranking"}:
         comparison = next(c for c in book["cells"] if c["id"] == "metrics")
         table = "".join(comparison["outputs"][0]["data"]["text/html"])
-        for label in ("dev", "test", "BM25", "Dense", "Hybrid + rerank", "Hit@1", "Hit@5", "Recall@5", "MRR@5"):
+        for method in ("BM25", "Dense", "Hybrid"):
+            assert f">{method}<" in table
+            assert f">{method} + rerank<" in table
+        for label in ("Hit@1", "Hit@5", "MRR@5"):
             assert label in table
+        if stage == "ranking":
+            assert "Recall@5" in table and "paired" in saved and "paired.json" in script
+        else:
+            assert "Macro Hit@1" in table and 'queries = cases[["product", "question"]]' in script
+            chart = next(c for c in book["cells"] if c["id"] == "products")
+            product_table = "".join(chart["outputs"][0]["data"]["text/html"])
+            for product in json.loads(Path("src/config/products.json").read_bytes())["products"]:
+                assert product["display_name"] in product_table
+        assert "split" not in table and 'groupby("method"' in script
         assert script.index("gold.json") < script.index("def search(") < script.index("retrieved.json")
         assert "def search(text, product)" in script
         assert "gold" not in script.split("def search(")[1].split("results =")[0]
     else:
         assert f"python -m evaluation.{stage}_validation" in script
+    if stage == "retrieval":
+        assert "--compare-all" in script
+        assert "selection.json" not in script
 
 
-def test_fixed_chunk_scoring_requires_the_expected_passage_and_counts_an_item_once():
-    import ast
-
-    book = Path("evaluation/notebooks/ranking-validation/ranking-validation.ipynb")
+def notebook_scorer(stage):
+    book = Path("evaluation/notebooks") / f"{stage}-validation" / f"{stage}-validation.ipynb"
     cells = {c["id"]: "".join(c["source"]) for c in json.loads(book.read_bytes())["cells"]}
     function = ast.parse(cells["metrics"]).body[0]
     assert isinstance(function, ast.FunctionDef) and function.name == "score"
     namespace = {}
     exec(compile(ast.Module([function], type_ignores=[]), "metrics", "exec"), namespace)
+    return namespace["score"]
+
+
+def test_catalog_ranking_counts_distinct_documents_and_zeroes_mrr_beyond_five():
+    score = notebook_scorer("catalog")
+    assert score(["a", "a", "b"], ["b"]) == {
+        "First result": "a", "Rank": 2, "Hit@1": 0, "Hit@5": 1, "Recall@5": 1, "MRR@5": .5,
+    }
+    assert score(["a", "a"], ["a"])["Hit@1"] == 1
+    assert score(["b"], ["a", "b"])["Hit@1"] == 1
+    assert score(["b"], ["a", "b"])["Recall@5"] == .5
+    assert score(list("abcdef"), ["e"])["MRR@5"] == .2
+    assert score(list("abcdef"), ["f"])["MRR@5"] == 0
+    assert score([], ["b"]) == {
+        "First result": None, "Rank": None, "Hit@1": 0, "Hit@5": 0, "Recall@5": 0, "MRR@5": 0,
+    }
+
+
+def test_fixed_chunk_scoring_requires_the_expected_passage_and_counts_an_item_once():
+    score = notebook_scorer("ranking")
     labels = [{"chunks": ["a", "b"]}, {"chunks": ["x"]}]
-    result = namespace["score"](["wrong", "b", "a", "wrong2", "wrong3", "x"], labels)
+    result = score(["wrong", "b", "a", "wrong2", "wrong3", "x"], labels)
     assert result == {"Hit@1": 0, "Hit@5": 1, "Recall@5": .5, "MRR@5": .5, "First rank": 2}
-    assert namespace["score"](["a"], [{"chunks": []}])["Recall@5"] == 0
+    assert score(["a"], [{"chunks": []}])["Recall@5"] == 0
