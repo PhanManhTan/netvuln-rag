@@ -176,3 +176,37 @@ def freeze(rows, folder, name):
             raise ValueError(f"Incomplete product coverage in {split}")
         save(folder / f"{name}-{split}.jsonl", subset)
     return rows
+
+
+def lookups(corpus, topic_rows):
+    """Exact-ID controls have their own denominator. Mirror topic splits where IDs overlap."""
+    split = groups(list(corpus))
+    for row in topic_rows:
+        for cid in row["expected"]:
+            split[row["product"], cid] = row["split"]
+    for p, cid in sorted(corpus):
+        yield from paired(f"lookup/{p}/{cid}", p, split[p, cid],
+                          f"What does {cid} describe for {NAMES[p]}?",
+                          f"{cid} mô tả vấn đề gì trong {NAMES[p]}?",
+                          expected=[cid], action="public_cve", kind="lookup", inventory=None)
+
+
+def prepare(folder):
+    root = snapshot(releases=True)
+    corpus = records(root)
+    topic_rows = freeze(topics(root, corpus), folder, "topics")
+    lookup_rows = freeze(lookups(corpus, topic_rows), folder, "lookup")
+    app_rows = freeze(application(root, corpus), folder, "application")
+    for task, rows in (("topics", topic_rows), ("lookup", lookup_rows), ("application", app_rows)):
+        missing = {(r["product"], cid) for r in rows for cid in r["expected"]
+                   if (r["product"], cid) not in corpus}
+        print("Frozen", task, len(rows), "missing source documents", len(missing), flush=True)
+    return root, corpus, app_rows, lookup_rows
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    prepare(parser.parse_args().output)
