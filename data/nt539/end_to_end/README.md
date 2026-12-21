@@ -1,8 +1,51 @@
 # NT539 | One end-to-end evaluation
 
-[Open the notebook](nt539_evaluation.ipynb) ? [Private Kaggle run](https://www.kaggle.com/code/sukemcute/netvuln-nt539-end-to-end-20261221) ? [Results](results/summary.json) ? [Per-answer scores](results/graded.jsonl) ? [Retrieval trace](results/retrieval.jsonl)
+[Open the notebook](nt539_evaluation.ipynb) | [Private Kaggle run](https://www.kaggle.com/code/sukemcute/netvuln-nt539-end-to-end-20261221) | [Shared-model results](shared_results/summary.json) | [Original results](results/summary.json) | [Per-answer scores](results/graded.jsonl) | [Retrieval trace](results/retrieval.jsonl)
 
-## Recorded Kaggle results
+## Shared Qwen2.5 follow-up
+
+[Version 2 tables](shared_results/) | [Predictions](shared_results/rag_sft.jsonl) | [Reward replay](shared_results/reward_audit.json) | [Changes in routing](shared_results/route_changes.json)
+
+The second Kaggle run used a single Qwen2.5-1.5B-Instruct instance for both routing and generation. The base checkpoint routed all 39 cases once. The answer conditions shared those decisions and used the appropriate adapters only after the two base runs. The new prompt states that answer is a plain string and both CVE fields are arrays of unique strings. It includes a positive JSON example with placeholders. The original prompt already specified the four keys, verdicts, evidence and citation format, but left the type of answer implicit. See [the prompt in generate.py](generate.py).
+
+We reused the application questions for diagnosis. The optional 96-question diagnostic was not rerun. Fifteen raw routing actions changed. All final statuses, versions, ordered citations and pending candidates remained identical. This rules out different retrieved lists as the reason for the observed changes. The application questions and templates are familiar to the experimenters, so this comparison cannot establish generalization.
+
+### Which CVEs did the model declare?
+
+The primary ID-only measure uses the **set** of unique IDs in the parseable affected_cves field. It ignores ordering, duplicate IDs, the prose and citation sequence. An unreadable field yields zero recovered IDs. Exact sets have neither extras nor omissions. The stricter answer contract is scored separately and can reject duplicates. A raw mention can occur in a URL or a correction without declaring that a release is affected.
+
+| Version 2, 27 answerable lists | Exact declared sets | Declared IDs recovered | IDs found anywhere in output | Correctly cited claims |
+| --- | ---: | ---: | ---: | ---: |
+| LLM only | 0/27 | 0/587 | 0/587 | 0/587 |
+| RAG + LLM | 0/27 | 6/587 | 25/587 | 25/587 |
+| RAG + SFT | 3/27 | 189/587 | 204/587 | 133/587 |
+| RAG + SFT + GRPO | 3/27 | 189/587 | 203/587 | 120/587 |
+
+Ordering a list differently costs nothing. A source label is a pointer into the supplied evidence. On openssh-release both adapters declared the same 12 of 30 required IDs. SFT cited CVE-2026-106552 as [S7]. GRPO used [S12], which identifies CVE-2026-106584. The ID still earns credit in the set metric. The wrong source loses citation credit. This was the only changed generated list among the 27. SFT had 13 correct links on this question and GRPO had zero. Changing the order of the *input evidence* might affect generation and was not tested here.
+
+### Why did raw recall fall after tuning?
+
+In version 1, the 69.68% and 38.16% results counted any ID in the text. In the declared field, the base RAG condition recovered 81/587 and the tuned arms recovered 20/587. The original 1,008 training targets contained at most three affected IDs. Only 18 of the 144 continuation targets had more than three, and the largest contained 12. In this application run 23/27 answerable questions required more than 12. Training also mixed positive and negative evidence while the application supplies already verified lists. These differences are plausible contributors. The experiment does not isolate their causal effects.
+
+The new prompt improved valid full envelopes from 0 to 24 out of 27 for both adapters. Each recovered 189 declared IDs. The base RAG arm instead returned out_of_scope in 22 parseable JSON objects, often with an empty answer. Its 100% link precision covers only 25 of 587 required claims. Use the complete backend list and links for release inventories.
+
+### What reward did GRPO optimize?
+
+The environment here is a single question with fixed inventory, evidence, expected IDs and any required correction. [The reward](../../../training/p0_reward.py) adds 0.20 for the verdict, 0.20 for exact sets, up to 0.20 for overlap, up to 0.25 for correct citation coverage and 0.15 for required correction checks. It subtracts up to 0.35 for omissions, with separate penalties for wrong selections, bad references, unsupported IDs and wrong corrections. Malformed JSON receives -1. The score is clipped to [-1, 1]. This environment does not call a live scanner or retriever during training.
+
+Each of 16 prompts generated four completions. Within-group standardized rewards supplied the advantage. Thirteen groups yielded updates. The pilot used no separate reference-policy KL term. Two groups trained the long-list family. On the 12-ID prompt, no rollout recovered more than three matches. A relatively better partial answer can receive positive advantage even when every sample is incomplete.
+
+[Offline replay](reward_audit.py) verified all 64 logged training rewards. The following results rescore greedy outputs with the same function. They are separate from sampled training rewards. The application comparison uses the verified-list scenario and the original per-question labels.
+
+| Paired evaluation | Mean SFT reward | Mean GRPO reward | Better / tied / worse |
+| --- | ---: | ---: | ---: |
+| 48 development prompts | 0.321677 | 0.315369 | 0 / 47 / 1 |
+| 96 fixed-evidence diagnostics from version 1 | 0.776042 | 0.776042 | 0 / 96 / 0 |
+| 27 answerable lists from version 2 | 0.041305 | 0.009515 | 0 / 26 / 1 |
+
+Both tuned arms had the same affected-ID recall in version 2. GRPO had lower citation coverage and mean reward. The one changed answer is too little evidence to conclude that GRPO generally harms performance. Keep SFT for this comparison.
+
+## Version 1 results with the earlier prompt
 
 This summary was regenerated offline from the downloaded predictions. The model columns precede backend fallback.
 
@@ -62,7 +105,7 @@ All four conditions use Qwen2.5-1.5B-Instruct and the same case IDs. This notebo
 | RAG + SFT + GRPO | Same RAG inputs | Same rank-8 delta after 13 GRPO updates |
 | Greenbone | Deferred by request. A real matched export is unavailable. | No score |
 
-The notebook starts with the frozen index and synthetic questions. It performs fresh Qwen3.5-2B routing with constrained JSON and a reduced inventory. It rebuilds Qdrant in memory, executes the application parser and scope checks, and fuses BM25 and MiniLM results using reciprocal rank. MiniLM document and query embeddings are precomputed. Each question uses top-k 20. The backend examines all eligible version rules, keeps the source URLs of matching records and separates unverified candidates. The generator receives the complete confirmed list, with no candidates mixed in. Raw predictions and the common backend output are recorded separately.
+The notebook starts with the frozen index and synthetic questions. Version 2 uses the same Qwen2.5 checkpoint for both tasks. Version 1 used Qwen3.5-2B routing with constrained JSON and a reduced inventory. It rebuilds Qdrant in memory, executes the application parser and scope checks, and fuses BM25 and MiniLM results using reciprocal rank. MiniLM document and query embeddings are precomputed. Each question uses top-k 20. The backend examines all eligible version rules, keeps the source URLs of matching records and separates unverified candidates. The generator receives the complete confirmed list, with no candidates mixed in. Raw predictions and the common backend output are recorded separately.
 
 Generation uses greedy decoding with seed 539. The maximum output is 1,600 tokens for application questions and 320 for shorter diagnostics. Both tuned checkpoints use the prior SFT parent. The base comparisons finish before any adapter is loaded. See [model and adapter identifiers](results/run.json).
 
@@ -88,12 +131,13 @@ Run from the project root with Python 3.10 or later for offline scoring.
 python data/nt539/end_to_end/test_scoring.py
 python data/nt539/end_to_end/score.py
 python data/nt539/end_to_end/import_run.py
+python data/nt539/end_to_end/reward_audit.py
 ```
 
 The [input archive](frozen-input.zip) contains selected application modules, the snapshot manifest, 322 NVD records, 2,518 chunks and vectors, cached query embeddings, the frozen catalog, synthetic inputs and the grading labels. It contains no model weights, credentials or real network inventory. Only the scoring stage reads application gold. The historical demo fixture is unused. The files under results retain model outputs for offline review.
 
-For a GPU rerun, `prepare.py` restores the archived package under artifacts/nt539-public/end-input. Upload that folder as a private dataset. The `--rebuild` option instead regenerates the input from local model caches and the processed snapshot. Run `build.py` after rebuilding to pin the new archive digest. Attach the two datasets and the parent SFT kernel identified in [kernel-metadata.json](kernel-metadata.json). Authorized access to those private weights is required. The notebook needs internet access for model downloads and package installation. Run all cells in order. The two Transformers versions execute in separate Python processes.
+For a GPU rerun, `prepare.py` restores the archived package under artifacts/nt539-public/end-input. Upload that folder as a private dataset. The `--rebuild` option instead regenerates the input from local model caches and the processed snapshot. Run `build.py` after rebuilding to pin the new archive digest. Attach the two datasets and the parent SFT kernel identified in [kernel-metadata.json](kernel-metadata.json). Authorized access to those private weights is required. The notebook needs internet access for model downloads and package installation. Run all cells in order. Version 2 runs both tasks in a single Python process. Set APPLICATION_ONLY to False to include the 96 diagnostic cases.
 
-The final two cells are an offline follow-up added after downloading the Kaggle outputs. They preserve the original scores and measure raw ID coverage. Run import_run.py with a Kaggle output directory to verify a new run and refresh the local summary.
+The final two cells are an offline follow-up added after downloading the Kaggle outputs. They preserve the original scores and measure raw ID coverage. Run import_run.py with a shared-model Kaggle output directory to verify a new run and refresh shared_results. The original results directory remains frozen. Run reward_audit.py --write to refresh the paired reward comparison after an import.
 
 The real scanner comparison remains separate. The [local input check](aws_check.json) found no matching Greenbone XML. Source files for the notebook are [retrieve.py](retrieve.py), [generate.py](generate.py) and [score.py](score.py).

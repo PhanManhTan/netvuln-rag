@@ -1,0 +1,38 @@
+{
+  "llm": {
+    "readable": 18,
+    "exact": 0,
+    "hits": 0,
+    "missed": 587,
+    "extra": 16,
+    "required": 587,
+    "recall": 0.0
+  },
+  "rag": {
+    "readable": 17,
+    "exact": 0,
+    "hits": 6,
+    "missed": 581,
+    "extra": 0,
+    "required": 587,
+    "recall": 0.010221
+  },
+  "rag_sft": {
+    "readable": 25,
+    "exact": 3,
+    "hits": 189,
+    "missed": 398,
+    "extra": 0,
+    "required": 587,
+    "recall": 0.321976
+  },
+  "rag_sft_grpo": {
+    "readable": 25,
+    "exact": 3,
+    "hits": 189,
+    "missed": 398,
+    "extra": 0,
+    "required": 587,
+    "recall": 0.321976
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "action": [
+    "openssh-9.8p1-list_by_year-01",
+    "openssh-9.8p1-list_by_severity-01",
+    "bind-9.18.19-list_by_year-01",
+    "bind-9.18.19-list_by_year-02",
+    "bind-9.18.19-list_by_severity-01",
+    "bind-9.18.19-list_by_severity-02",
+    "nginx-1.24.0-list_by_year-01",
+    "nginx-1.24.0-list_by_year-02",
+    "nginx-1.24.0-list_by_severity-01",
+    "nginx-1.24.0-list_by_severity-02",
+    "bind-device",
+    "bind-product_only",
+    "nginx-release",
+    "nginx-device",
+    "nginx-stopped"
+  ],
+  "status": [],
+  "version": [],
+  "citations": [],
+  "candidates": []
+}

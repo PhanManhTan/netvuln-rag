@@ -8,6 +8,7 @@ from pathlib import Path
 import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+from retrieve import run_retrieval
 
 DATA, OUT, INPUT = map(Path,sys.argv[1:4])
 MODEL="Qwen/Qwen2.5-1.5B-Instruct"
@@ -35,16 +36,27 @@ tokenizer=AutoTokenizer.from_pretrained(MODEL,revision=REV)
 model=AutoModelForCausalLM.from_pretrained(MODEL,revision=REV,torch_dtype=torch.float16,
                                          attn_implementation="sdpa",device_map={"":0}).eval()
 pad,eos=tokenizer.pad_token_id,tokenizer.eos_token_id
+run_retrieval(model, tokenizer, MODEL)
+application_only="--application-only" in sys.argv
 cases=read(DATA/"questions.jsonl")
 records={r["id"]:r for r in read(OUT/"retrieval.jsonl")}
-test=read(DATA/"training/test.jsonl")
-assert len(records)==len(cases)==39 and len(test)==96
+test=[] if application_only else read(DATA/"training/test.jsonl")
+assert len(records)==len(cases)==39 and len(test)==(0 if application_only else 96)
 contract=("Answer published vulnerability questions. Use the current running version for a device. "
           "Do not infer exposure or patch status from a version alone. Return one JSON object with verdict, "
           "answer, asserted_cves and affected_cves. The last two fields must be arrays of CVE IDs. "
           "Use verdict affected for matches, out_of_scope for off-topic requests or a product without a version or "
           "device, insufficient_evidence if unable to establish a match. List every supported ID in the answer. ")
-cite=("Cite each CVE immediately with its [S#] source label. Use only the supplied evidence." )
+contract+=(
+    "Use exactly four keys. verdict is a string. answer must be ONE plain string, never an array or object. "
+    "asserted_cves and affected_cves are arrays of strings. No Markdown, extra keys or text outside JSON. "
+    "For a verified list, include every supplied match exactly once in answer and once in each array, "
+    "in source order. If there is no evidence, use empty arrays. "
+)
+cite=("Cite each CVE immediately with its [S#] source label. Use only the supplied evidence. "
+      'Example of the shape only, replace the placeholders with actual IDs and labels: '
+      '{"verdict":"affected","answer":"CVE-YYYY-NNNN [S1], CVE-YYYY-MMMM [S2]",'
+      '"asserted_cves":["CVE-YYYY-NNNN","CVE-YYYY-MMMM"],"affected_cves":["CVE-YYYY-NNNN","CVE-YYYY-MMMM"]}')
 direct=("Cite each CVE immediately with its full NVD detail URL. Never invent a reference. ")
 
 
@@ -102,7 +114,7 @@ def evaluate(stage):
                 answers.append(dict(suite=suite,id=key,gate=None,raw=tokenizer.decode(tail,skip_special_tokens=True),
                                    clipped=cut,prompt_sha256=digest,input_tokens=len(t),output_tokens=len(tail)))
             print("Evaluation",stage,suite,offset+len(batch),flush=True)
-    assert len(answers)==135
+    assert len(answers)==len(cases)+len(test)
     (OUT/(stage+".jsonl")).write_text("".join(json.dumps(r)+"\n" for r in answers))
 
 
@@ -121,4 +133,4 @@ for name,path in weights.items():
     model.set_adapter(name)
     evaluate("rag_sft" if name=="r8" else "rag_sft_grpo")
 (OUT/"run.json").write_text(json.dumps(dict(model=MODEL,revision=REV,seed=539,gpu=torch.cuda.get_device_name(),
-                            parent=PARENT,adapters=DELTAS,top_k=20),indent=2))
+                            parent=PARENT,adapters=DELTAS,top_k=20,router=MODEL,shared_base=True,application_only=application_only),indent=2))

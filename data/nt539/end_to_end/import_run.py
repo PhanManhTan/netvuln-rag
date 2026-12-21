@@ -8,10 +8,12 @@ from zipfile import ZipFile
 
 from score import evaluate_saved, rows, STAGES
 from diagnose import inspect_mentions
+from id_sets import set_metrics
 
 HERE=Path(__file__).resolve().parent
 DATA=HERE.parent
 RESULTS=HERE/"results"
+SHARED=HERE/"shared_results"
 NAMES=("LLM only","RAG + LLM","RAG + SFT","RAG + SFT + GRPO")
 
 
@@ -40,7 +42,7 @@ def render(report):
         f"The common backend got {backend['correct']}/{backend['n']} statuses and confirmed sets right. "
         f"It returned {backend['correct_links']}/{backend['required']} required cited occurrences, with "
         f"{backend['pending']} candidate occurrences kept separate. The generator can omit a match even after retrieval found it.",
-        "### Fixed-evidence generation diagnostic",table(report,"diagnostic"),
+        *(["### Fixed-evidence generation diagnostic",table(report,"diagnostic")] if report["diagnostic"] else []),
         "Greenbone is deferred. No scanner score is included."])
 
 
@@ -70,37 +72,55 @@ def audit(folder):
     return report
 
 
+def compare_routes(folder):
+    previous={r["id"]:r for r in rows(RESULTS/"retrieval.jsonl")}
+    current={r["id"]:r for r in rows(folder/"retrieval.jsonl")}
+    assert previous.keys()==current.keys()
+    return {field:[key for key in previous if previous[key][field]!=current[key][field]]
+            for field in ("action","status","version","citations","candidates")}
+
+
 def install(folder):
     report=audit(folder)
-    RESULTS.mkdir(exist_ok=True)
+    run=json.loads((folder/"run.json").read_bytes())
+    assert run["shared_base"] and run["model"]==run["router"]
+    SHARED.mkdir(exist_ok=True)
     for name in ["run.json","retrieval.jsonl","summary.json","graded.jsonl",*[x+".jsonl" for x in STAGES]]:
-        copyfile(folder/name,RESULTS/name)
-    notebook=HERE/"nt539_evaluation.ipynb"
-    doc=json.loads(notebook.read_bytes())
-    assert hashlib.sha256((HERE/"frozen-input.zip").read_bytes()).hexdigest() in "".join(doc["cells"][1]["source"])
-    diagnostic=inspect_mentions(DATA,RESULTS)
-    (RESULTS/"mentions.json").write_bytes((json.dumps(diagnostic,indent=2)+"\n").encode())
+        copyfile(folder/name,SHARED/name)
+    diagnostic=inspect_mentions(DATA,SHARED)
+    for filename,obj in (("mentions",diagnostic),("route_changes",compare_routes(SHARED))):
+        (SHARED/(filename+".json")).write_bytes((json.dumps(obj,indent=2)+"\n").encode())
     lines=["### Format-independent check after the run", "",
-           "The application prompt specified arrays for the two ID fields but left the type of answer implicit. The original scorer expects a nonempty string. All 27 list replies from each RAG condition failed the envelope check. Several use arrays of objects. The original scores above are unchanged.", "",
-           "The table counts raw ID mentions regardless of JSON validity. It includes identifiers in URLs and does not establish whether the model actually asserted a claim or linked it correctly.", "",
+           "Count raw ID mentions regardless of JSON validity, including identifiers in URLs. A mention alone does not prove an assertion or a correct citation.", "",
            "| Arm | Valid envelopes / 27 | Exact ID sets / 27 | Matching IDs / 587 | Extra IDs | Recall |",
            "| --- | ---: | ---: | ---: | ---: | ---: |"]
     for name,label in zip(STAGES,NAMES,strict=True):
         r=diagnostic[name]
         lines.append(f"| {label} | {r['valid_envelopes']} | {r['exact_mention_sets']} | {r['hits']} | {r['extra']} | {pct(r['mention_recall'])} |")
+    id_report=set_metrics(DATA,SHARED)
+    (SHARED/"id_sets.json").write_bytes((json.dumps(id_report,indent=2)+"\n").encode())
+    lines.extend(["", "### Order-independent affected CVEs", "",
+                  "Only the unique IDs in affected_cves count here. A missing or unreadable array recovers no IDs. "
+                  "Source labels and the answer text are scored separately.", "",
+                  "| Arm | Exact sets / 27 | Correct IDs / 587 | Missed IDs | Extra IDs | Recall |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: |"])
+    for name,label in zip(STAGES,NAMES,strict=True):
+        r=id_report[name]
+        lines.append(f"| {label} | {r['exact']} | {r['hits']} | {r['missed']} | {r['extra']} | {pct(r['recall'])} |")
     snapshot=render(report)+"\n\n"+"\n".join(lines)
+    notebook=HERE/"nt539_evaluation.ipynb"
+    doc=json.loads(notebook.read_bytes())
+    assert hashlib.sha256((HERE/"frozen-input.zip").read_bytes()).hexdigest() in "".join(doc["cells"][1]["source"])
     doc["cells"]=[cell for cell in doc["cells"] if cell["id"] not in ("saved-results","diagnostics")]
     review=(HERE/"diagnose.py").read_text().split("if __name__==")[0]
     review+="\n# Offline follow-up added after the Kaggle run. No model is called.\ndisplay(pd.DataFrame(inspect_mentions(DATA,OUT)).T)\n"
+    review+="\n"+(HERE/"id_sets.py").read_text().split("if __name__==")[0]
+    review+="\nprint('Order-independent affected CVE sets')\ndisplay(pd.DataFrame(set_metrics(DATA,OUT)).T)\n"
     doc["cells"].append(dict(cell_type="code",id="diagnostics",source=review.splitlines(True),
                               metadata={},outputs=[],execution_count=None))
     doc["cells"].append(dict(cell_type="markdown",id="saved-results",metadata={},source=snapshot.splitlines(True)))
     notebook.write_bytes((json.dumps(doc,indent=1)+"\n").encode())
-    readme=HERE/"README.md"
-    text=readme.read_text(encoding="utf8")
-    header="## What is compared?"
-    text=text.split("## Recorded Kaggle results")[0].split(header)[0]+snapshot+"\n\n"+header+text.split(header)[1]
-    readme.write_bytes(text.encode())
+    (SHARED/"README.md").write_bytes((snapshot+"\n").encode())
     print(snapshot)
 
 
@@ -108,5 +128,8 @@ if __name__=="__main__":
     if len(sys.argv)==2:
         install(Path(sys.argv[1]))
     else:
-        assert inspect_mentions(DATA,RESULTS)==json.loads((RESULTS/"mentions.json").read_bytes())
-        print(render(audit(RESULTS)))
+        for folder in (RESULTS,SHARED):
+            assert inspect_mentions(DATA,folder)==json.loads((folder/"mentions.json").read_bytes())
+            print(folder.name, audit(folder)["verified_backend"])
+        assert set_metrics(DATA,SHARED)==json.loads((SHARED/"id_sets.json").read_bytes())
+        assert compare_routes(SHARED)==json.loads((SHARED/"route_changes.json").read_bytes())

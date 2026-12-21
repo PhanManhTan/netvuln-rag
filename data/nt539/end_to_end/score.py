@@ -81,15 +81,17 @@ def evaluate_saved(data,out,write=False):
         gold={r["id"]:dict(status="answered",ids=r["expected_cves"]) for r in rows(data/"qa/questions.jsonl")}
         for r in rows(data/"qa/controls.jsonl"):
             gold[r["id"]]=dict(status=r["expected_status"],ids=gold[r["gold_id"]]["ids"] if r["gold_id"] else [])
-    test={r["id"]:r for r in rows(data/"training/test.jsonl")}
+    run=json.loads((out/"run.json").read_bytes())
+    application_only=run.get("application_only",False)
+    test={} if application_only else {r["id"]:r for r in rows(data/"training/test.jsonl")}
     trace={r["id"]:r for r in rows(out/"retrieval.jsonl")}
-    assert len(gold)==len(trace)==39 and set(gold)==set(trace) and len(test)==96
+    assert len(gold)==len(trace)==39 and set(gold)==set(trace) and len(test)==(0 if application_only else 96)
     report={"greenbone":{"status":"deferred","real_score":None},"application":{},"diagnostic":{}}
     details=[]
     prompts={}
     for stage in STAGES:
         raw=rows(out/(stage+".jsonl"))
-        assert len(raw)==135 and {(r["suite"],r["id"]) for r in raw}==(
+        assert len(raw)==len(gold)+len(test) and {(r["suite"],r["id"]) for r in raw}==(
             {("application",k) for k in gold}|{("diagnostic",k) for k in test})
         for r in raw:
             key=r["id"]
@@ -118,6 +120,8 @@ def evaluate_saved(data,out,write=False):
             details.append(dict(stage=stage,suite=r["suite"],id=key,category=category,**result))
         for suite in ("application","diagnostic"):
             selected=[r for r in details if r["stage"]==stage and r["suite"]==suite]
+            if not selected:
+                continue
             report[suite][stage]=dict(all=summarize(selected),by_category={
                 c:summarize([r for r in selected if r["category"]==c]) for c in sorted({r["category"] for r in selected})})
     # Do not read labels when choosing the response. Check them only after rendering.
@@ -125,7 +129,7 @@ def evaluate_saved(data,out,write=False):
     for key,rec in trace.items():
         refs=rec["citations"]
         ids=[c["vulnerability_id"] for c in refs]
-        assert ids==rec["affected"] and len(set(ids))==len(ids)
+        assert set(ids)==set(rec["affected"]) and len(set(ids))==len(ids)==len(rec["affected"])
         assert all(c["url"]=="https://nvd.nist.gov/vuln/detail/"+c["vulnerability_id"] for c in refs)
         assert set(ids).isdisjoint(c["vulnerability_id"] for c in rec["candidates"])
         correct=rec["status"]==gold[key]["status"] and set(ids)==set(gold[key]["ids"])

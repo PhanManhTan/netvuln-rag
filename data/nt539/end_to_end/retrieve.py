@@ -39,27 +39,23 @@ class QueryVectors:
 
 
 class Capture:
+    def __init__(self, messages):
+        self.messages = messages
+
     def generate_ollama_json(self,system,user,model,schema):
-        messages.append([dict(role="system",content=system),dict(role="user",content=user)])
+        self.messages.append([dict(role="system",content=system),dict(role="user",content=user)])
         return '{"action":"clarify"}'
 
 
-def classify(prompts):
+def classify(prompts, model, tokenizer):
     import torch
-    from transformers import AutoTokenizer, Qwen3_5ForConditionalGeneration, set_seed
-    set_seed(539)
-    name = "Qwen/Qwen3.5-2B"
-    revision = "15852e8c16360a2fea060d615a32b45270f8a8fc"
-    tokenizer = AutoTokenizer.from_pretrained(name, revision=revision)
-    model = Qwen3_5ForConditionalGeneration.from_pretrained(name,revision=revision,device_map={"":0},
-                    attn_implementation="sdpa",dtype=torch.float32).eval()
     labels = ["device","version","public_cve","multiple","clarify","out_of_scope"]
     paths = [tokenizer.encode(json.dumps(dict(action=x),separators=(",",":")),add_special_tokens=False)
              for x in labels]
     result=[]
     for offset in range(0,len(prompts),6):
         batch = [tokenizer.apply_chat_template(p,add_generation_prompt=True,tokenize=True,
-                    enable_thinking=False,return_dict=False) for p in prompts[offset:offset+6]]
+                    return_dict=False) for p in prompts[offset:offset+6]]
         width = max(map(len,batch))
         pad = tokenizer.pad_token_id
         ids = torch.tensor([[pad]*(width-len(p))+p for p in batch],device="cuda")
@@ -78,42 +74,48 @@ def classify(prompts):
     return result
 
 
-messages=[]
-capture=ScopeRouter(Capture(),"qwen3.5:2b")
-for case in cases:
-    capture.decide(case["question"],inventory(case["inventory"]),None)
-if "--smoke" in sys.argv:
-    actions=["clarify"]*len(messages)
-else:
-    actions=classify(messages)
+def run_retrieval(model, tokenizer, model_name, *, smoke=False):
+    """Share the loaded base model across both tasks. Route before attaching answer adapters."""
+    messages=[]
+    capture=ScopeRouter(Capture(messages),model_name)
+    for case in cases:
+        capture.decide(case["question"],inventory(case["inventory"]),None)
+    if smoke:
+        actions=["clarify"]*len(messages)
+    else:
+        actions=classify(messages,model,tokenizer)
 
-index=IndexInput.model_validate_json((DATA/"points.json").read_bytes())
-settings=Settings(processed_data_dir=DATA/"processed",product_config_file=DATA/"src/config/products.version-gold.json",
-    embedding_provider="local",embedding_model=index.embedding_model,embedding_device="cpu",
-    qdrant_collection="nt539-evaluation",rag_retrieval_mode="hybrid_structured",rag_scope_model="qwen3.5:2b",
-    collector_url="",collector_snapshot_file=None,top_k=20,min_score=0.0)
-db=QdrantClient(":memory:")
-push_index_input(index,settings,client=db,require_new_collection=True)
-retriever=Retriever(settings,client=db,embedding_model=QueryVectors(),rank_structured=True)
-assert len(retriever.records)==322 and len(index.points)==2518
-
-
-class Decision:
-    def generate_ollama_json(self,system,user,model,schema):
-        assert messages[i][1]["content"]==user and messages[i][0]["content"]==system
-        return json.dumps(dict(action=action))
+    index=IndexInput.model_validate_json((DATA/"points.json").read_bytes())
+    settings=Settings(processed_data_dir=DATA/"processed",product_config_file=DATA/"src/config/products.version-gold.json",
+        embedding_provider="local",embedding_model=index.embedding_model,embedding_device="cpu",
+        qdrant_collection="nt539-evaluation",rag_retrieval_mode="hybrid_structured",rag_scope_model=model_name,
+        collector_url="",collector_snapshot_file=None,top_k=20,min_score=0.0)
+    db=QdrantClient(":memory:")
+    push_index_input(index,settings,client=db,require_new_collection=True)
+    retriever=Retriever(settings,client=db,embedding_model=QueryVectors(),rank_structured=True)
+    assert len(retriever.records)==322 and len(index.points)==2518
 
 
-with (OUT/"retrieval.jsonl").open("w") as f:
-    for i,(case,action) in enumerate(zip(cases,actions,strict=True)):
-        app=RAG(settings,retriever=retriever,summarize_structured=False,
-                inventory_reference_time=clock,frozen_inventory=inventory(case["inventory"]))
-        app.scope_router.client=Decision()
-        out=app.ask(case["question"],top_k=20)
-        row=dict(id=case["id"],action=action,status=out["status"],answer=out["answer"],
-                 version=out.get("parsed_query",{}).get("version"),citations=out["citations"],
-                 affected=out["affected_cves"],candidates=out.get("unverified_cve_candidates",[]))
-        assert set(row["affected"])=={c["vulnerability_id"] for c in row["citations"]}
-        f.write(json.dumps(row)+"\n")
-db.close()
-print("Retrieval complete",len(cases),flush=True)
+    class Decision:
+        def generate_ollama_json(self,system,user,model,schema):
+            assert messages[i][1]["content"]==user and messages[i][0]["content"]==system
+            return json.dumps(dict(action=action))
+
+
+    with (OUT/"retrieval.jsonl").open("w") as f:
+        for i,(case,action) in enumerate(zip(cases,actions,strict=True)):
+            app=RAG(settings,retriever=retriever,summarize_structured=False,
+                    inventory_reference_time=clock,frozen_inventory=inventory(case["inventory"]))
+            app.scope_router.client=Decision()
+            out=app.ask(case["question"],top_k=20)
+            row=dict(id=case["id"],action=action,status=out["status"],answer=out["answer"],
+                     version=out.get("parsed_query",{}).get("version"),citations=out["citations"],
+                     affected=out["affected_cves"],candidates=out.get("unverified_cve_candidates",[]))
+            assert set(row["affected"])=={c["vulnerability_id"] for c in row["citations"]}
+            f.write(json.dumps(row)+"\n")
+    db.close()
+    print("Retrieval complete",len(cases),flush=True)
+
+
+if __name__=="__main__" and "--smoke" in sys.argv:
+    run_retrieval(None,None,"smoke",smoke=True)

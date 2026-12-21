@@ -5,6 +5,7 @@ import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from score import grade, rows, summarize
+from id_sets import compare_sets
 
 CID="CVE-2024-6387"
 OTHER="CVE-2023-44487"
@@ -18,6 +19,24 @@ def example(answer,labels=None):
 
 
 class Metrics(unittest.TestCase):
+    def test_reorder_is_free_and_wrong_source_is_separate(self):
+        expected=[CID,OTHER]
+        target=dict(verdict="affected",ids=expected,claims=expected)
+        for swapped in (False,True):
+            answer=f"{OTHER} [S2], {CID} [S1]" if not swapped else f"{OTHER} [S1], {CID} [S2]"
+            text=json.dumps(dict(verdict="affected",answer=answer,asserted_cves=expected,
+                                 affected_cves=expected[::-1]))
+            result=grade(dict(raw=text,clipped=False,gate=None),target,{"S1":CID,"S2":OTHER},set(expected))
+            self.assertTrue(result["exact"])
+            self.assertEqual(result["strict"],not swapped)
+            self.assertTrue(compare_sets(text,expected)["exact"])
+
+    def test_ids_alone_ignore_formatting_and_duplicates_but_penalize_extras(self):
+        minimal=json.dumps(dict(affected_cves=[OTHER,CID,CID]))
+        self.assertTrue(compare_sets(minimal,[CID,OTHER])["exact"])
+        self.assertEqual(compare_sets(minimal,[CID])["extra"],1)
+        self.assertFalse(compare_sets(None,[])["exact"])
+
     def test_url_and_label_contracts(self):
         self.assertTrue(example(CID+" https://nvd.nist.gov/vuln/detail/"+CID)["strict"])
         self.assertTrue(example(CID+" [S2]",{"S2":CID})["strict"])

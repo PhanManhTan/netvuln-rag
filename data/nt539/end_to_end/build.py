@@ -22,11 +22,11 @@ add("overview","""# NT539 | End-to-end evaluation
 
 Run all cells on one Kaggle T4 with the attached private inputs. Use the same Qwen2.5-1.5B-Instruct generator for all four arms. Compare no retrieval, RAG, RAG with SFT and RAG with SFT plus GRPO. No training or checkpoint selection occurs here.
 
-* **Application** runs 18 release questions and 21 inventory and scope controls. The LLM-only arm receives the same question and synthetic observation without retrieval. The three RAG arms share a fresh Qwen3.5 router run, scope checks, hybrid search and release matching.
-* **Diagnostic** uses the 96 previously examined questions from eight families. Only the three RAG conditions receive the supplied evidence. This measures generation with a fixed context.
+* **Application** runs 18 release questions and 21 inventory and scope controls. The LLM-only arm receives the same question and synthetic observation without retrieval. The three RAG arms share one Qwen2.5 model for routing and generation, scope checks, hybrid search and release matching.
+* **Optional diagnostic** uses the 96 previously examined questions from eight families. Only the three RAG conditions receive the supplied evidence. This measures generation with a fixed context.
 * **Greenbone** is deferred. No demo finding is treated as a real scan.
 
-Offline inspection requires no GPU. Run score.py beside the downloaded results in the repository.""",True)
+This follow-up evaluates the 39 application cases by default. The original run used a separate router. The base routes once before the SFT and GRPO answer adapters are applied.""",True)
 add("setup",'''from pathlib import Path
 import hashlib, json, os, sys, subprocess, zipfile
 INPUT=Path("/kaggle/input")
@@ -44,8 +44,8 @@ def pip(*args):
     subprocess.run([sys.executable,"-m","pip",*args],check=True)
 def run(name,*args):
     subprocess.run([sys.executable, str(DATA.parent/name),str(DATA),str(OUT),*map(str,args)],check=True)
-pip("uninstall","-y","torchao")
-pip("install","-q","transformers==5.5.3","qdrant-client==1.19.1","python-dotenv","pydantic>=2.11,<3")'''.replace("DIGEST",hashlib.sha256((BASE/"end-input/nt539-eval.bin").read_bytes()).hexdigest()))
+APPLICATION_ONLY=True  # False also runs the original 96 diagnostics.
+pip("install","-q","transformers==4.57.6","peft==0.17.1","qdrant-client==1.19.1","python-dotenv","pydantic>=2.11,<3")'''.replace("DIGEST",hashlib.sha256((BASE/"end-input/nt539-eval.bin").read_bytes()).hexdigest()))
 add("lookup-method","""## 1. Route questions and retrieve evidence
 
 The 322-record KB contains 2,518 indexed chunks. MiniLM document and query vectors were computed before upload. Rebuild an in-memory Qdrant collection, run the application parser, route with constrained decoding, fuse BM25 and dense rankings at k = 20 and evaluate every eligible version rule. Report candidates missing CPE separately. Gold labels are used only in the scoring step.""",True)
@@ -55,8 +55,7 @@ for name in ("retrieve","generate"):
 
 Generation uses greedy decoding, seed 539 and 1,600 new tokens for application lists or 320 for the shorter diagnostic. Keep model responses even when they fail validation. The two adapted conditions use the same parent SFT and the rank-8 deltas immediately before and after GRPO. The base and RAG base run before any adapter is loaded.""",True)
     add(name,"%%writefile /kaggle/temp/"+name+".py\n"+(HERE/(name+".py")).read_text())
-    add("run-"+name,'run("retrieve.py")' if name=="retrieve" else '''pip("install","-q","transformers==4.57.6","peft==0.17.1")
-run("generate.py",INPUT)''')
+add("run-shared",'''run("generate.py",INPUT,*(["--application-only"] if APPLICATION_ONLY else []))''')
 add("metric-definitions","""## 3. Compare predictions
 
 Accuracy requires a correct verdict and exact affected, asserted and prose IDs. Strict accuracy additionally requires every reference to be correct and no clipping. Citation precision divides correct links by attempted links. Coverage divides distinct correctly cited claims by required claims. The catalog miss rate counts CVE identifiers absent from 450,599 catalog entries, deduplicated per answer, including malformed text. Empty denominators are undefined. Metrics do not verify every sentence or patch status.
@@ -66,7 +65,7 @@ add("audit",(HERE/"score.py").read_text().split('if __name__==')[0])
 add("results",'''report=evaluate_saved(DATA,OUT,write=True)
 import pandas as pd
 for suite in ("application","diagnostic"):
-    print(suite.title())
+    if not report[suite]:\n        continue\n    print(suite.title())
     for group in ["all",*next(iter(report[suite].values()))["by_category"]]:
         print(group)
         table={name:(v["all"] if group=="all" else v["by_category"][group]) for name,v in report[suite].items()}
