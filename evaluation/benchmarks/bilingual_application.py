@@ -2,6 +2,7 @@
 import argparse
 from contextlib import closing
 from dataclasses import replace
+import json
 from pathlib import Path
 from shutil import copytree
 from tempfile import TemporaryDirectory
@@ -166,6 +167,7 @@ def run(folder):
     model.eval()
     with model.disable_adapter():
         actions = route(cases, model, tokenizer)
+    save(folder / "actions.jsonl", [dict(id=k, action=v) for k, v in actions.items()])
     del model
     import torch
     torch.cuda.empty_cache()
