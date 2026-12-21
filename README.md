@@ -14,6 +14,17 @@ flowchart LR
     RAG --> Answer["Cited answer"]
 ```
 
+## Run the classroom demo
+
+Open the [demo notebook](evaluation/notebooks/demo/demo.ipynb) in a fresh Kaggle or Jupyter session with Internet access. It clones the source and uses the existing CLI to crawl NVD, process records, chunk and embed them. The [demo files](src/data_pipeline/README.md#follow-the-demo-files) start in `artifacts/demo/raw/`. Compare raw entries, normalized records and chunks by product, then follow one BIND advisory through the version rules and embedding plot. Check the Qdrant count, compare ranks before and after reranking, and locate the citation in the prompt. A separate chart compares four saved Qwen3.5-2B runs on 39 questions.
+
+To crawl and process a [product catalog or a single release](src/data_pipeline/README.md#choose-a-product-or-a-release) after installation, run either example.
+
+```bash
+python -m data_pipeline.prepare --productlist src/config/products.version-gold.json --skip-index --data-dir artifacts/catalog
+python -m data_pipeline.prepare --product openssh 9.7p1 --skip-index --data-dir artifacts/release
+```
+
 ## Quick setup
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run these commands from the repository root.

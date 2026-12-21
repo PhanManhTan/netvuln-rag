@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import argparse
 import json
+import re
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from config.settings import DEFAULT_PRODUCT_CONFIG
+from config.settings import DEFAULT_PRODUCT_CONFIG, Settings
 
 
 class VersionTarget(BaseModel):
@@ -88,6 +91,27 @@ class ProductProfile(BaseModel):
     def cpe_families(self) -> dict[tuple[str, ...], str]:
         return {tuple(cpe.split(":")[2:5]): cpe for cpe in (self.cpe, *self.cpe_aliases)}
 
+    def for_version(self, version: str) -> ProductProfile:
+        """Select one exact NVD target without mutating the cached catalog."""
+        version = version.strip().lower()
+        for target in self.versions:
+            if target.version.lower() == version:
+                return self.model_copy(update={"versions": (target,)})
+
+        # Portable OpenSSH stores p1 in the CPE update field, separately from 9.7.
+        match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)+)(p[0-9]+)?", version)
+        parts = self.cpe.split(":")
+        if not match or len(parts) != 13 or parts[:2] != ["cpe", "2.3"] or parts[5] != "*":
+            raise ValueError(f"Specify an exact version and CPE in the catalog for {self.product_id} {version!r}")
+        release, update = match.groups()
+        parts[5] = release
+        if update:
+            if self.version_scheme != "openssh_portable" or parts[6] != "*":
+                raise ValueError(f"Unsupported update for {self.product_id}: {version!r}")
+            parts[6] = update
+        target = VersionTarget(version=version, cpe=":".join(parts))
+        return self.model_copy(update={"versions": (target,)})
+
 
 class ProductCatalog(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -118,3 +142,35 @@ def load_product_catalog(path: Path) -> ProductCatalog:
 def get_product_catalog(path: Path | None = None) -> ProductCatalog:
     selected = (path or DEFAULT_PRODUCT_CONFIG).resolve()
     return load_product_catalog(selected)
+
+
+def add_product_arguments(parser: argparse.ArgumentParser):
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--product", nargs="+", metavar="VALUE",
+        help="Product ID and optional release, e.g. --product openssh 9.7p1",
+    )
+    group.add_argument("--productlist", type=Path, metavar="FILE", help="Use every product in this JSON catalog")
+    group.add_argument("--all-products", action="store_true", help=argparse.SUPPRESS)
+    return group
+
+
+def select_products(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, settings: Settings
+) -> tuple[Settings, tuple[ProductProfile, ...]]:
+    """Resolve the same catalog and exact CPE targets for crawl, process and prepare."""
+    if args.productlist:
+        settings = replace(settings, product_config_file=args.productlist.resolve())
+    try:
+        catalog = get_product_catalog(settings.product_config_file)
+        if args.productlist or args.all_products:
+            return settings, catalog.products
+        values = args.product or [settings.default_product_id]
+        if len(values) > 2:
+            parser.error("Use --product ID [VERSION] or --productlist FILE")
+        profile = catalog.by_id(values[0])
+        if len(values) == 2:
+            profile = profile.for_version(values[1])
+        return settings, (profile,)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))

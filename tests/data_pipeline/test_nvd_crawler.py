@@ -10,6 +10,7 @@ import requests
 
 from config.settings import Settings
 from config.products import ProductCatalog, ProductProfile, VersionTarget, get_product_catalog
+from data_pipeline import crawl, prepare
 from data_pipeline import process as process_cli
 from data_pipeline.crawl import crawl_product
 from data_pipeline.nvd import CrawlOptions, NVDAdapter
@@ -405,3 +406,96 @@ def test_evaluation_rejects_truncated_version_crawl(tmp_path: Path, monkeypatch:
 
     with pytest.raises(ValueError, match="bỏ --limit"):
         build_questions.build_raw_questions(adapter, run_dir, {})
+
+
+@pytest.mark.parametrize("combined", [True, False])
+def test_one_release_uses_the_same_target_for_crawl_and_process(tmp_path, monkeypatch, combined):
+    settings = make_settings(tmp_path)
+    for module in (crawl, process_cli, prepare):
+        monkeypatch.setattr(module, "get_settings", lambda: settings)
+    session = FakeSession([FakeResponse({"totalResults": 1, "vulnerabilities": [
+        vulnerability("CVE-2024-0001", descriptions=[{"lang": "en", "value": "Example advisory"}])
+    ]})])
+    monkeypatch.setattr(NVDAdapter, "_create_session", lambda self: session)
+    target = ["--product", "openssh", "9.7p1"]
+    if combined:
+        monkeypatch.setattr("sys.argv", ["prepare", *target, "--skip-index"])
+        assert prepare.main() == 0
+    else:
+        for module in (crawl, process_cli):
+            monkeypatch.setattr("sys.argv", [module.__name__, *target])
+            assert module.main() == 0
+    assert len(session.calls) == 1
+    assert session.calls[0]["params"]["cpeName"] == "cpe:2.3:a:openbsd:openssh:9.7:p1:*:*:*:*:*:*"
+    path, = process_cli.processed_snapshot_paths(settings)["structured"]
+    assert json.loads(path.read_bytes())["nvd_query_versions"] == ["9.7p1"]
+
+    # A product-wide profile must not silently accept the one-release snapshot.
+    wide = replace(settings, product_config_file=Path("src/config/products.version-gold.json"))
+    with pytest.raises(ValueError, match="version-specific"):
+        process_cli.process_data(["openssh"], settings=wide)
+
+
+def test_productlist_overrides_configured_catalog(monkeypatch, tmp_path):
+    settings = make_settings(tmp_path)
+    monkeypatch.setattr(crawl, "get_settings", lambda: settings)
+    path = Path("src/config/products.version-gold.json")
+    selected = []
+
+    def capture(profile, output, limit, settings):
+        assert settings.product_config_file == path.resolve()
+        selected.append(profile.product_id)
+        return {}
+
+    monkeypatch.setattr(crawl, "crawl_product", capture)
+    monkeypatch.setattr("sys.argv", ["crawl", "--productlist", str(path)])
+    assert crawl.main() == 0
+    assert selected == ["openssh", "bind", "nginx"]
+
+
+def test_catalog_output_is_a_raw_root_readable_by_process(tmp_path, monkeypatch):
+    settings = make_settings(tmp_path)
+    for module in (crawl, process_cli):
+        monkeypatch.setattr(module, "get_settings", lambda: settings)
+    catalog = tmp_path / "products.json"
+    profiles = get_product_catalog(Path("src/config/products.version-gold.json")).products[:2]
+    catalog.write_text(ProductCatalog(products=profiles).model_dump_json(), encoding="utf-8")
+    session = FakeSession([
+        FakeResponse({"totalResults": 1, "vulnerabilities": [vulnerability("CVE-2024-0001")]})
+        for _ in profiles
+    ])
+    monkeypatch.setattr(NVDAdapter, "_create_session", lambda self: session)
+    data = tmp_path / "demo"
+    selection = ["--productlist", str(catalog)]
+    monkeypatch.setattr("sys.argv", ["crawl", *selection, "--output", str(data / "raw")])
+    assert crawl.main() == 0
+    monkeypatch.setattr("sys.argv", ["process", *selection, "--data-dir", str(data), "--normalize-only"])
+    assert process_cli.main() == 0
+    manifest = json.loads((data / "processed/normalized-manifest.json").read_bytes())
+    assert [p["product_id"] for p in manifest["products"]] == ["openssh", "bind"]
+    for product in manifest["products"]:
+        run = data / "raw" / product["product_id"] / "nvd" / product["input_runs"]["nvd"]
+        assert json.loads((run / "manifest.json").read_bytes())["downloaded"] == product["record_count"] == 1
+
+
+def test_new_version_preserves_cpe_fields_and_cached_catalog():
+    catalog = get_product_catalog()
+    ssh = catalog.by_id("openssh")
+    assert ssh.for_version("10.2p1").versions[0].cpe.split(":")[5:7] == ["10.2", "p1"]
+    assert "10.2p1" not in {target.version for target in ssh.versions}
+    vpn = catalog.by_id("openvpn").for_version("2.6.18")
+    assert vpn.versions[0].cpe == "cpe:2.3:a:openvpn:openvpn:2.6.18:*:*:*:community:*:*:*"
+
+
+@pytest.mark.parametrize("args", [
+    ["--product", "openssh", "latest"],
+    ["--product", "openssh", "9.7p1", "9.8p1"],
+    ["--productlist", "missing.json"],
+    ["--product", "openssh", "--productlist", "products.json"],
+])
+def test_bad_selection_stops_before_crawl(monkeypatch, args):
+    monkeypatch.setattr("sys.argv", ["crawl", *args])
+    monkeypatch.setattr(crawl, "crawl_product", lambda *args: pytest.fail("unexpected request"))
+    with pytest.raises(SystemExit) as exc:
+        crawl.main()
+    assert exc.value.code == 2

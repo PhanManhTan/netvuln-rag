@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 
-from config.products import get_product_catalog
+from config.products import add_product_arguments, select_products
 from config.settings import add_qdrant_arguments, add_storage_arguments, get_settings
 from data_pipeline.crawl import crawl_product
 from data_pipeline.index import build_index, check_new_collection
@@ -20,11 +21,9 @@ def _positive_int(value: str) -> int:
     return parsed
 
 
-def _parse_args(product_ids: list[str]) -> tuple[argparse.ArgumentParser, argparse.Namespace]:
+def _parse_args() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     parser = argparse.ArgumentParser(description="Prepare all RAG data")
-    products = parser.add_mutually_exclusive_group()
-    products.add_argument("--product", choices=product_ids)
-    products.add_argument("--all-products", action="store_true")
+    add_product_arguments(parser)
     parser.add_argument("--limit", type=_positive_int, help="Maximum records per NVD query")
     parser.add_argument("--run", default="latest", help="Run ID or latest (with --skip-crawl)")
     parser.add_argument("--skip-crawl", action="store_true")
@@ -49,12 +48,15 @@ def _parse_args(product_ids: list[str]) -> tuple[argparse.ArgumentParser, argpar
 
 
 def _run_evaluation(args: argparse.Namespace) -> int:
+    options = {}
+    if args.productlist:
+        options["env"] = {**os.environ, "PRODUCT_CONFIG_FILE": str(args.productlist.resolve())}
     storage_args = []
     for flag, path in (("--data-dir", args.data_dir), ("--artifacts-dir", args.artifacts_dir)):
         if path is not None:
             storage_args.extend([flag, str(path)])
     print("[evaluation] building questions from the published snapshot", flush=True)
-    build = subprocess.run([sys.executable, "-m", "evaluation.build", "--from-processed", *storage_args], check=False)
+    build = subprocess.run([sys.executable, "-m", "evaluation.build", "--from-processed", *storage_args], check=False, **options)
     if build.returncode:
         return build.returncode
 
@@ -65,20 +67,19 @@ def _run_evaluation(args: argparse.Namespace) -> int:
     if args.eval_limit is not None:
         command.extend(["--limit", str(args.eval_limit)])
     print("[evaluation] comparing LLM-only, raw, BM25 and RAG", flush=True)
-    return subprocess.run(command, check=False).returncode
+    return subprocess.run(command, check=False, **options).returncode
 
 
 def main() -> int:
     settings = get_settings()
-    catalog = get_product_catalog(settings.product_config_file)
-    parser, args = _parse_args([item.product_id for item in catalog.products])
+    parser, args = _parse_args()
+    settings, profiles = select_products(parser, args, settings)
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
     settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
     settings = apply_chunk_arguments(parser, args, settings)
     if not args.skip_index and not args.recreate_index:
         check_new_collection(settings)
 
-    profiles = catalog.products if args.all_products else (catalog.by_id(args.product or settings.default_product_id),)
     nvd_runs = {}
     if not args.skip_crawl:
         for profile in profiles:
@@ -89,7 +90,7 @@ def main() -> int:
         print("[crawl] skipped")
 
     print("[process] validating structured records and building chunks")
-    results = process_data([profile.product_id for profile in profiles], args.run, settings, nvd_runs=nvd_runs)
+    results = process_data(profiles, args.run, settings, nvd_runs=nvd_runs)
     for result in results:
         print(f"  {result['product_id']}: {result['record_count']} records / {result['chunk_count']} chunks")
 

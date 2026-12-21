@@ -13,7 +13,7 @@ from shutil import copyfile, rmtree
 from typing import Any
 from uuid import uuid4
 
-from config.products import ProductCatalog, ProductProfile, get_product_catalog
+from config.products import ProductProfile, add_product_arguments, get_product_catalog, select_products
 from config.settings import MANIFEST_FILENAME, ChunkOptions, Settings, add_storage_arguments, get_settings
 from data_pipeline.chunker import create_chunks
 from data_pipeline.nvd import get_source_adapter, write_json_file
@@ -433,7 +433,7 @@ def _publish_snapshot(
 
 
 def process_data(
-    product_ids: list[str] | None = None,
+    product_ids: Iterable[str | ProductProfile] | None = None,
     run: str = "latest",
     settings: Settings | None = None,
     *,
@@ -442,7 +442,9 @@ def process_data(
 ) -> list[dict[str, Any]]:
     selected = settings or get_settings()
     catalog = get_product_catalog(selected.product_config_file)
-    profiles = catalog.products if product_ids is None else tuple(catalog.by_id(item) for item in product_ids)
+    profiles = catalog.products if product_ids is None else tuple(
+        catalog.by_id(item) if isinstance(item, str) else item for item in product_ids
+    )
     runs = nvd_runs or {}
 
     def build(staged: Settings) -> list[dict[str, Any]]:
@@ -516,11 +518,9 @@ def apply_chunk_arguments(
         parser.error(str(exc))
 
 
-def _build_parser(catalog: ProductCatalog) -> argparse.ArgumentParser:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Build structured records and chunks")
-    products = parser.add_mutually_exclusive_group()
-    products.add_argument("--product", choices=[item.product_id for item in catalog.products])
-    products.add_argument("--all-products", action="store_true")
+    add_product_arguments(parser)
     parser.add_argument("--run", help="Raw run ID (default: latest)")
     parser.add_argument(
         "--product-snapshot", type=Path, help="Build from an independent frozen NVD product snapshot"
@@ -553,7 +553,8 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
     if (args.file is None) != (args.output is None):
         parser.error("--file and --output must be used together")
     if args.file is not None and (
-        args.all_products or args.run is not None or args.product_snapshot or chunking_only
+        args.productlist or args.all_products or len(args.product or []) > 1
+        or args.run is not None or args.product_snapshot or chunking_only
     ):
         parser.error("--file normalizes one NVD file for one product")
     if chunking_only and (args.product or args.all_products or args.run is not None):
@@ -566,41 +567,44 @@ def _validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         parser.error("Chunk arguments apply to stages that build chunks")
 
 
-def _normalize_file(args: argparse.Namespace, settings: Settings, catalog: ProductCatalog) -> None:
+def _normalize_file(args: argparse.Namespace, settings: Settings, profile: ProductProfile) -> None:
     if args.file.resolve() == args.output.resolve():
         raise ValueError("--output must be different from the raw input file")
-    profile = catalog.by_id(args.product or settings.default_product_id)
     records = get_source_adapter(settings, profile).normalize_file(args.file)
     write_json_file(args.output, [_compact_row(record) for record in records])
     print(f"{profile.product_id}: {len(records)} records saved to {args.output}")
 
 
-def _run_stage(args: argparse.Namespace, settings: Settings) -> list[dict[str, Any]]:
+def _run_stage(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, settings: Settings
+) -> list[dict[str, Any]]:
+    if args.productlist and (args.product_snapshot or args.chunks_only or args.rechunk):
+        settings = replace(settings, product_config_file=args.productlist.resolve())
     if args.product_snapshot:
         from data_pipeline.product_kb import process_product_snapshot
 
         return process_product_snapshot(args.product_snapshot, settings)
     if args.chunks_only or args.rechunk:
         return rechunk_data(settings, from_normalized=args.chunks_only)
-    product_ids = None if args.all_products else [args.product or settings.default_product_id]
+    settings, profiles = select_products(parser, args, settings)
     run = args.run if args.run is not None else "latest"
-    return process_data(product_ids, run, settings, normalize_only=args.normalize_only)
+    return process_data(profiles, run, settings, normalize_only=args.normalize_only)
 
 
 def main() -> int:
     settings = get_settings()
-    catalog = get_product_catalog(settings.product_config_file)
-    parser = _build_parser(catalog)
+    parser = _build_parser()
     args = parser.parse_args()
     settings = settings.with_storage(data_dir=args.data_dir)
     _validate_args(parser, args)
     try:
         if args.file is not None:
-            _normalize_file(args, settings, catalog)
+            settings, (profile,) = select_products(parser, args, settings)
+            _normalize_file(args, settings, profile)
             return 0
         if not args.normalize_only:
             settings = apply_chunk_arguments(parser, args, settings)
-        results = _run_stage(args, settings)
+        results = _run_stage(parser, args, settings)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
 

@@ -8,7 +8,7 @@ from dataclasses import replace
 from math import isfinite
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any, Iterable, Literal
+from typing import Iterable, Literal
 from uuid import UUID, uuid5
 
 from pydantic import BaseModel, Field, model_validator
@@ -241,6 +241,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Embed chunks and upsert vectors and source metadata into Qdrant")
     add_storage_arguments(parser, artifacts=True)
     add_qdrant_arguments(parser)
+    parser.add_argument("--productlist", type=Path, metavar="FILE", help="JSON catalog used for processing")
     parser.add_argument("--stage", choices=("all", "prepare", "push"), default="all")
     parser.add_argument("--input", type=Path, help="Chunk file or directory for all or prepare")
     parser.add_argument("--bundle", type=Path, help="Input/output file for prepare or push (default: ARTIFACTS_DIR/index/points.json)")
@@ -263,6 +264,7 @@ def main() -> int:
     try:
         settings = replace(
             settings,
+            product_config_file=args.productlist.resolve() if args.productlist else settings.product_config_file,
             embedding_provider=args.embedding_provider if args.embedding_provider is not None else settings.embedding_provider,
             embedding_model=args.embedding_model if args.embedding_model is not None else settings.embedding_model,
             embedding_device=args.embedding_device if args.embedding_device is not None else settings.embedding_device,

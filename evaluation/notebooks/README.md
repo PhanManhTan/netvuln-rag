@@ -2,6 +2,7 @@
 
 | Evaluation | Notebook | Experiment links |
 | --- | --- | --- |
+| Classroom walkthrough | [From NVD to a cited answer](demo/demo.ipynb) | [Four Qwen3.5-2B conditions](../../data/nt539/end_to_end/qwen35/results/table.md) |
 | OpenSSH full pipeline | [OpenSSH](openssh/openssh_local_pipeline.ipynb) | [Kaggle v7](https://www.kaggle.com/code/tnphanmnh/netvuln-local-full-pipeline?scriptVersionId=382256615) |
 | Chunk retrieval and reranking | [Retrieval suite](retrieval-suite/retrieval_suite.ipynb) | [Kaggle](https://www.kaggle.com/code/sukemcute/netvuln-retrieval-benchmark-suite) |
 | Generation and training methods | [Generation suite](generation-suite/generation_suite.ipynb) | [Kaggle](https://www.kaggle.com/code/sukemcute/netvuln-generation-benchmark) |

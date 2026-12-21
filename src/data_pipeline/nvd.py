@@ -298,6 +298,8 @@ class NVDAdapter:
         if manifest_path.is_file():
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             retrieved_at = manifest.get("updated_at") or manifest.get("created_at")
+            if manifest.get("version_queries") and not self.profile.versions:
+                raise ValueError("This crawl is version-specific. Repeat the same --product ID VERSION or --productlist FILE.")
         if self.profile.versions:
             records = self._normalize_version_queries(input_path, retrieved_at)
         else:
