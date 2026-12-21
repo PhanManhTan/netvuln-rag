@@ -1,5 +1,7 @@
 # NT539 experiment pack
 
+[Shared Qwen3.5-2B evaluation](end_to_end/qwen35/) used one base for routing and generation. On 27 answerable lists, RAG recovered 569/587 CVE occurrences. SFT and GRPO each recovered 575/587 with 25 complete lists, 575 correct citations and 37/39 exact answers including controls. Seven GRPO updates left greedy answers unchanged. Both incomplete lists involved BIND. The 27 questions cover nine distinct reference sets. [Inspect the scores](end_to_end/qwen35/results/table.md).
+
 [Shared Qwen2.5 follow-up](end_to_end/#shared-qwen25-follow-up) reran 39 application cases with one checkpoint for routing and answers. SFT and GRPO both recovered 189/587 declared CVE occurrences independent of order. Correct citations fell from 133 to 120 on a single changed response. Mean reward on the 27 lists fell from 0.0413 to 0.0095. All 39 backend decisions and 587 verified links stayed correct.
 
 [One-notebook Kaggle evaluation](end_to_end/) ran 39 application questions and 96 fixed-evidence diagnostics per condition. The common backend returned 587/587 required links. All three RAG generators failed the schema on all 27 list questions. The prompt left the answer field type implicit. A separate raw-ID check found 409/587 expected mentions for base RAG and 224/587 for both adapters. On the 96 diagnostics, SFT and SFT + GRPO tied at 72/96 exact and 71/96 strict. Greenbone was deferred.

@@ -1,5 +1,7 @@
 # NT539 | One end-to-end evaluation
 
+[Shared Qwen3.5-2B evaluation](qwen35/) used one base for routing and generation. On 27 answerable lists, RAG recovered 569/587 CVE occurrences. SFT and GRPO each recovered 575/587 with 25 complete lists, 575 correct citations and 37/39 exact answers including controls. Seven GRPO updates left greedy answers unchanged. Both incomplete lists involved BIND. The 27 questions cover nine distinct reference sets. [Inspect the scores](qwen35/results/table.md).
+
 [Open the notebook](nt539_evaluation.ipynb) | [Private Kaggle run](https://www.kaggle.com/code/sukemcute/netvuln-nt539-end-to-end-20261221) | [Shared-model results](shared_results/summary.json) | [Original results](results/summary.json) | [Per-answer scores](results/graded.jsonl) | [Retrieval trace](results/retrieval.jsonl)
 
 ## Shared Qwen2.5 follow-up

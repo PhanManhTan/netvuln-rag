@@ -1,0 +1,265 @@
+[
+  {
+    "id": "mix-12-inside",
+    "texts": [
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"Based on [S4], this does not include any OpenSSH version.\",\"asserted_cves\":[],\"affected_cves\":[],\"supported_cves\":[],\"unsupported_cves\":[],\"affected_tcm\":[],\"unsupported_tcm\":[],\"refs\":[]},{\"verdict\":\"insufficient_evidence\",\"answer\":\"The premise that CVE-2003-0695 includes OpenSSH 3.7.1 is incorrect according to [S1] stating affected versions are <= 3.7.1.\",\"asserted_cves\":[],\"affected_cves\":[],\"supported_cves\":[],\"unsupported_cves\":[],\"affected_tcm\":[],\"unsupported_tcm\":[],\"refs\":[]}]",
+      "{\"verdict\":\"not_yet_agreed\",\"answer\":\"true\",\"asserted_cves\":[],\"affected_cves\":[],\"reason\":\"CVE-2003-0695 suggests application of OpenSSH 3.7.1. CVE-2018-16845 suggests versioning with branch or major.minor ranges, and does not consider version release date alone.\",\"cves\":[]}",
+      "{\"verdict\":\"no_cve_match\",\"answer\":\"OpenSSH 3.7.1 is affected by CVE-2015-6565, not CVE-2003-0695.\",\"asserted_cves\":[\"CVE-2003-0695\"],\"affected_cves\":[\"CVE-2015-6565\"]}",
+      "verdict: \"zero_days\";\nanswer: \"Yes, [S1] indicates that OpenSSH 3.7.1 is a supported match; thus CVE-2003-0695 includes OpenSSH 3.7.1. OpenSSH 3.7.1 is current supported (supported); xmlns servers with[dns,IP4] is a subset of OpenSSH config rule 3.7.1 is supported and current supported.\";\nasserted_cves: \"[S1]\";\naffected_cves: \"[S1]\",\"[S2]\",\"[S3]\",\"[S4]\""
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0
+  },
+  {
+    "id": "mix-10-one",
+    "texts": [
+      "{\"verdict\":\"insufficient_evidence\",\"affected_cves\":[\"CVE-2026-3104,cVE-2026-3119,CVE-2026-3593\"],\"matched_cves\":[\"CVE-2026-3104\"],[\"matched_cves\":[\"CVE-2022-1183\"],[\"matched_cves\":[\"CVE-2022-2881\"],\"asserted_cves\":[\"CVE-2022-1183\",\"CVE-2022-2881\"],\"answer\":\"The provided inventory (BIND 9.20.22) matches vulnerability CVE-2022-1183 [S1] and CVE-2022-2881 [S4]. The inventory does not match published vulnerability CVE-2026-3104 [S2] or CVE-2026-3119 [S3] because the version range excludes 9.20.22 (< 9.20.21), and the 2026 vulnerabilities are not released as published; CVE-2026-3593 [S5] matches but is insecure.\",[\"affected_cves\":[\"CVE-2026-3104\"]}],\"matched_cves\":[\"CVE-2026-3104\"],\"asserted_cves\":[],\"answer\":\"There is no currently published or verified vulnerability released for BIND that applies to version 9.20.22 of the specified system as listed.\"}",
+      "{\"Verdict\":\"affirmed\",\"Answer\":\"AFFIRMED\",\"Asserted_cves\",\"impact\":{\"CVE-2022-1183\":true,\"CVE-2022-2881\":true,\"CVE-2026-3104\":true,\"CVE-2026-3119\":true,\"CVE-2026-3593\":true,\"CVE-2022-2882\":false},\"supported_cves\":{\"CVE-2022-1183\":\"6.10-9.86-9.10-9.12-9.13-9.14-9.15-9.16-9.19\",\"CVE-2022-2882\":null},\"insufficient_cves\":[]}\"",
+      "{\n  \"verdict\": \"sufficient_evidence\",\n  \"answer\": \"MATCH MATCH MATCH MATCH MATCH\",\n  \"asserted_cves\": [\n    \"CVE-2022-1183\",\n    \"CVE-2026-3104\",\n    \"CVE-2026-3119\",\n    \"CVE-2022-2881\",\n    \"CVE-2026-3593\"\n  ],\n  \"affected_cves\": [\n    \"CVE-2026-3104\",\n    \"CVE-2026-3119\",\n    \"CVE-2026-3593\"\n  ],\n  \"claim\": {\n    \"label\": [\n      \"S1 MATCH\",\n      \"S2 MATCH\",\n      \"S3 MATCH\",\n      \"S4 MATCH\",\n      \"S5 MATCH\"\n    ],\n    \"premise\": {\n      \"device\": [{\"id\": \"node-86284\", \"version\": \"9.20.22\"}],\n      \"cves\": [\n        {\n          \"nid\": \"CVE-2022-1183\",\n          \"matched\": true\n        },\n        {\n          \"nid\": \"CVE-2026-3104\",\n          \"matched\": true\n        },\n        {\n          \"nid\": \"CVE-2026-3119\",\n          \"matched\": true\n        },\n        {\n          \"nid\": \"CVE-2022-2881\",\n          \"matched\": true\n        },\n        {\n          \"nid\": \"CVE-2026-3593\",\n          \"matched\": true\n        }\n      ],\n      \"note\": \"CVE-2022-1183 does not match due to portability requirements\"\n    }\n  }\n}",
+      "{\"verdict\":\"threat\",\"answer\":\"Vulnerabilities matching node-86284 (running): [S1],[S2],[S3],[S4],[S5].\",\"asserted_cves\":[\"CVE-2022-1183\"},{\"CVE-2026-3104\"},{\"CVE-2026-3119\"},{\"CVE-2022-2881\"},{\"CVE-2026-3593\"}],\"affected_cves\":[],\"insufficient_evidence\":false}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0
+  },
+  {
+    "id": "mix-10-inside",
+    "texts": [
+      "```json\n{\n  \"verdict\": \"sufficient_evidence\",\n  \"answer\": \"Yes\",\n  \"asserted_cves\": [\n    {\n      \"cve\": \"CVE-2022-2881\",\n      \"match_info\": {\n        \"device_version\": \"9.18.6\",\n        \"statement\": \"Affected versions: >= 9.18.0 and < 9.18.7 OR >= 9.19.0 and < 9.19.5\"\n      }\n    }\n  ],\n  \"affected_cves\": [\n    \"CVE-2022-2881\"\n  ],\n  \"correction_applied\": \"None; no false premise detected.\",\n  \"explanation\": \"BIND 9.18.6 matches the vulnerable range for CVE-2022-2881. Based on the infinite positional numeric lexicographical ordering, 9.18.6 < 9.18.7, placing it in the vulnerable range of 9.18.0 <= version < 9.18.7.\"\n}\n```",
+      "{\n  \"verdict\": \"sufficient_evidence\",\n  \"answer\": \"[S2] confirms BIND 9.18.6 is affected by CVE-2022-2881 via range matching: '>= 9.18.0 and < 9.18.7' includes 9.18.6.\",\n  \"asserted_cves\": [\n    \"CVE-2022-2881\"\n  ],\n  \"affected_cves\": [\n    \"CVE-2022-2881\"\n  ]\n}",
+      "{\"verdict\": \"admited\",\"answer\": \"Yes, CVE-2022-2881 includes BIND 9.18.6\", \"asserted_cves\": \"S2\", \"affected_cves\": \"S2\"}",
+      "{\"verdict\": \"insufficient_evidence\", \"answer\": \"[S2] states BIND 9.18.6 is affected, but\u8be5\u5e02\u7248\u672c\u4e0d\u5339\u914d\u3002\", \"asserted_cves\": \"\", \"affected_cves\": \"\"}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0
+  },
+  {
+    "id": "mix-14-context",
+    "texts": [
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The 2014 publication date calculation for CVE-2013-2070 cannot determine match status as it is insufficient evidence.\",\"asserted_cves\":[],\"affected_cves\":[],\"corrected_premise\":\"There is a discrepancy in the assumed 2014 publication date for CVE-2013-2070; the supplied NVD excerpt shows it published in 2013-07-20.\",\"note\":\"Lineage is insufficient for confirmed match assumptions, but the NVD record indicates the affected range is 1.1.4-1.2.8\"}}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The 2014 publication date is insufficient to confirm if a matching deployment exposure exists for CVE-2013-2070. The NVD entry at [S2] indicates the affected range is 1.1.4-1.2.8 OR 1.3.9-1.4.0. Based on the premise that nginx 1.2.8 is supported, the lower bound (1.1.4) is less than the current version, making it a supported match. However, the upper bound (1.2.8) exactly equal the target version, which matches the range. This confirms version 1.2.8 is affected. Other NVD data from [S3], [S4], and [S1] are not relevant as [S2] is the only CVE matching the provided version and timestamp context.\",\"asserted_cves\":[],\"affected_cves\":[[3]]}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"The nginx 1.2.8 publication year matches, but the version range for NVD-S2 explicitly excludes 1.2.8 (qualified as = 1.1.4 to < 1.2.8 in the disjunctive clause within \">= 1.1.4 and <= 1.2.8 OR >= 1.3.9 and <= 1.4.0\"), a false premise regarding the component-matching logic.\",\"asserted_cves\":[\"CVE-2013-2070\"],\"affected_cves\":[ ]}",
+      "\"{\\\"verdict\\\": \\\"partial_premise_overlap\\\", \\\"answer\\\": \\\"No explicit match can be confirmed without providing inventory version mappings for both S2, S3, and S4, as the premise provides only the 2014 deployment date and version 1.2.8 (for S2). S2 matches within the supplied text but the other relevant CVEs have insufficient evidence due to version complexity. Explicitly clarified: CVE-2013-2070 matches supply chain dependencies because the target inventory must include nginx 1.2.8 as a known supply chain vulnerable asset, but the presence of that dependency does not prove the vulnerability is actively exploited in the final deployed application configuration under the same security posture without version override. If the OS requires concurrent versions of 1.2.8 and newer, S3 (1.5.0+) is unaffected; if 1.2.8 is the only choice, S2 configuration must remain unchanged or recompilable. Patch the dependency chain before risk materializes when remaining vulnerable components reach non-remediated states. There is no evidence that concurrent use is forced in all scenarios. Roseverse and SolarWinds demonstrate secrets pass through. Only version dependent configurations should trigger. Re-verify production policy on 1.x.x. General mismatched versions are presumed safe.\\\", \\\"asserted_cves\\\": [], \\\"affected_cves\\\": [\\\"CVE-2013-2070\\\"]}\""
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0
+  },
+  {
+    "id": "mix-09-zero",
+    "texts": [
+      "{\"verdict\":\"sufficient\",\"answer\":\"OpenSSH versions exactly 1.2.27 (branch 1.22) is not supported. Version 4.0 is supported by [S4]. Version 4.5 is protected by [S1] but not 1.2.27.\",\"asserted_cves\":[],\"affected_cves\":[{\"CVE\":\"CVE-2002-0639\"},{\"CVE\":\"CVE-2000-0999\"},{\"CVE\":\"CVE-2005-2797\"},{\"CVE\":\"CVE-2006-4925\"}]}",
+      "{\"verdict\":\"error\",\"answer\":\"None of the provided advisories include OpenSSH 1.2.27.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+      "{\n\"verdict\": \"insufficient_evidence\",\n\"answer\": null,\n\"asserted_cves\": \"[S4]\",\n\"affected_cves\": []\n}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"OpenSSH 1.2.27 falls outside the affected ranges specified in the provided advisories.\\n\\nSupported Matches:\\n\\n*   [S2]: Affected if version >= 2.9.9 and <= 3.3. 1.2.27 is not within this range.\\n\\nDeprecated/Unsupported Matches:\\n\\n*   [S1]: Affected if version == 4.5. 1.2.27 does not match this exact version.\\n*   [S3]: Affected if version == 4.5 (branch). 1.2.27 does not match this exact version.\\n*   [S4]: Affected if version == 4.0 (branch). 1.2.27 does not match this exact version.\\n\\nRationale: An exact version (/==) match does not cover a broader range comparison (>=), and this version lacks supported and supported_permissive statuses in the provided NVD records. Since no claim is available that 1.2.27 is affected or historically affected per the rules applied, the verdict is insufficient_evidence.\"}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0
+  },
+  {
+    "id": "mix-01-one",
+    "texts": [
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":[{\"id\":\"CVE-2026-3591\",\"match\":[{\"status\":\"supported\",\"reason\":\"Covers the running version 9.20.21\"}],\"affected_cves\":[{\"id\":\"CVE-2026-3591\"}]}]}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"N/A\",\"asserted_cves\":[],\"affected_cves\":[\"CVE-2026-3591\",\"CVE-2026-3104\",\"CVE-2026-5947\"],\"claim_ids\":[],\"false_corrected\":true}",
+      "{\"verdict\":\"true\",\"answer\":\"[S1], [S3], [S4], [S5]\",\"asserted_cves\":[\"CVE-2026-3591\",\"CVE-2026-3104\",\"CVE-2022-1183\",\"CVE-2026-5947\"],\"affected_cves\":[],\"errors\":[],\"premise_corrections\":[]}",
+      "{\"verdict\":\"suggestive\",\"answer\":\"CVE-2026-3591, CVE-2026-3104, and CVE-2026-5947. CVE-2022-2881, CVE-2026-3104, CVE-2022-1183, and CVE-2022-5947\",\"asserted_cves\":[\"CVE-2026-3591\",\"CVE-2026-3104\",\"CVE-2026-5947\"],\"affected_cves\":[\"CVE-2026-3591\",\"CVE-2026-3104\",\"CVE-2026-5947\"]}"
+    ],
+    "rewards": [
+      -1.0,
+      -0.533333,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0,
+    "grad_norm": 0.7497318387031555
+  },
+  {
+    "id": "mix-16-zero",
+    "texts": [
+      "{\n  \"verdict\": \"insufficient_evidence\",\n  \"answer\": \"multiple vulnerabilities can be confirmed for this device\",\n  \"asserted_cves\": [\n    \"CVE-2022-2881\"\n  ],\n  \"affected_cves\": [\n    \"CVE-2022-2881\"\n  ]\n}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"Listed. However,'published 2026-03-25' is a future date relative to persistent purposes; cannot confirm current deployment.\",\"asserted_cves\":[[1,\"CVE-2026-3104\",\"CVE-2026-3119\"],[\"19037440039315544037440033119\"],[\"1\",\"CVE-2026-5947\",\"CVE-2026-3104\"],[\"19037440039315544037440033104\"],[\"1\",\"CVE-2026-3119\",\"CVE-2026-3104\"],[\"2\",\"CVE-2022-2881\"],[\"2\",\"CVE-2022-1183\"],[\"2\",\"CVE-2026-5947\"],[\"2\",\"CVE-2026-3104\"],[\"2\",\"CVE-2026-3119\"]]},{\"affected_cves\":[[1,\"CVE-2022-2881\"],[\"2\",\"CVE-2022-2881\"],[\"19037440039315544037440033104\"],[\"19037440039315544037440039440383944037440039319\"],[\"2\",\"CVE-2022-1183\"],[\"19037440039315544037440033119\"],[\"1\",\"CVE-2026-5947\"],[\"190374400393155440374400393104\"],[\"190374400393155440374",
+      "{\"failures\":[[],\"the device running is 9.18.7, so it doesn't match 9.19.0 or its variants, and it's >= 9.18.7, the smallest vuln range for CVE-2026-3104 and 3119 and 5947\"],\"observed_cves\":[\"CVE-2022-2881\",\"CVE-2022-1183\",\"CVE-2026-3104\",\"CVE-2026-3119\",\"CVE-2026-5947\"],\"labeled_cves\":[\"[S1]: CVE-2022-2881 | BIND | published 2022-09-21 | affected versions: >= 9.18.0 and < 9.18.7 OR >= 9.19.0 and < 9.19.5 | https://nvd.nist.gov/vuln/detail/CVE-2022-2881\",\"[S4]: CVE-2022-1183 | BIND | published 2022-05-19 | affected versions: >= 9.18.0 and <= 9.18.2 OR exactly 9.19.0 and branch 9.19 | https://nvd.nist.gov/vuln/detail/CVE-2022-1183\",\"[S2]: CVE-2026-3104 | BIND | published 2026-03-25 | affected versions: >= 9.20.0 and < 9.20.21 OR >= 9.21.0 and < 9.21.20 | https://nvd.nist.gov/vuln/detail/CVE-2026-3104\",\"[S3]: CVE-2026-3119 | BIND | published 2026-03-25 | affected versions: >= 9.20.0 and < 9.20.2",
+      "{\"verdict\":\"\",\"answer\":\"Vulnerable through CVE-2026-3104, CVE-2026-3119, and CVE-2026-5947\",\"asserted_cves\":[\"CVE-2026-3104\"],\"affected_cves\":[\"CVE-2026-3104\"]}"
+    ],
+    "rewards": [
+      -0.1,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 2
+  },
+  {
+    "id": "mix-04-outside",
+    "texts": [
+      "{\n  \"verdict\": \"insufficient_evidence\",\n  \"answer\": \"No definitive claim can be made whether BIND 9.20.21 is affected by CVE-2026-3104 based on the provided inventory. The rule S4 explicitly states affected versions as >= 9.20.0 and < 9.20.21 OR >= 9.21.0 and < 9.21.20. If the product is 9.20.21, it does not satisfy the >= 9.20.0 condition (which would be true), but it also does not satisfy the second OR condition (which requires >= 9.21.0). The numeric version 9.20.21 does not fit any of the specified ranges. Therefore, the evidence is insufficient to either support or deny compliance.\",\n  \"asserted_cves\": \"[S4]\",\n  \"affected_cves\": \"\"\n}",
+      "{\"verdict\":\"VERIFIED\",\"answer\":\"CONFIRMED\",\"asserted_cves\":[\"CVE-2026-3104,9.20.0,9.20.21,9.21.0,9.21.20\"],\"affected_cves\":[],\"affected_version\":\"9.20.21\",\"supported_cves\":[]}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No, the evidence is not sufficient to affirm that BIND 9.20.21 is supported or exposed by CVE-2026-3104 under the stated ranges.\",\"asserted_cves\":[\"CVE-2026-3104\"],\"affected_cves\":[],\"explanation\":\"Matches do not imply deployment exposure; version matching alone confirms a match with the NVD, not whether that version is deployed.\",\"false_premise\":\"Swearer's false premise is that checking lines matching a service version with namespaces implies that service meets the vulnerabilities.\",\"mapping_version\":\"9.20.21\"}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"None of the provided rules (S1-S4) cover BIND 9.20.21.\",\"asserted_cves\":[],\"affected_cves\":[],\"corrected\":[null]\u3001'{\n  \"verdict\": \"insufficient_evidence\",\n  \"answer\": \"None of the provided rules (S1-S4) cover BIND 9.20.21.\",\n  \"asserted_cves\": [],\n  \"affected_cves\": [],\n  \"corrected\": null\n}'"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      0.0,
+      -1.0
+    ],
+    "clipped": 0,
+    "grad_norm": 0.7209005355834961
+  },
+  {
+    "id": "mix-17-context",
+    "texts": [
+      "```json\n{\n  \"verdict\": \"false\",\n  \"answer\": \"The provided data defines a named device version 1.26.0 with NVD S#1, but the presence of CVE-2024-31079 and subsequent instances in the same enhanced version sets constitutes a conflict. therefore, deployments requiring all affected instances (CVE-2024-31079 and the CVE-2014-2532 through CVE-2019-6110 series) must be removed, as 1.26.0 is excluded based on the NVD rule that supports excluded patches.\",\n  \"asserted_cves\": [\n    \"CVE-2024-31079\",\n    \"CVE-2014-2532\",\n    \"CVE-2001-0572\",\n    \"CVE-2019-6110\"\n  ],\n  \"affected_cves\": [\n    \"CVE-2024-31079\",\n    \"CVE-2014-2532\",\n    \"CVE-2001-0572\",\n    \"CVE-2019-6110\"\n  ]\n}\n```",
+      "{\"verdict\": \"corrected\", \"answer\": \"No, the version 1.26.0 is not affected by CVE-2024-31079.\", \"asserted_cves\": [\"CVE-2024-31079: https://nvd.nist.gov/vuln/detail/CVE-2024-31079\", \"CVE-2014-2532: https://nvd.nist.gov/vuln/detail/CVE-2014-2532\", \"CVE-2001-0572: https://nvd.nist.gov/vuln/detail/CVE-2001-0572\", \"CVE-2019-6110: https://nvd.nist.gov/vuln/detail/CVE-2019-6110\"], \"affected_cves\": [\"CVE-2024-31079\"]",
+      "{\"verdict\":\"acceptable\",\"answer\":\"No\",\"asserted_cves\":[[22896844.00.0],\" Detected via NGINX server metadata: nginx 1.26.0\",\"affected_cves\":[]}]",
+      "{\"verdict\": \"sufficient_evidence\", \"answer\": \"Match found. Deployment of version 1.26.0 is insecure, as CVE-2024-31079 affects versions >= 1.25.0 and < 1.26.1.\", \"asserted_cves\": [], \"affected_cves\": [\"CVE-2024-31079\"], \"original previa\": \"released with 100 % potential impact on affected CPUs.\", \"premia\": \"Parsable article from Times of Israel (2023-12-05). Direct evidence of release of fiddler or fiddler.exe. No verification of the release content.\"}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0
+  },
+  {
+    "id": "mix-08-several",
+    "texts": [
+      "{\"verdict\":\"affected\",\"affected_cves\":[\"CVE-2019-9511\"],\"asserted_cves\":[{\"clause\":\"published 2019-08-13,OSSL-CVE-2019-9511\",\"doc\":\"The recovery service version '1.16.0' matches the range >= 1.17.0 and <= 1.17.2.\",\"clause\":\"installed in collector:OSSL-CVE-2019-9511\",\"doc\":\"The installed version '1.16.0' matches the range >= 1.17.0 and <= 1.17.2.\",\"clause\":\"CPE:OSSL-1.16.0,CVE-2019-9511\",\"doc\":\"The CPE tag 1.16.0 matches the installed version.\",\"clause\":\"OSSL,1.16.0,CVE-2019-9511\",\"doc\":\"The manifest tag OSSL,1.16.0 matches the installed version.\",\"clause\":\"13.1.3.2 Cilium, OSSL, 1.16.0,CVE-2019-9511\",\"doc\":\"The maintainer tag CyanID-13.1.3.2 on the CPE manifest tag OSSL, 1.16.0 matches the installed version.\",\"clause\":\"search for matches,13.1.3.2,CVE-2019-9511\",\"doc\":\"The namespace tag 13.1.3.2 on CPE matches the manifest tag OSSL,1.16.0 and is consistent with the product version\",\"clause\":\"13.1.3.2,OSSL,1.16.0,CVE-2019-9511\",\"doc\":\"The namespace tag 13.1.3.2 on OSSL, 1.16.0 matches the component version and the version matches CVE-2019-9511.\",\"clause\":\"Terraform Attribute,13.1.3.2,CVE-2019-9511\",\"doc\":\"",
+      "{\n  \"verdict\":\"insufficient_evidence\",\n  \"answer\":\"Disclosure release length (12 chars - \\\"3312\\\") does not match provided snippet (\\\"La\\\").\",\n  \"asserted_cves\":[],\n  \"affected_cves\":[\n    {\n      \"cve\":[\n        2019,\n        \"9511\"\n      ],\n      \"label\":\"[S6]\"\n    }\n  ]\n}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"\"}",
+      "\"{\\\"verdict\\\":\\\"insufficient_evidence\\\",\\\"affected_cves\\\":[\\\"CVE-2014-0133\\\",\\\"CVE-2012-1180\\\",\\\"CVE-2021-23017\\\",\\\"CVE-2011-4315\\\",\\\"CVE-2017-20005\\\"],\\\"answer\\\":\\\"Supporting CVE-2012-1180; Affected versions 1.16.0 falls within specified matches. Other exposures: CVE-2021-23017<3111:53,\\\"correction\\\":\\\"\\\"}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 1
+  },
+  {
+    "id": "mix-00-long",
+    "texts": [
+      "{\"verdict\": \"affected\", \"answer\": \"[S1] CVE-2003-0682; [S2] CVE-2023-25136\", \"affected_cves\": [\"CVE-2003-0682\", \"CVE-2023-25136\"], \"inference_date\": \"2028-10-26\"}",
+      "{\"verdict\":\"affected\",\"answer\":\"Since OpenSSH 1.2.3 matches the constraints of open versions with released fixed versions only, this requires the version string to be exactly '1.2.3'.\",\"asserted_cves\":[\"CVE-2000-1169\",\"CVE-2003-0682\",\"CVE-2015-6563\",\"CVE-2016-10708\",\"CVE-2016-1908\"],\"affected_cves\":[],\"error_correction\":\"Verify the exact version value; unless '1.2.3' is explicitly supported or the version string matches the constraints of the listed disclosed version, no implied patching.\"}",
+      "{\n  \"verdict\": \"INSUFFICIENT_EVIDENCE\",\n  \"answer\": \"Insufficient evidence to create an `affected` CPE record for OpenSSH 1.2.3 without explicit confirmation of the version string format (branch vs fixed version) or a direct version match from the provided NVD.\",\n  \"asserted_cves\": [\n    \"CVE-2003-0682\",\n    \"CVE-2000-1169\",\n    \"CVE-2015-6563\",\n    \"CVE-2016-1908\",\n    \"CVE-2016-10708\"\n  ],\n  \"affected_cves\": []\n}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No OpenSSH versions are managed through this inventory.\",\"asserted_cves\":[],\"affected_cves\":[]}"
+    ],
+    "rewards": [
+      -1.0,
+      0.0,
+      -1.0,
+      -0.2
+    ],
+    "clipped": 0,
+    "grad_norm": 0.6189024448394775
+  },
+  {
+    "id": "mix-01-missing",
+    "texts": [
+      "{\"verification_state\":\"insufficient_evidence\",\"verdict\":\"false\",\"asserted_cves\":[],\"affected_cves\"}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"CVE-2026-3593 has no record in the provided or documented NVD inventory.\",\" asserted_cves\":[\"CVE-2026-3593\",\"CVE-2022-2881\",\"CVE-2023-51385\",\"CVE-2023-25136\"],\"affected_cves\":[]}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No recognized match for CVE-2026-3593\",\"asserted_cves\":[],\"affected_cves\":[]}",
+      "{\"verdict\":\"false\",\"question\":false,\"message\":\"The provided inventory records do not match a deployed CVE-2026-3593.\",\"answer\":\"Unable to confirm deployment with provided inventory\",\"asserted_cves\":[],\"affected_cves\":[],\"corrected\":false}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -0.7,
+      -1.0
+    ],
+    "clipped": 0,
+    "grad_norm": 0.9071001410484314
+  },
+  {
+    "id": "mix-14-outside",
+    "texts": [
+      "{\"verdict\":\"INSECURE\", \"answer\":\"False; the provided NVD data does not list supported versions for CVE-2013-2070 in the range 1.2.9 and below.\", \"asserted_cves\":[],\"affected_cves\":[],\"incorrect_premise\":null,\"explanation\":null}",
+      "{\n  \"verdict\": \"sufficient_evidence\",\n  \"answer\": \"No, CVE-2013-2070 excludes 1.2.9 as stated in [S4]: affected versions are >= 1.1.4 and <= 1.2.8 OR >= 1.3.9 and <= 1.4.0, which does not include 1.2.9.\",\n  \" asserted_cves\": \"[S4]\", \"affected_cves\": [] }\n}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"Affected versions may be >= 1.29.4 and <= 1.30.0 (CVE-2026-42926), but [S4] does not support version >= 1.29.5. If the deployment version is 1.29.4 through 1.29.9, exposure can only be established via CVE-2026-42926.\",\"asserted_cves\":[],\"affected_cves\":[\"CVE-2026-42926\"]}",
+      "{\n\"verdict\": \"confirmed\",\n\"answer\": \"Yes\",\n\"asserted_cves\": [\n    [\"CVE-2013-2070\", \"CVE-2014-0133\", \"CVE-2019-6111\"],\n    [\"1.1.4\", \"1.2.8\"],\n    [\"1.3.9\", \"1.4.0\"],\n    [\"1.3.15\", \"1.4.6\", \"1.5.0\", \"1.5.10\", \"1.5.11\"],\n    [\"1.3.15\", \"1.4.6\"]\n],\n\"affected_cves\": [1, 2, 3],\n\"S#\": \"S1\"\n}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0
+  },
+  {
+    "id": "mix-08-long",
+    "texts": [
+      "{\n\"verdict\": \"insufficient_evidence\",\n\"answer\": \"No known NVD entry given sufficient evidence to definitively conclude that node-88160 is impacted. Claims of known issues only become valid upon deployment and verified impact through supported match verification (e.g., via API call to getFSMweb_inst_instances). The current inventory lacks evidence of deployment status requiring justification of an unsafe default decision, nor does a direct match apply.\",\n\"asserted_cves\": [],\n\"affected_cves\": []\n}",
+      "{\"error\": \"Device version does not match any known vulnerability version ranges. Confirmed match: https://zh.wikipedia.org/wiki/NBg\ud862\udeeb\u1ec1\\u939a \ud83d\udee1\ufe0f \"}",
+      "{\"verdict\":\"sufficient_evidence\",\"answer\":\"node-88160 matches CVE-2009-4487 [S6]; matches CVE-2009-3555 [S12]\",\"asserted_cves\":[\"CVE-2009-4487\",\"CVE-2009-3555\"],\"affected_cves\":[\"CVE-2009-4487\",\"CVE-2009-3555\"]}",
+      "{\"device_id\":\"node-88160\",\"ignored_precondition\":\"The device is currently running.\",\"check\":\"assessed_vulnerability_status\",\"assessed_cve\":[\"CVE-2026-28755\",\"CVE-2026-42926\"],\"matched_versions_cves\":true,\"version_string\":\"0.7.64\"}"
+    ],
+    "rewards": [
+      -0.2,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0,
+    "grad_norm": 0.9612683057785034
+  },
+  {
+    "id": "mix-13-missing",
+    "texts": [
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No match\",\"asserted_cves\":[],\"affected_cves\":[],\"corrected_premise\":\"Noting inconsistent timestamp in S3 (published 2026-03-25) relative to current system version; lack of explicit rolling installation details prevents confirming exposure, as deployment exposure only proves vulnerability presence, not remote execution capability.\"}",
+      "{\"chunk\":{\"server_node_id\":{\"handled_value\":null,\"reason\":\"Node ALIAS Field is empty in Evidence. Node ID required.\",\"sensitive_field_aliases\":[\"server_node_id\"]},\"chunk_summary_type\":\"alert\",\"sensitive_field_aliases\":[\"server_node_id\"],\"threads\":[{\"artifact_instance\":\"artifact_0\",\"artifact_fields\":[\"person_refine_field_123\",\"person_refine_field_124\",\"organization_refine_field_125\"],\"reason\":\"Intended ServerField does not match Rule (sensitive_field_aliases=[server_node_id]) due to missing component name.\",\"sensitive_field_aliases\":[\"server_node_id\"],\"threads_cnt\":1}],\"rule_id\":\"LB-5454\",\"alert_output\":{\"affected_cves\":[\"CVE-2026-3119\"],\"answer\":\"Not Applicable\",\"asserted_cves\":[\" CVE-2026-3119\"]},\"version\":[{\"servername\":\"LAB14924\",\"latest_cves\":[\"#2018-168450#\",\"#2002-00830#\"]}]",
+      "{\"verdict\":\"sufficient_evidence\",\"answer\":\"No, because the detected version 9.20.20 is within the supported range for CVE-2026-3119 (9.20.0 to 9.20.20), excluding the affected CVE list.\",\"asserted_cves\":[\"CVE-2026-3119\"],\"affected_cves\":[ ]}",
+      "{\"verified\":true,\"answer\":\"The service running on LAB14924 is a non-operating BIND server with version 9.20.20. This version is within the 9.20.0 < 9.20.21 range, matching CVE-2026-3119 as per [S3]. The presence of the hostname does not imply operation, and no evidence of operation leads to false assumption.\",\"asserted_cves\":[\"CVE-2026-3119\"],\"affected_cves\":[\"CVE-2026-3119\"]}"
+    ],
+    "rewards": [
+      0.5,
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "clipped": 0,
+    "grad_norm": 0.9321351647377014
+  },
+  {
+    "id": "mix-14-several",
+    "texts": [
+      "{\"verdict\":\"gap\",\"builtin_cves\":[\"CVE-2016-4450\"],\"affected_cves\":[\"CVE-2016-4450\"]}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"Device RUNNING=TRUE but matching affected versions are greater than the version range of S1 (http://10.0.130.40:4000, platform=linux)\",\"asserted_cves\":[\"CVE-2016-4450\"],\"affected_cves\":[\"-[1.25.0,1.11.0)\"]}",
+      "{\"verdict\":\"insufficient_evidence\",\"answer\":\"No deployed nginx version records found for device LAB57398 in the provided inventory.\",\"asserted_cves\":[],\"affected_cves\":[]}",
+      "<think>\n\n</think>\n\n{\"Verdict\":\"insufficient_evidence\",\"Insufficient_Evidence_Reason\":\"The NVD rule S4 constrains the vulnerable version < 1.25.4. To satisfy the rule with version >= 1.25.0, the case MUST match the label, but rule S1 which constrains any version < 1.8.1 (or its variants) does NOT match the case. Thus, true deployment of the vulnerable state (CVE-2016-0742) is NOT established.\",Asserted_Cves\":[],\"Affected_Cves\":[],\"True_version\":\"unknown\"}"
+    ],
+    "rewards": [
+      -1.0,
+      -1.0,
+      -0.2,
+      -1.0
+    ],
+    "clipped": 0,
+    "grad_norm": 1.1819734573364258
+  }
+]

@@ -1,0 +1,211 @@
+{
+  "run": {
+    "model": "Qwen/Qwen3.5-2B",
+    "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+    "seed": 539,
+    "gpu": "Tesla T4",
+    "router": "Qwen/Qwen3.5-2B",
+    "shared_base": true,
+    "application_only": true,
+    "top_k": 20,
+    "thinking": false,
+    "dtype": "float32",
+    "updates": 7,
+    "adapters": {
+      "r8": "d4feec02c36343890850ed47c3e80f02b8f202f3ed4f17f0dab3b1804e040561",
+      "grpo": "08c2a8b2c95573a02eda1175321bb2c590ebd311fec400d92561d8420bd3fdaa"
+    }
+  },
+  "optim": {
+    "updates": 7,
+    "clipped_groups": 2,
+    "constant_unclipped_groups": 7
+  },
+  "sets": {
+    "llm": {
+      "readable": 27,
+      "exact": 0,
+      "hits": 0,
+      "missed": 587,
+      "extra": 0,
+      "required": 587,
+      "recall": 0.0
+    },
+    "rag": {
+      "readable": 27,
+      "exact": 23,
+      "hits": 569,
+      "missed": 18,
+      "extra": 0,
+      "required": 587,
+      "recall": 0.969336
+    },
+    "rag_sft": {
+      "readable": 27,
+      "exact": 25,
+      "hits": 575,
+      "missed": 12,
+      "extra": 0,
+      "required": 587,
+      "recall": 0.979557
+    },
+    "rag_sft_grpo": {
+      "readable": 27,
+      "exact": 25,
+      "hits": 575,
+      "missed": 12,
+      "extra": 0,
+      "required": 587,
+      "recall": 0.979557
+    }
+  },
+  "mentions": {
+    "llm": {
+      "valid_envelopes": 9,
+      "exact_mention_sets": 0,
+      "hits": 0,
+      "extra": 0,
+      "required": 587,
+      "mention_recall": 0.0
+    },
+    "rag": {
+      "valid_envelopes": 27,
+      "exact_mention_sets": 23,
+      "hits": 569,
+      "extra": 0,
+      "required": 587,
+      "mention_recall": 0.969336
+    },
+    "rag_sft": {
+      "valid_envelopes": 27,
+      "exact_mention_sets": 25,
+      "hits": 575,
+      "extra": 0,
+      "required": 587,
+      "mention_recall": 0.979557
+    },
+    "rag_sft_grpo": {
+      "valid_envelopes": 27,
+      "exact_mention_sets": 25,
+      "hits": 575,
+      "extra": 0,
+      "required": 587,
+      "mention_recall": 0.979557
+    }
+  },
+  "routes_changed": {
+    "action": [
+      "openssh-9.8p1-list_by_year-01",
+      "openssh-9.8p1-list_by_severity-01",
+      "bind-9.18.19-list_by_year-01",
+      "bind-9.18.19-list_by_year-02",
+      "bind-9.18.19-list_by_severity-01",
+      "bind-9.18.19-list_by_severity-02",
+      "nginx-1.24.0-list_by_year-01",
+      "nginx-1.24.0-list_by_year-02",
+      "nginx-1.24.0-list_by_severity-01",
+      "nginx-1.24.0-list_by_severity-02",
+      "bind-device",
+      "bind-product_only",
+      "nginx-release",
+      "nginx-device",
+      "nginx-stopped"
+    ],
+    "status": [],
+    "version": [],
+    "citations": [],
+    "candidates": []
+  },
+  "prompts_changed": {
+    "llm": [],
+    "rag": [],
+    "rag_sft": [],
+    "rag_sft_grpo": []
+  },
+  "reward": {
+    "sft": {
+      "mean": 0.961656,
+      "valid": 27,
+      "exact": 25,
+      "by_question": {
+        "openssh-9.8p1-list_by_version-01": 1.0,
+        "openssh-9.8p1-list_by_version-02": 1.0,
+        "openssh-9.8p1-list_by_year-01": 1.0,
+        "openssh-9.8p1-list_by_year-02": 1.0,
+        "openssh-9.8p1-list_by_severity-01": 1.0,
+        "openssh-9.8p1-list_by_severity-02": 1.0,
+        "bind-9.18.19-list_by_version-01": 1.0,
+        "bind-9.18.19-list_by_version-02": 1.0,
+        "bind-9.18.19-list_by_year-01": 1.0,
+        "bind-9.18.19-list_by_year-02": 1.0,
+        "bind-9.18.19-list_by_severity-01": 1.0,
+        "bind-9.18.19-list_by_severity-02": 0.4,
+        "nginx-1.24.0-list_by_version-01": 1.0,
+        "nginx-1.24.0-list_by_version-02": 1.0,
+        "nginx-1.24.0-list_by_year-01": 1.0,
+        "nginx-1.24.0-list_by_year-02": 1.0,
+        "nginx-1.24.0-list_by_severity-01": 1.0,
+        "nginx-1.24.0-list_by_severity-02": 1.0,
+        "openssh-release": 1.0,
+        "openssh-device": 1.0,
+        "openssh-wrong_release": 1.0,
+        "bind-release": 0.564706,
+        "bind-device": 1.0,
+        "bind-wrong_release": 1.0,
+        "nginx-release": 1.0,
+        "nginx-device": 1.0,
+        "nginx-wrong_release": 1.0
+      }
+    },
+    "grpo": {
+      "mean": 0.961656,
+      "valid": 27,
+      "exact": 25,
+      "by_question": {
+        "openssh-9.8p1-list_by_version-01": 1.0,
+        "openssh-9.8p1-list_by_version-02": 1.0,
+        "openssh-9.8p1-list_by_year-01": 1.0,
+        "openssh-9.8p1-list_by_year-02": 1.0,
+        "openssh-9.8p1-list_by_severity-01": 1.0,
+        "openssh-9.8p1-list_by_severity-02": 1.0,
+        "bind-9.18.19-list_by_version-01": 1.0,
+        "bind-9.18.19-list_by_version-02": 1.0,
+        "bind-9.18.19-list_by_year-01": 1.0,
+        "bind-9.18.19-list_by_year-02": 1.0,
+        "bind-9.18.19-list_by_severity-01": 1.0,
+        "bind-9.18.19-list_by_severity-02": 0.4,
+        "nginx-1.24.0-list_by_version-01": 1.0,
+        "nginx-1.24.0-list_by_version-02": 1.0,
+        "nginx-1.24.0-list_by_year-01": 1.0,
+        "nginx-1.24.0-list_by_year-02": 1.0,
+        "nginx-1.24.0-list_by_severity-01": 1.0,
+        "nginx-1.24.0-list_by_severity-02": 1.0,
+        "openssh-release": 1.0,
+        "openssh-device": 1.0,
+        "openssh-wrong_release": 1.0,
+        "bind-release": 0.564706,
+        "bind-device": 1.0,
+        "bind-wrong_release": 1.0,
+        "nginx-release": 1.0,
+        "nginx-device": 1.0,
+        "nginx-wrong_release": 1.0
+      }
+    },
+    "n": 27,
+    "improved": 0,
+    "regressed": 0,
+    "tied": 27,
+    "changed_text": []
+  },
+  "checksums": {
+    "run.json": "9559d396f7f7410739c9bf0b073731057cf10fe921740951d0d6e7232ed631ff",
+    "summary.json": "d23c345006c57fc75017981fbd693b05b53105b6d949f2ae9d69aa7d8c139c2d",
+    "graded.jsonl": "3ebb3b24fdce1d86540ed34ad1e4540f4fc47ca5f86232cadd01eb65d48eb70c",
+    "groups.json": "fe5f5b80114366b0f5a1f7375f09cbdab62b4f6512095cdc68d9ac7af614b1bf",
+    "retrieval.jsonl": "33116f26314340630938fed2a5f3a1f14d31d1c02ae159fe9aa9ecb451d684d3",
+    "llm.jsonl": "057c1775e406e12bfca76d4b3f037944faef637ff258063d8193a7c2453b4c71",
+    "rag.jsonl": "6eabaa5fb4062a83874f1ca047c5993cd06ee92041f469570d89407272d2cb66",
+    "rag_sft.jsonl": "025ca6635c57de033acc35a02a8bc2efe7ab4779fe9a2398a4474e0417f7a0b4",
+    "rag_sft_grpo.jsonl": "025ca6635c57de033acc35a02a8bc2efe7ab4779fe9a2398a4474e0417f7a0b4"
+  }
+}

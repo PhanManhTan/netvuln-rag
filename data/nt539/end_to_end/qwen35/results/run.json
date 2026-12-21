@@ -1,0 +1,17 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "seed": 539,
+  "gpu": "Tesla T4",
+  "router": "Qwen/Qwen3.5-2B",
+  "shared_base": true,
+  "application_only": true,
+  "top_k": 20,
+  "thinking": false,
+  "dtype": "float32",
+  "updates": 7,
+  "adapters": {
+    "r8": "d4feec02c36343890850ed47c3e80f02b8f202f3ed4f17f0dab3b1804e040561",
+    "grpo": "08c2a8b2c95573a02eda1175321bb2c590ebd311fec400d92561d8420bd3fdaa"
+  }
+}
