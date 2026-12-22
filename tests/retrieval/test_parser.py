@@ -94,3 +94,37 @@ def test_unrestricted_inventory_does_not_require_clarification(question):
     assert parsed.intent == QueryIntent.VERSION_INVENTORY
     assert not parsed.needs_filter_clarification
     assert parsed.severity is parsed.published_year is None
+
+
+@pytest.mark.parametrize(("question", "product", "version", "language"), [
+    ("Which CVEs affect nginx/1.24.0?", "nginx", "1.24.0", "en"),
+    ("List CVEs for OpenSSH_9.8p1.", "openssh", "9.8p1", "en"),
+    ("OpenSSH bản 9.8p1 có lỗ hổng nào?", "openssh", "9.8p1", "vi"),
+    ("CVE của OpenVPN Community / v2.6.8?", "openvpn", "2.6.8", "vi"),
+    ("MikroTik RouterOS_v7.12 có CVE nào?", "routeros", "7.12", "vi"),
+    ("Which vulnerabilities affect BIND9/9.18.19?", "bind", "9.18.19", "en"),
+    ("CVE cho FortiOS bản v7.2.7?", "fortios", "7.2.7", "vi"),
+])
+def test_release_separators_preserve_the_original_question(question, product, version, language):
+    query = parse_query(question, catalog=get_product_catalog())
+    assert query.original == question
+    assert (query.product_id, query.version, query.language) == (product, version, language)
+    assert query.intent == QueryIntent.VERSION_INVENTORY
+    assert not query.multiple_targets
+
+
+@pytest.mark.parametrize("question", [
+    "Which CVEs affect OpenSSH_9.7p1/9.8p1?",
+    "CVE của BIND bản 9.18.19 và bản 9.18.20?",
+    "Which CVEs affect OpenSSH/9.8p1 and nginx_1.24.0?",
+])
+def test_compact_release_spelling_still_requires_one_target(question):
+    assert parse_query(question, catalog=get_product_catalog()).multiple_targets
+
+
+@pytest.mark.parametrize("text", [
+    "OpenSSH_server", "SomeOpenSSH_9.8p1", "OpenSSH_9.8p1_custom", "nginx_1.24.0_custom",
+    "CVE của OpenSSH theo CVSS bản 3.1", "OpenSSH/beta", "OpenSSH bản vá 2026",
+])
+def test_separator_without_a_complete_product_release_is_not_a_version(text):
+    assert parse_query(text, catalog=get_product_catalog()).version is None

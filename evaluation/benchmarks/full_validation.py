@@ -81,7 +81,7 @@ def check_routes(engine, cases):
                        and not result.get("affected_cves"))
         yield dict(id=q["id"], lang=q["lang"], product=q["product"], kind=q["kind"], correct=correct,
                    question=q["question"], expected=q["status"], actual=result["status"],
-                   resolved=parsed.get("version"))
+                   target=parsed.get("product_id"), resolved=parsed.get("version"))
 
 
 def check_ids(engine, lookups):
@@ -90,7 +90,56 @@ def check_ids(engine, lookups):
         cid, = q["expected"]
         good = bool(matches and matches[0].vulnerability_id == cid and matches[0].source_url == DETAIL + cid
                     and matches[0].payload["product_id"] == q["product"])
-        yield dict(id=q["id"], product=q["product"], lang=q["lang"], split=q["split"], correct=good)
+        yield dict(id=q["id"], product=q["product"], lang=q["lang"], split=q["split"], correct=good,
+                   question=q["question"], expected=cid, found=matches[0].vulnerability_id if matches else None,
+                   source=matches[0].source_url if matches else None)
+
+
+class RetrievalProbe(ObservedRetriever):
+    """Observe the real search and matcher without handing them the reference IDs."""
+    def _inventory_priorities(self, query, limit):
+        top = super()._inventory_priorities(query, limit)
+        self.pools = {limit: list(top)}
+        # Run each K separately because RRF candidate depth also changes with K.
+        for k in (1, 5, 10, 50):
+            self.pools[k] = list(super()._inventory_priorities(query, k))
+        return top
+
+    def _confirmed_inventory(self, query, decisions):
+        hits = super()._confirmed_inventory(query, decisions)
+        self.verified = [hit.vulnerability_id for hit in hits]
+        return hits
+
+
+def trace_retrieval(engine, queries):
+    for q in queries:
+        engine.pools, engine.verified = {}, []
+        result, = replay(engine, [q], MODEL)
+        cited = [c["vulnerability_id"] for c in result["citations"]]
+        if sorted(engine.verified) != sorted(cited):
+            raise ValueError(f"Reranking or rendering changed the verified set for {q['id']}")
+        if (result["status"] == "answered") != bool(engine.pools):
+            raise ValueError(f"Missing or unexpected retrieval trace for {q['id']}")
+        yield dict(**result, shortlists=engine.pools, verified=engine.verified)
+
+
+def retrieval_rows(queries, results):
+    """Score raw candidates, in-pool filtering and complete matching on positive questions."""
+    for q, result in zip(queries, results, strict=True):
+        if q["status"] != "answered":
+            continue
+        expected = set(q["expected"])
+        verified = set(result["verified"])
+        for depth, short in sorted(result["shortlists"].items()):
+            pool = set(short)
+            groups = [("Hybrid", pool), ("Filter shortlist", pool & verified)]
+            if depth == K:
+                groups.append(("Full matcher", verified))
+            for stage, ids in groups:
+                yield dict(id=q["id"], split=q["split"], k=depth, stage=stage,
+                           required=len(expected), returned=len(ids), hits=len(ids & expected),
+                           misses=sorted(expected - ids), extras=sorted(ids - expected),
+                           exact=int(expected == ids))
 
 
 def ranking_inputs(raw, engine):
@@ -121,19 +170,38 @@ def ranking_inputs(raw, engine):
             raise ValueError("An advisory is missing from the ranking input")
         yield layout, docs
 
-def rank_all(raw, engine, questions, device):
+
+def batches(queries, size, run, folder, suite, methods=()):
+    """Check one batch at a time and persist it before advancing."""
+    if size < 1:
+        raise ValueError("Batch size must be positive")
+    folder.mkdir(exist_ok=True, parents=True)
+    for offset in range(0, len(queries), size):
+        part = queries[offset:offset + size]
+        result = list(run(part))
+        pairs = {(item["id"], item.get("method")) for item in result}
+        expected = {(q["id"], method) for q in part for method in (methods or [None])}
+        if len(result) != len(expected) or pairs != expected:
+            raise ValueError(f"Missing or duplicate {suite} results at offset {offset}")
+        save(folder / f"{suite}-{offset:04d}.jsonl", result)
+        print("Verified batch", suite, offset + len(part), "/", len(queries), flush=True)
+        yield from result
+
+
+def rank_all(raw, engine, questions, device, folder, size):
+    methods = ["BM25", "Dense", "Hybrid"]
+    methods += [m + " + rerank" for m in methods]
+    locks = {(BUDGET, "none" if m.startswith("BM25") else MODEL, m, K) for m in methods}
     for layout, docs in ranking_inputs(raw, engine):
-        methods = ["BM25", "Dense", "Hybrid"]
         if layout == "chunks":
-            methods += [m + " + rerank" for m in methods]
-        locks = {(BUDGET, "none" if m.startswith("BM25") else MODEL, m, K) for m in methods}
-        # Keep the encoder's native input limit for unbroken documents.
-        results = list(evaluate(questions, docs, BUDGET, device, locks))
-        if {(r["method"], r["id"]) for r in results} != {
-            (m, q["id"]) for m in methods for q in questions
-        } or len(results) != len(methods) * len(questions):
-            raise ValueError("Incomplete document ranking")
-        for r in results:
+            save(folder.parent / "passages.jsonl",
+                 (dict(chunk=c.chunk_id, product=c.product_id, cve=c.vulnerability_id,
+                       text=c.text, source=c.source_url) for c in docs))
+        # Split questions only. Every batch searches the same full corpus.
+        def rank(part):
+            return evaluate(part, docs, BUDGET, device, locks, include_top5=True)
+
+        for r in batches(questions, size, rank, folder, layout, methods):
             yield {**r, "layout": layout, "documents": len(docs)}
 
 
@@ -142,60 +210,122 @@ def write_report(folder, name, frame):
     print(name, frame.round(4).to_string(index=False), flush=True)
 
 
-def evaluate_all(folder, device):
+def compare_runs(before, after, suite):
+    """Pair the old and new items. Ignore timing and compare the original questions exactly."""
+    def read(folder, name):
+        return list(map(json.loads, (folder / f"{name}.jsonl").read_bytes().splitlines()))
+
+    prefix = "topics" if suite == "ranking" else suite
+    inputs = ["extra-inputs"] if suite == "extra" else [f"{prefix}-{s}" for s in ("dev", "test")]
+    for name in inputs:
+        if (before / f"{name}.jsonl").read_bytes() != (after / f"{name}.jsonl").read_bytes():
+            raise ValueError(f"Unpaired questions in {name}")
+
+    if suite == "ranking":
+        def ranks(folder):
+            return {(r["layout"], r["method"], r["id"]): (r["first"], r["rank"])
+                    for r in read(folder, "ranks")}
+
+        prior, current = ranks(before), ranks(after)
+        if not prior.keys() <= current.keys():
+            raise ValueError("A previous ranking condition is missing")
+        changes = [key for key, result in prior.items() if current[key] != result]
+        print("Paired ranking", len(prior), "changed", len(changes), flush=True)
+        (after / "ranking-changes.json").write_text(json.dumps(changes))
+        return
+    old = read(before, f"{suite}-results")
+    new = read(after, f"{suite}-results")
+    if [r["id"] for r in old] != [r["id"] for r in new]:
+        raise ValueError(f"Unpaired {suite} outputs")
+    if suite == "extra":
+        pairs = pd.DataFrame(new)[["id", "kind", "correct"]].copy()
+        pairs["previous"] = [row["correct"] for row in old]
+        report = pairs.groupby("kind").agg(n=("id", "size"), before=("previous", "sum"),
+                                            after=("correct", "sum")).reset_index()
+        write_report(after, "before-after", report)
+    else:
+        fields = ["correct"] if suite == "lookup" else ["question", "inventory", "status", "citations", "review"]
+        changes = [x["id"] for x, y in zip(old, new, strict=True) if any(x[k] != y[k] for k in fields)]
+        print("Paired", suite, len(old), "changed", len(changes), flush=True)
+        (after / f"{suite}-changes.json").write_text(json.dumps(changes))
+
+
+def report(folder, suite, cases, results):
+    data = pd.DataFrame(results)
+    if suite == "ranking":
+        for by in ([], ["lang"], ["split"], ["product"]):
+            table = data.groupby(["layout", "method"] + by)[METRICS].mean().reset_index()
+            write_report(folder, "ranking-" + (by[0] if by else "all"), table)
+    elif suite == "application":
+        detail = list(retrieval_rows(cases, results))
+        save(folder / "retrieval.jsonl", detail)
+        metrics = pd.DataFrame(detail).groupby(["k", "stage"], sort=False).agg(
+            questions=("id", "size"), required=("required", "sum"), returned=("returned", "sum"),
+            hits=("hits", "sum"), exact=("exact", "sum")).reset_index()
+        metrics["precision"] = metrics.hits / metrics.returned
+        metrics["recall"] = metrics.hits / metrics.required
+        write_report(folder, "retrieval", metrics)
+        data["product"] = data.id.map({q["id"]: q["product"] for q in cases})
+        for by in ("kind", "split", "lang", "product", "origin"):
+            table = data.groupby(by).agg(n=("exact", "size"), exact=("exact", "sum"),
+                required=("required", "sum"), top20=("shortlisted", "sum"), correct=("correct", "sum"),
+                links=("links", "sum"), pending=("pending", "sum")).reset_index()
+            write_report(folder, "app-" + by, table)
+    else:
+        group = "product" if suite == "lookup" else "kind"
+        counts = data.groupby([group, "lang"]).correct.agg(["sum", "size"]).reset_index()
+        write_report(folder, suite, counts)
+
+
+def run(folder, device, suite, size, before=None):
     folder.mkdir(parents=True, exist_ok=True)
     source, corpus, cases, lookups = prepare(folder)
-    questions = list(topics(source, corpus))
-    extras = list(extra_cases(cases))
-    cohorts = dict(application=cases, lookup=lookups, topic=questions, extra=extras)
-    for label, group in cohorts.items():
-        if (len({q["id"] for q in group}) != len(group)
-                or {(q["product"], q["lang"]) for q in group} != {(p, lang) for p in NAMES for lang in ("en", "vi")}):
-            raise ValueError(f"Incomplete or duplicate {label} queries")
-    save(folder / "extra-inputs.jsonl", extras)
+    groups = dict(application=cases, lookup=lookups, ranking=list(topics(source, corpus)),
+                  extra=list(extra_cases(cases)))
+    questions = groups[suite]
+    if (len({q["id"] for q in questions}) != len(questions)
+            or {(q["product"], q["lang"]) for q in questions} != {(p, lang) for p in NAMES for lang in ("en", "vi")}):
+        raise ValueError(f"Incomplete or duplicate {suite} queries")
+    if suite == "extra":
+        save(folder / "extra-inputs.jsonl", questions)
     with TemporaryDirectory() as tmp, closing(QdrantClient(":memory:")) as db:
         work = Path(tmp)
         raw = work / "raw"
         copytree(source / "catalog-v1/raw", raw)
         settings = configure(raw, work, MODEL, device)
         process_data(settings=settings)
-        bundle = prepare_index_input(settings.chunks_data_dir, settings)
-        count = push_index_input(bundle, settings, client=db, require_new_collection=True)
-        engine = ObservedRetriever(settings, client=db, snapshot_paths=processed_snapshot_paths(settings))
-        if set(engine.records) != set(corpus) or count != len(engine.chunks):
-            raise ValueError("Corpus or index is incomplete")
-        print("Index", len(corpus), count, flush=True)
-        predictions = list(replay(engine, cases, MODEL))
-        exact = list(check_ids(engine, lookups))
-        edges = list(check_routes(engine, extras))
-        for label, results in (("application", predictions), ("lookup", exact), ("extra", edges)):
-            if [r["id"] for r in results] != [q["id"] for q in cohorts[label]]:
-                raise ValueError(f"Missing {label} output")
-            save(folder / f"{label}-results.jsonl", results)
-        app = pd.DataFrame(predictions)
-        app["product"] = app.id.map({q["id"]: q["product"] for q in cases})
-        for by in ("kind", "split", "lang", "product", "origin"):
-            report = app.groupby(by).agg(n=("exact", "size"), exact=("exact", "sum"),
-                required=("required", "sum"), top20=("shortlisted", "sum"), correct=("correct", "sum"),
-                links=("links", "sum"), pending=("pending", "sum")).reset_index()
-            write_report(folder, "app-" + by, report)
-        for label, results, group in [("lookup", exact, "product"), ("extra", edges, "kind")]:
-            counts = pd.DataFrame(results).groupby([group, "lang"]).correct.agg(["sum", "size"]).reset_index()
-            write_report(folder, label, counts)
-        ranks = list(rank_all(raw, engine, questions, device))
-        save(folder / "ranks.jsonl", ranks)
-        grouped = pd.DataFrame(ranks)
-        for by in ([], ["lang"], ["split"], ["product"]):
-            table = grouped.groupby(["layout", "method"] + by)[METRICS].mean().reset_index()
-            write_report(folder, "ranking-" + (by[0] if by else "all"), table)
-        sizes = {name: len(rows) for name, rows in cohorts.items()}
-        (folder / "coverage.json").write_text(json.dumps(sizes, indent=2))
-        print("Verified", sizes, flush=True)
+        retriever = RetrievalProbe if suite == "application" else ObservedRetriever
+        engine = retriever(settings, client=db, snapshot_paths=processed_snapshot_paths(settings))
+        if set(engine.records) != set(corpus):
+            raise ValueError("Incomplete corpus")
+        if suite in ("application", "extra"):
+            bundle = prepare_index_input(settings.chunks_data_dir, settings)
+            count = push_index_input(bundle, settings, client=db, require_new_collection=True)
+            if count != len(engine.chunks):
+                raise ValueError("Incomplete vector index")
+        print("Source", len(corpus), "records", len(engine.chunks), "chunks", flush=True)
+        output = folder / "batches"
+        if suite == "ranking":
+            results = list(rank_all(raw, engine, questions, device, output, size))
+        else:
+            runners = {"lookup": lambda part: check_ids(engine, part),
+                       "extra": lambda part: check_routes(engine, part),
+                       "application": lambda part: trace_retrieval(engine, part)}
+            results = list(batches(questions, size, runners[suite], output, suite))
+        name = "ranks" if suite == "ranking" else f"{suite}-results"
+        save(folder / f"{name}.jsonl", results)
+        if before:
+            compare_runs(before, folder, suite)
+        report(folder, suite, cases, results)
+        print("Verified suite", suite, len(questions), "questions", len(results), "results", flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--suite", required=True, choices=("extra", "lookup", "application", "ranking"))
+    parser.add_argument("--batch-size", type=int, default=20)
+    parser.add_argument("--before", type=Path, help="Previous full run with the same input questions")
     args = parser.parse_args()
-    evaluate_all(args.output, args.device)
+    run(args.output, args.device, args.suite, args.batch_size, args.before)

@@ -43,7 +43,8 @@ def load_application_trace(folder):
         raise ValueError("Duplicate application question")
 
     trace = {}
-    for row in rows(folder / "answers.jsonl"):
+    source = folder / "application-results.jsonl"
+    for row in rows(source if source.exists() else folder / "answers.jsonl"):
         if row["encoder"] != "E5-base":
             continue
         key = row["id"]
@@ -75,7 +76,10 @@ def catalog():
     return known
 
 
-def compare(cases, trace, folder, stages):
+def compare(cases, trace, folder, stages, batch_size=10):
+    """Validate all prompt hashes and decisions, saving each completed batch separately."""
+    if batch_size < 1:
+        raise ValueError("Batch size must be positive")
     known = catalog()
     scored, seen = [], {}
     for stage in stages:
@@ -83,7 +87,7 @@ def compare(cases, trace, folder, stages):
         replies = {r["id"]: r for r in output}
         if len(output) != len(cases) or set(replies) != {r["id"] for r in cases}:
             raise ValueError("Missing or repeated predictions")
-        for q in cases:
+        for index, q in enumerate(cases, 1):
             key = q["id"]
             pred = replies[key]
             evidence = trace[key]
@@ -113,6 +117,10 @@ def compare(cases, trace, folder, stages):
             scored.append(dict(id=key, product=q["product"], stage=stage, lang=q["lang"], kind=q["kind"],
                                split=q.get("split", "test"),
                                group="lists" if q["status"] == "answered" else "controls", **measures))
+            if index % batch_size == 0 or index == len(cases):
+                start = (index - 1) // batch_size * batch_size
+                save(folder / "batches" / f"{stage}-{start:04d}.jsonl", scored[-(index - start):])
+                print("Verified batch", stage, index, "/", len(cases), flush=True)
     save(folder / "graded.jsonl", scored)
     for group in ("all", "split", "lang", "group", "product", "kind"):
         report = []
@@ -197,7 +205,7 @@ def run(folder, stages, revision, *, summaries=False, application_output=None, b
             generate(stage, inputs, trace, model, tokenizer, folder, batch_size=batch_size)
         print("Completed", stage, len(cases), "questions on", torch.cuda.get_device_name(),
               round(perf_counter()-start, 1), "s", flush=True)
-    compare(cases, trace, folder, stages)
+    compare(cases, trace, folder, stages, batch_size)
 
 
 if __name__ == "__main__":
@@ -213,7 +221,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.score_only:
         inputs = load_application_trace(args.application_output) if args.application_output else load_trace(args.trace_revision)
-        compare(*inputs, args.output, args.stages)
+        compare(*inputs, args.output, args.stages, args.batch_size)
     else:
         run(args.output, args.stages, args.trace_revision, summaries=args.summaries,
             application_output=args.application_output, batch_size=args.batch_size)

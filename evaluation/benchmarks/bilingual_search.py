@@ -78,7 +78,7 @@ def encode(model, texts, prefix):
                         normalize_embeddings=True, show_progress_bar=False)
 
 
-def evaluate(cases, chunks, limit, device, locks=None):
+def evaluate(cases, chunks, limit, device, locks=None, *, include_top5=False):
     """Encode in batches. Only the question and product reach ranking. No gold-dependent filters."""
     import torch
     by_product = defaultdict(list)
@@ -134,8 +134,14 @@ def evaluate(cases, chunks, limit, device, locks=None):
             ranked = sorted(ranked, key=lambda idx: ce_scores[i, idx], reverse=True)
         case = cases[i]
         docs = [chunks[j].vulnerability_id for j in ranked]
-        yield dict(id=case["id"], product=case["product"], split=case["split"], lang=case["lang"],
-                   tokens=limit, encoder=name, method=method, depth=k, **score(docs, case["expected"]))
+        result = dict(id=case["id"], product=case["product"], split=case["split"], lang=case["lang"],
+                      tokens=limit, encoder=name, method=method, depth=k, **score(docs, case["expected"]))
+        if include_top5:
+            first_chunk = {}
+            for cid, j in zip(docs, ranked, strict=True):
+                first_chunk.setdefault(cid, getattr(chunks[j], "chunk_id", None))
+            result["top5"] = [dict(cve=cid, chunk=first_chunk[cid]) for cid in list(first_chunk)[:5]]
+        yield result
 
 
 def run(folder, device):
