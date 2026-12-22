@@ -27,6 +27,43 @@ def load_trace(revision):
     return cases, {r["id"]: r for r in trace}
 
 
+def load_application_trace(folder):
+    """Replay both splits using only the E5-base answers saved by embedding_application."""
+    from config.products import get_product_catalog
+    from rag.retrieval.parser import parse_query
+
+    cases = []
+    for split in ("dev", "test"):
+        part = rows(folder / f"application-{split}.jsonl")
+        if not part or any(q["split"] != split for q in part):
+            raise ValueError(f"Invalid {split} application questions")
+        cases.extend(part)
+    expected = {q["id"]: q for q in cases}
+    if len(expected) != len(cases):
+        raise ValueError("Duplicate application question")
+
+    trace = {}
+    for row in rows(folder / "answers.jsonl"):
+        if row["encoder"] != "E5-base":
+            continue
+        key = row["id"]
+        if key not in expected or key in trace or row["budget"] != 256:
+            raise ValueError(f"Unexpected E5-base answer {key}")
+        q = expected[key]
+        if any(row[k] != q[k] for k in ("question", "inventory", "lang", "split", "kind")):
+            raise ValueError(f"Application inputs differ for {key}")
+        # Recover the requested version from input only. Gold CVEs stay with the scorer.
+        parsed = parse_query(q["question"], catalog=get_product_catalog())
+        release = q["inventory"]["version"] if q["inventory"] else parsed.version
+        if row["status"] == "answered" and (not release or not row["citations"]):
+            raise ValueError(f"Missing release or evidence for {key}")
+        trace[key] = dict(version=release, status=row["status"], answer=row["answer"],
+                          citations=row["citations"])
+    if trace.keys() != expected.keys():
+        raise ValueError("Missing E5-base predictions")
+    return cases, trace
+
+
 def catalog():
     with ZipFile(FROZEN) as archive:
         raw = archive.read("catalog/all_cve_ids.txt")
@@ -74,9 +111,10 @@ def compare(cases, trace, folder, stages):
                           verdict="affected" if q["status"] == "answered" else q["status"])
             measures = grade(pred, target, sources, known)
             scored.append(dict(id=key, product=q["product"], stage=stage, lang=q["lang"], kind=q["kind"],
+                               split=q.get("split", "test"),
                                group="lists" if q["status"] == "answered" else "controls", **measures))
     save(folder / "graded.jsonl", scored)
-    for group in ("all", "lang", "group"):
+    for group in ("all", "split", "lang", "group", "product", "kind"):
         report = []
         for stage in stages:
             subset = [r for r in scored if r["stage"] == stage]
@@ -134,12 +172,13 @@ def summarize_examples(cases, trace, folder, model, tokenizer):
     print("Summary probes", len(examples), flush=True)
 
 
-def run(folder, stages, revision, *, summaries=False):
+def run(folder, stages, revision, *, summaries=False, application_output=None, batch_size=8):
     import torch
     from transformers import set_seed
     set_seed(539)
     folder.mkdir(parents=True, exist_ok=True)
-    cases, trace = load_trace(revision)
+    cases, trace = load_application_trace(application_output) if application_output else load_trace(revision)
+    print("Questions", len(cases), "Conditions", stages, flush=True)
     inputs = [{k: q[k] for k in ("id", "inventory", "question")} for q in cases]
     tokenizer, model = load_adapter("sft", revision=ADAPTER_REVISION, device="cuda:0")
     if "rag_sft_grpo" in stages:
@@ -152,10 +191,10 @@ def run(folder, stages, revision, *, summaries=False):
         start = perf_counter()
         if stage in ("llm", "rag"):
             with model.disable_adapter():
-                generate(stage, inputs, trace, model, tokenizer, folder, batch_size=8)
+                generate(stage, inputs, trace, model, tokenizer, folder, batch_size=batch_size)
         else:
             model.set_adapter("default" if stage == "rag_sft" else "grpo")
-            generate(stage, inputs, trace, model, tokenizer, folder, batch_size=8)
+            generate(stage, inputs, trace, model, tokenizer, folder, batch_size=batch_size)
         print("Completed", stage, len(cases), "questions on", torch.cuda.get_device_name(),
               round(perf_counter()-start, 1), "s", flush=True)
     compare(cases, trace, folder, stages)
@@ -165,11 +204,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--stages", choices=STAGES, nargs="+", default=STAGES)
-    parser.add_argument("--trace-revision", required=True, help="Pinned Hub commit for application evidence")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--trace-revision", help="Pinned Hub commit for application evidence")
+    source.add_argument("--application-output", type=Path, help="Full E5-base output from embedding_application")
+    parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--summaries", action="store_true", help="Also probe the optional summary on 12 lists")
     parser.add_argument("--score-only", action="store_true")
     args = parser.parse_args()
     if args.score_only:
-        compare(*load_trace(args.trace_revision), args.output, args.stages)
+        inputs = load_application_trace(args.application_output) if args.application_output else load_trace(args.trace_revision)
+        compare(*inputs, args.output, args.stages)
     else:
-        run(args.output, args.stages, args.trace_revision, summaries=args.summaries)
+        run(args.output, args.stages, args.trace_revision, summaries=args.summaries,
+            application_output=args.application_output, batch_size=args.batch_size)
