@@ -16,7 +16,7 @@ A version match identifies a published advisory worth checking. Device configura
 
 **To read the experiments**, open the [notebooks with saved output](evaluation/notebooks/README.md) on GitHub. The tables, charts and example answers are embedded in the files.
 
-**To rerun an experiment on Kaggle**, download one of the validation notebooks linked below, import it into a fresh Kaggle session and enable Internet access. Choose a GPU for Catalog, Retrieval and Generation. Ranking also runs on CPU. Select **Run All**. The notebook clones GitHub, installs dependencies and restores the public data. You do not need a Kaggle metadata file.
+**To rerun an experiment on Kaggle**, download one of the validation notebooks linked below, import it into a fresh Kaggle session and enable Internet access. For the current study, use CPU for chunking and the RouterOS audit, and a GPU for document ranking and the cited application. Select **Run All**. The notebook clones GitHub, installs dependencies and restores the public data. You do not need a Kaggle metadata file.
 
 **For the optional CPU walkthrough**, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then run the following commands. The walkthrough uses in-memory Qdrant and needs Internet access for the first download. No API keys are required.
 
@@ -42,12 +42,29 @@ Open [Swagger UI](http://127.0.0.1:8000/docs), select `POST /ask` and try `{"que
 
 ## How it works
 
-1. **Build the index.** The [data pipeline](src/data_pipeline/README.md) reads public advisories, normalizes version rules and splits text into source-linked chunks. MiniLM embeds the chunks for Qdrant.
+1. **Build the index.** The [data pipeline](src/data_pipeline/README.md) reads public advisories, normalizes version rules and splits text into source-linked chunks. Multilingual E5-base embeds the chunks for Qdrant.
 2. **Resolve the question.** The [router and scope checks](src/rag/generation/scope.py) identify the request and verify the target against inventory when needed.
 3. **Find evidence.** The [retriever](src/rag/retrieval/retriever.py) combines BM25 and dense rankings with reciprocal rank fusion. A cross-encoder reorders candidates. For release lists, the version matcher checks every eligible record so the shortlist cannot silently cap the answer.
 4. **Return a cited answer.** The [application](src/rag/generation/pipeline.py) can render verified lists directly. The generation experiment separately tests how much evidence a language model preserves when writing the answer.
 
 ## Results
+
+The [bilingual study](docs/evaluation.md#bilingual-embedding-and-routeros-study) covers all six products and 349 public NVD records. We chose **multilingual E5-base, 256 tokens, hybrid retrieval at K=20 and cross-encoder reranking**. We selected token budgets on Dev and evaluated each locked profile on the same questions.
+
+| Encoder and tokens | First correct document | Recall@5 | CVEs in top 20 before matching | Exact answers after matching |
+| --- | ---: | ---: | ---: | ---: |
+| MiniLM 128 | 69/84 | 97.02% | 764/1,636 | 166/186 |
+| **E5-base 256** | **73/84** | 96.43% | **810/1,636** | 166/186 |
+| BGE-M3 384 | 72/84 | **98.21%** | 746/1,636 | 166/186 |
+
+**Document search.** The 84 questions cover 42 topics in English and Vietnamese. All three profiles ranked the right document first on 40/42 English questions. E5-base led on Vietnamese with 33/42, one more than BGE-M3. With the same E5-base chunks, BM25 and hybrid each scored 62/84 before reranking. [Compare token budgets](evaluation/notebooks/embedding/embedding-chunks.ipynb) and [inspect the rankings](evaluation/notebooks/embedding/embedding-search.ipynb).
+
+**Version lists.** All three profiles returned the same exact-answer score after checking every eligible record. Each produced 1,550 correct links out of 1,550 confirmed citations. Another 86 of the 1,636 expected CVE occurrences required more evidence. The [application experiment](evaluation/notebooks/embedding/embedding-application.ipynb) used 138 list questions and 48 controls with a deterministic renderer.
+
+**RouterOS.** Across six releases, 74 of 126 CVE and release pairs matched the version rules. The other 52 now appear with source links and unresolved conditions. For RouterOS 7.12, the user sees six version matches and three entries for review. [Inspect the conditions](evaluation/notebooks/embedding/routeros-review.ipynb) or read the [decision notes](docs/decisions.md).
+
+<details>
+<summary>Earlier experiments on English ranking, version matching and Qwen generation</summary>
 
 These Kaggle runs use [source revision `186c17d`](https://github.com/PhanManhTan/netvuln-rag/commit/186c17d) and two frozen NVD datasets. The first experiment covers all six products in [products.json](src/config/products.json). The other three use the December 11 snapshot of **322 records** for OpenSSH, BIND and nginx. The questions and scoring rules differ, so compare methods within each table.
 
@@ -112,6 +129,8 @@ Counts include each CVE once per question. Filtering removed 418 incorrect candi
 The router and application checks made **39/39 correct scope decisions**. They passed all 27 lists to the generator, rejected six requests outside scope and stopped six with insufficient evidence. All 587 required CVE and source pairs were available. SFT generated 21 complete lists compared with 19 for base RAG. Its citation precision fell by 8.55 percentage points. GRPO tied SFT on the reported metrics.
 
 Citation precision counts correct references among references emitted. Coverage counts required claims with a correct citation. Catalog absence counts generated IDs missing from the frozen list of 450,599 CVEs. An absent ID needs review because the catalog has a cutoff date. N/A means the model emitted no IDs or references to score.
+
+</details>
 
 ## Project guides
 

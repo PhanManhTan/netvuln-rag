@@ -2,6 +2,40 @@
 
 Use separate measurements for scope decisions, evidence retrieval, claim generation and the final answer. [Results and failure analysis](experiment-results.md) include the English experiments from 21 December 2026.
 
+## Bilingual embedding and RouterOS study
+
+The four notebooks run independently. Start a clean Kaggle session with Internet access and use Run All. The checkout cell follows the default branch and prints the revision. To reproduce a saved run exactly, remove `--depth 1` and add `!git checkout <revision>` after the clone and directory change, before installation. The pinned [public dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539/tree/26682f167fc2e364790b5f97557b277f846fc375) supplies the archived records, raw pages and bilingual labels. Model revisions and prefixes live in [ENCODERS](../evaluation/benchmarks/retrieval_ranking_comparison.py). No private service keys or live devices are required.
+
+| Saved Kaggle v1 run | Git revision | Input and output | Device |
+| --- | --- | --- | --- |
+| [01 · Chunking](../evaluation/notebooks/embedding/embedding-chunks.ipynb) | `cceb0b1` | Archived records to token counts and source-preservation checks | CPU |
+| [02 · Document ranking](../evaluation/notebooks/embedding/embedding-search.ipynb) | `6dbd099` | 36 Dev and 84 Test questions to ranked advisory IDs | GPU |
+| [03 · RouterOS audit](../evaluation/notebooks/embedding/routeros-review.ipynb) | `9648144` | 87 records and six independent NVD queries to confirmed, conditional and missing sets | CPU |
+| [04 · Cited application](../evaluation/notebooks/embedding/embedding-application.ipynb) | `3c90fc6` | Reprocessed raw data and 282 questions per model to structured answers and linked evidence | GPU |
+
+### How labels and scores are built
+
+[Question preparation](../evaluation/datasets/bilingual.py) freezes the question families and expected IDs before retrieval. Within each product, it orders groups by a deterministic hash using seed 539 and assigns about 30% to Dev. Both languages and all variations of one release stay together. Dev chooses settings without training model weights. The same Test topics have appeared in earlier project experiments. These scores describe a repeat comparison and cannot establish performance on a fresh external sample.
+
+**Document ranking.** Each product contributes ten topics from `bilingual-v1/topics.jsonl`. Each topic has a reference set and one question per language. Labels must exist in the catalog and cannot appear in the question. Ranking receives the known product and the question. It searches overview chunks, combines lexical and dense ranks using RRF for hybrid search, and optionally rescores the top 20 candidates with a cross-encoder. Deduplication keeps the earliest occurrence of each CVE. Hit@1 and Hit@5 ask whether any expected ID appears by that rank. Recall@5 averages the fraction of each question's expected IDs found. MRR@5 averages reciprocal first-hit rank, with zero beyond five. The two languages have equal weight.
+
+**Application.** Labels come either from a separately archived NVD release query or the release query used at ingestion. The latter measures replay consistency. Filters use archived publication and severity fields. Synthetic device observations, unsupported questions and unknown targets exercise routing. On Test, E5-base matched 50/70 separate-query answers, 68/68 replay answers and 48/48 controls. The first two groups contain 640 and 996 required CVE occurrences respectively. The same CVE can count again in another question.
+
+The application uses the rules router and deterministic structured output. Exactness requires the status and unordered set of confirmed IDs to match. Shortlist recall measures required IDs in the initial candidates. Citation precision divides correctly linked expected IDs by emitted confirmed citations. Coverage divides the same numerator by required IDs. Pending entries have their own links and count in neither numerator. All 20 incomplete Test answers involved conditional RouterOS evidence. The six-release audit counts each CVE once per release, so its 52 pending pairs differ from the 86 occurrences across repeated Test questions.
+
+### Reproduce the measurements
+
+Run the setup cells first. The notebooks use these commands and render selected outputs from the resulting files.
+
+```bash
+python -m evaluation.embedding_chunks --output /kaggle/working/chunks
+python -m evaluation.embedding_search --output /kaggle/working/search --device cuda:0
+python -m evaluation.routeros_review --output /kaggle/working/conditions
+python -m evaluation.embedding_application --output /kaggle/working/application --device cuda:0
+```
+
+The final command optionally accepts `--export E5-base` to save the public processed snapshot and portable Qdrant points. Notebook 04 freezes the three profiles selected in notebook 02. If labels or budgets change, update `FINALISTS` from the new Dev selection before repeating the application comparison. Keep exported vectors, per-question logs and generated files outside Git.
+
 ## English retrieval benchmarks
 
 The [frozen inputs](../data/benchmarks/retrieval-en/) were saved before the cloud run. Every method sees the same questions and gold evidence for its experiment. Neither benchmark runs the answer LLM. Some questions deliberately probe the retrieval layer directly, including topics that would require more detail at the public chat endpoint.

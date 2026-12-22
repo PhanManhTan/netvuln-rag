@@ -2,7 +2,9 @@
 
 The application and demo share [products.json](products.json). A `versions` array selects exact queries. Without it, the crawler uses every configured CPE family for the product. The optional `example_version` only selects a release for the notebook preview. Inventory is read at question time.
 
-Use [`.env.example`](../../.env.example) to start with [local MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), `CHUNK_MAX_TOKENS=128` including special tokens, a local Qdrant server and Groq. A new embedding model or chunking policy requires rebuilding the affected index.
+Use [`.env.example`](../../.env.example) to start with [multilingual E5-base](https://huggingface.co/intfloat/multilingual-e5-base), `CHUNK_MAX_TOKENS=256` including the document prefix and special tokens, a local Qdrant server and Groq. A new embedding model or chunking policy requires rebuilding the affected index.
+
+Keep the trailing spaces in `EMBEDDING_DOCUMENT_PREFIX="passage: "` and `EMBEDDING_QUERY_PREFIX="query: "` for both languages. The [selection experiment](../../docs/decisions.md) used 768-dimensional vectors. When migrating from MiniLM, use a fresh collection and reprocess the raw files to include conditional RouterOS records. Keep the previous collection paired with its original processed directory for rollback. To reproduce the old MiniLM profile, use 128 tokens and clear both prefixes.
 
 ## Try a setting for one run
 
@@ -16,7 +18,7 @@ python -m rag.generation.pipeline --text "Which published CVEs affect BIND 9.18.
 | Setting | Override | Applies to |
 | --- | --- | --- |
 | `PRODUCT_CONFIG_FILE` | `--productlist src/config/products.json` | Crawl, process, prepare, index |
-| `CHUNK_MAX_TOKENS` | `--chunk-max-tokens 128` | Process and prepare. An explicit character limit switches to the character splitter |
+| `CHUNK_MAX_TOKENS` | `--chunk-max-tokens 256` | Process and prepare. An explicit character limit switches to the character splitter |
 | `EMBEDDING_MODEL` | `--embedding-model NAME` | Index and query. Use the model that built the vectors |
 | `RAG_RETRIEVAL_MODE` | `--retrieval-mode hybrid_structured` | Query CLI and `evaluation.run`. QA100 uses `--mode` and the version benchmark uses `--modes` |
 | `TOP_K` | `--top-k 20` | Query CLI and answer benchmarks |

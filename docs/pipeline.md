@@ -4,7 +4,7 @@
 flowchart LR
     N[NVD pages] --> R[Normalized records] --> C[Source-linked chunks]
     C --> B[Local BM25]
-    C --> V[MiniLM vectors in Qdrant]
+    C --> V[E5-base vectors in Qdrant]
     Q[Question and optional inventory] --> P[Scope and parser]
     P --> M[Version matching]
     R --> M
@@ -25,6 +25,12 @@ For evaluation, build the index from the independent [product snapshot](../data/
 
 The [NVD adapter](../src/data_pipeline/nvd.py) and [processor](../src/data_pipeline/process.py) store one `VulnerabilityRecord` per product and CVE. The record includes a description, CVSS, source references and `effective_rules` with inclusive or exclusive CPE bounds. Read the active `vulnerabilities.jsonl` and `chunks.jsonl` paths from the processed manifest. Reading every historical run would duplicate evidence.
 
+**Conditional RouterOS rules.** The adapter keeps the comparable release bounds and stores unresolved conditions separately in `conditional_cpes`. A matching version can require an edition, update, environment or calendar date. The matcher excludes incompatible versions. A direct release question can specify an exact software edition, for example `RouterOS 7.12 software edition=ltr`. This can resolve an edition-only branch. A device query uses inventory and cannot establish the device edition from the user's wording. A date boundary requires independent evidence. Negated entries and environment-only CPEs cannot establish a vulnerable match.
+
+The response puts unresolved matches in `unverified_cve_candidates` with `status="unverified_conditions"`, conditions and a source URL. The confirmed list and its citations exclude these entries. With only unresolved candidates the system returns `insufficient_evidence`. Reprocess raw NVD data when upgrading, since archived normalized records lack these branches.
+
+**Current E5-base budget.** Count the prefix, header, body and special tokens together. The 256-token setting yielded 394 overview chunks and 1,547 rule chunks after reprocessing all six products. See the [selection and limitations](decisions.md). The counts below describe the earlier three-product snapshot.
+
 | Section | Source and splitting policy | 11 December snapshot |
 | --- | --- | ---: |
 | `overview` | Description, score, CWE and applicability notes. Repeat the CVE and product header. | 526 |
@@ -33,7 +39,7 @@ The [NVD adapter](../src/data_pipeline/nvd.py) and [processor](../src/data_pipel
 
 **What the raw data says about fixes.** Of 322 raw product records, 119 contained at least one reference tagged `Patch` (498 reference entries before URL deduplication). One had an `evaluatorSolution` field. The [OpenSSH CVE-2023-25136 description](../data/reference/nvd/product-kb/2026-12-11/openssh/cves/page_0001.json) explicitly names OpenSSH 9.2 as a fix. The description remains searchable in an overview. The NVD adapter does not populate structured fixed versions from prose. A patch link points to a document whose contents still need verification. An exclusive upper bound alone cannot establish a patched release. The snapshot preserves 3,786 deduplicated reference URLs across 321 records.
 
-**MiniLM budget.** For `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, set `CHUNK_MAX_TOKENS=128` and unset character limits and overlap. Count the embedding document prefix, repeated header, body and tokenizer special tokens together, with truncation disabled. The [chunker](../src/data_pipeline/chunker.py) prefers sentence boundaries, then whitespace, then a smaller character span. It preserves body order with no overlap in this mode. The previous layout had 150 overlength descriptions out of 322. The new 2,518 chunks have a maximum of 128 tokens, zero overflows and 322/322 exact reconstructions after removing repeated headers. This checks preservation. [Ranking quality is measured separately](experiment-results.md).
+**Earlier MiniLM budget.** For `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, set `CHUNK_MAX_TOKENS=128` and unset character limits and overlap. Count the embedding document prefix, repeated header, body and tokenizer special tokens together, with truncation disabled. The [chunker](../src/data_pipeline/chunker.py) prefers sentence boundaries, then whitespace, then a smaller character span. It preserves body order with no overlap in this mode. The previous layout had 150 overlength descriptions out of 322. The new 2,518 chunks have a maximum of 128 tokens, zero overflows and 322/322 exact reconstructions after removing repeated headers. This checks preservation. [Ranking quality is measured separately](experiment-results.md).
 
 For character-based runs use `CHUNK_SECTIONS`, `CHUNK_MAX_CHARS` and `CHUNK_OVERLAP_CHARS` or the corresponding CLI flags. CLI values take precedence. Regenerate the chunks and use a new collection whenever the model, prefixes or splitting policy change. [Chunk configuration](../src/data_pipeline/README.md#create-chunks)
 

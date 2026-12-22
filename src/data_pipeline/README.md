@@ -80,7 +80,7 @@ For example, the applicability row in `chunks.jsonl` contains these fields.
 
 ### 3. Embed a chunk
 
-MiniLM embeds the `text` field. The overview chunk becomes a Qdrant point with a **384-dimensional vector** and a payload containing the chunk ID, CVE, section, and source. [Indexer](index.py)
+The [indexer](index.py) embeds the `text` field with its configured document prefix. The current E5-base profile stores a **768-dimensional vector** and a payload containing the chunk ID, CVE, section, and source. The following values come from the earlier 384-dimensional MiniLM walkthrough.
 
 ```text
 Point ID         920ea0cb-5172-5271-8b5a-9d023579a3c8
@@ -210,7 +210,7 @@ Both `process` and `prepare` accept these options. A CLI argument overrides its 
 | Environment variable | CLI argument | Effect |
 | --- | --- | --- |
 | `CHUNK_SECTIONS` | `--chunk-sections` | Accepts `overview,applicability,remediation`. An unset value includes all available sections |
-| `CHUNK_MAX_TOKENS` | `--chunk-max-tokens` | Count the document prefix and special tokens with the embedding tokenizer. Set 128 for MiniLM. Use separately from character limits and overlap. |
+| `CHUNK_MAX_TOKENS` | `--chunk-max-tokens` | Count the document prefix and special tokens with the embedding tokenizer. Set 256 for E5-base or 128 for MiniLM. Use separately from character limits and overlap. |
 | `CHUNK_MAX_CHARS` | `--chunk-max-chars` | An unset value or `0` keeps each section whole |
 | `CHUNK_OVERLAP_CHARS` | `--chunk-overlap-chars` | An unset value or `0` gives no overlap. A positive overlap must be smaller than the chunk limit |
 

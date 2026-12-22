@@ -1,6 +1,15 @@
 # Evaluation notebooks
 
-Open a notebook in GitHub to read the recorded input, output and charts. The notebooks run independently. Start with Catalog to compare first-place results for all six products or jump to generation to read the model replies.
+Open a notebook in GitHub to read the recorded input, output and charts. The notebooks run independently. Start with the four notebooks below for the current bilingual index. Each clones the repository and reads pinned public data. Keep Internet enabled. See [evaluation](../../docs/evaluation.md#bilingual-embedding-and-routeros-study) for the source revisions and metrics.
+
+| Study | What to inspect | Kaggle runtime |
+| --- | --- | --- |
+| [01 · Chunking](embedding/embedding-chunks.ipynb) | Source text, token counts and reconstruction across nine profiles | CPU |
+| [02 · Ranking](embedding/embedding-search.ipynb) | Dev budget selection, Test scores, language breakdown and a ranked example | GPU |
+| [03 · RouterOS](embedding/routeros-review.ipynb) | Six versions before and after parsing conditional rules | CPU |
+| [04 · Application](embedding/embedding-application.ipynb) | Three full indexes, shortlist recall, confirmed citations and an answer with pending conditions | GPU |
+
+## Earlier experiments
 
 | Notebook | Example input | What to inspect | Kaggle runtime |
 | --- | --- | --- | --- |
