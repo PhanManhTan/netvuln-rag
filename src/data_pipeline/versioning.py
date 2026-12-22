@@ -277,7 +277,9 @@ def detect_conflicts(rules: Iterable[VersionRule]) -> tuple[ConflictInterval, ..
 class VersionMatcher:
     """Apply branch-local vendor precedence without treating absent coverage as safe."""
 
-    def evaluate_record(self, record: VulnerabilityRecord, version_text: str) -> VersionDecision:
+    def evaluate_record(
+        self, record: VulnerabilityRecord, version_text: str, *, software_edition: str | None = None,
+    ) -> VersionDecision:
         try:
             version = parse_version(version_text)
         except InvalidVersion:
@@ -288,6 +290,12 @@ class VersionMatcher:
             candidate = version_text if rule.literal_exact or rule.cpe_update is not None else version
             if candidate is not None and rule_matches(rule, candidate):
                 matches.append(rule)
+        if software_edition and record.product_id == "routeros":
+            for clause in record.conditional_cpes:
+                if (clause.software_edition == software_edition and not clause.update
+                        and not clause.date_bounds and not clause.requires_environment
+                        and rule_matches(clause.scope, version_text)):
+                    matches.append(clause.scope)
         if not matches and version is None:
             return VersionDecision(record.vulnerability_id, version_text, MatchStatus.UNKNOWN, "Không thể chuẩn hóa phiên bản để so sánh an toàn.", record.product_id)
         has_conflict = len({rule.status for rule in matches}) > 1

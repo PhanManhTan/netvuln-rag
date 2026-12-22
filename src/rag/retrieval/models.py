@@ -29,6 +29,7 @@ class ParsedQuery:
     language: str = "en"
     unresolved_filters: tuple[str, ...] = ()
     multiple_targets: bool = False
+    software_edition: str | None = None
 
     @property
     def needs_filter_clarification(self) -> bool:

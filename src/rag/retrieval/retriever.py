@@ -232,7 +232,8 @@ class Retriever:
         if query.intent in {QueryIntent.VULNERABILITY_CHECK, QueryIntent.VERSION_INVENTORY}:
             results = self._evidence_for_decisions(query, decisions)
             # Keep the evidence for every version decision.
-            return SearchBundle(query, self._deduplicate(results), decisions)
+            pending = self._conditional_candidates(query, decisions)
+            return SearchBundle(query, self._deduplicate(results), decisions, pending)
         if query.intent == QueryIntent.VULNERABILITY_DETAIL:
             results = self._local_exact(query.vulnerability_id, query.product_id)
         else:
@@ -240,18 +241,15 @@ class Retriever:
         return SearchBundle(query, self._deduplicate(results)[:limit], decisions)
 
     def _version_inventory(self, query: ParsedQuery, limit: int, *, structured: bool) -> SearchBundle:
-        """Keep confirmed matches and records with missing CPE data in separate lists."""
+        """Keep confirmed matches separate from missing or conditional CPE evidence."""
         priorities = self._inventory_priorities(query, limit) if structured and self.rank_structured else {}
-        decisions = [
-            decision
-            for decision in self._structured_decisions(query)
-            if decision.status == MatchStatus.AFFECTED
-        ]
+        evaluated = self._structured_decisions(query)
+        decisions = [decision for decision in evaluated if decision.status == MatchStatus.AFFECTED]
         if priorities:
             # Stable sorting preserves every unranked match after the RRF shortlist.
             decisions.sort(key=lambda item: priorities.get(item.vulnerability_id, len(priorities)))
 
-        unverified = self._unverified_candidates(query, limit)
+        unverified = self._conditional_candidates(query, evaluated) + self._unverified_candidates(query, limit)
         if structured:
             results = self._confirmed_inventory(query, decisions)
             if self.rank_structured:
@@ -273,6 +271,42 @@ class Retriever:
             return {}
         ranked = self._hybrid_search(query.original, limit, query.product_id, allowed_cves=candidates)
         return {item.vulnerability_id: rank for rank, item in enumerate(ranked)}
+
+    def _conditional_candidates(
+        self, query: ParsedQuery, decisions: list[VersionDecision],
+    ) -> list[SearchResult]:
+        """A release can match a CPE range without satisfying its other requirements."""
+        if query.product_id != "routeros" or not query.version:
+            return []
+        pending = []
+        for decision in decisions:
+            if decision.status != MatchStatus.UNKNOWN:
+                continue
+            record = self.records[(query.product_id, decision.vulnerability_id)]
+            alternatives = set()
+            for clause in record.conditional_cpes:
+                if not rule_matches(clause.scope, query.version):
+                    continue
+                if query.software_edition and clause.software_edition not in (None, query.software_edition):
+                    continue
+                checks = []
+                if clause.software_edition and not query.software_edition:
+                    checks.append(f"software_edition={clause.software_edition}")
+                if clause.update:
+                    checks.append(f"update={clause.update}")
+                if clause.requires_environment:
+                    checks.append("environment=AND")
+                checks.extend(clause.date_bounds)
+                if checks:
+                    alternatives.add(" & ".join(checks))
+            source = next((s for s in record.sources if s.authority == "nvd" and s.url), None)
+            if alternatives and source:
+                pending.append(SearchResult(
+                    point_id=record.record_id, score=0.0, vulnerability_id=record.vulnerability_id,
+                    section="applicability", text=record.description, source_url=source.url,
+                    payload={"conditions": sorted(alternatives)},
+                ))
+        return pending
 
     def _unverified_candidates(self, query: ParsedQuery, limit: int) -> list[SearchResult]:
         candidates = self._records_without_cpe(query)
@@ -355,7 +389,7 @@ class Retriever:
             and _in_query_scope(record, query)
         ]
         return [
-            self.version_matcher.evaluate_record(record, query.version)
+            self.version_matcher.evaluate_record(record, query.version, software_edition=query.software_edition)
             for record in sorted(candidates, key=lambda item: item.vulnerability_id)
         ]
 

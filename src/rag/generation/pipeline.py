@@ -252,6 +252,7 @@ class RAG:
             query,
             product_id=service.product_id,
             version=service.version,
+            software_edition=None,  # A user-supplied channel cannot replace a Collector observation.
             intent=QueryIntent.VULNERABILITY_CHECK
             if query.vulnerability_id
             else QueryIntent.VERSION_INVENTORY,
@@ -303,7 +304,9 @@ class RAG:
         budget = self.settings.context_max_chars if max_context_chars is None else max_context_chars
         mode = self.settings.rag_retrieval_mode
         version_inventory = query.intent == QueryIntent.VERSION_INVENTORY
-        if version_inventory and mode == "hybrid_structured":
+        if query.intent == QueryIntent.VULNERABILITY_CHECK and bundle.unverified_candidates and not bundle.results:
+            _, response = build_structured_version_answer(bundle, budget)
+        elif version_inventory and mode == "hybrid_structured":
             context, response = build_structured_version_answer(bundle, budget)
             if context and self.summarize_structured:
                 self._summarize_inventory(query.original, context, response, provider, query.language)

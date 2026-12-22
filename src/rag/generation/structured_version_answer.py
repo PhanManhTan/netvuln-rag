@@ -3,11 +3,16 @@
 from rag.retrieval.models import SearchBundle
 
 
-def unverified_candidate_citations(bundle: SearchBundle) -> list[dict[str, str]]:
-    return [
-        {"vulnerability_id": item.vulnerability_id, "url": item.source_url, "status": "unverified_missing_cpe"}
-        for item in bundle.unverified_candidates
-    ]
+def unverified_candidate_citations(bundle: SearchBundle) -> list[dict]:
+    candidates = []
+    for item in bundle.unverified_candidates:
+        conditions = item.payload.get("conditions")
+        candidate = dict(vulnerability_id=item.vulnerability_id, url=item.source_url,
+                         status="unverified_conditions" if conditions else "unverified_missing_cpe")
+        if conditions:
+            candidate["conditions"] = conditions
+        candidates.append(candidate)
+    return candidates
 
 
 def build_structured_version_answer(bundle: SearchBundle, max_chars: int) -> tuple[str, dict]:
@@ -52,9 +57,17 @@ def build_structured_version_answer(bundle: SearchBundle, max_chars: int) -> tup
             if vietnamese else f"The indexed NVD CPE evidence is insufficient to identify applicable CVEs for {product_version}."
         )
     if candidates:
-        candidate_ids = "\n".join(f"- {candidate['vulnerability_id']} | {candidate['url']}" for candidate in candidates)
-        label = "Ứng viên thiếu dữ liệu CPE, cần xác minh" if vietnamese else "NVD candidates without CPE data, pending verification"
-        answer += f"\n\n{label}\n{candidate_ids}"
+        label = "Cần xác minh thêm điều kiện CPE" if vietnamese else "CPE conditions pending verification"
+        answer += f"\n\n{label}"
+        for item in candidates:
+            conditions = item.get("conditions", [])
+            # The structured output retains all alternatives, including long update lists.
+            detail = (" hoặc " if vietnamese else " or ").join(conditions[:3])
+            if len(conditions) > 3:
+                detail += " …"
+            if not detail:
+                detail = "thiếu CPE" if vietnamese else "missing CPE"
+            answer += f"\n- {item['vulnerability_id']} | {detail} | {item['url']}"
     return "\n".join(prompt_lines), {
         "status": "answered" if citations else "insufficient_evidence",
         "answer": answer,

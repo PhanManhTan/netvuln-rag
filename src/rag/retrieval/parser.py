@@ -139,8 +139,12 @@ def parse_query(
     else:
         intent = QueryIntent.SEMANTIC
 
+    # Accept only explicit CPE attributes for release questions. A version alone
+    # does not identify the RouterOS release channel or imply an NA edition.
+    editions = re.findall(r"\b(?:software edition|cpe edition)\s*=\s*(ltr|testing|-)(?=$|[\s,.?])", text, re.I)
     return ParsedQuery(
         original=original,
+        software_edition=editions[0].casefold() if product_id == "routeros" and len(editions) == 1 else None,
         intent=intent,
         vulnerability_id=vulnerability_id,
         product_id=product_id,

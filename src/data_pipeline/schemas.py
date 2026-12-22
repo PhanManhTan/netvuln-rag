@@ -73,6 +73,24 @@ class VersionRule(BaseModel):
         return self
 
 
+class ConditionalCPE(BaseModel):
+    """A numeric projection for review only. It never overrides a version decision."""
+
+    model_config = ConfigDict(frozen=True)
+
+    scope: VersionRule
+    software_edition: str | None = None
+    update: str | None = None
+    requires_environment: bool = False
+    date_bounds: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def require_condition(self) -> "ConditionalCPE":
+        if not (self.software_edition or self.update or self.requires_environment or self.date_bounds):
+            raise ValueError("Conditional CPE needs a condition outside the numeric version")
+        return self
+
+
 class ConflictInterval(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -107,6 +125,7 @@ class VulnerabilityRecord(BaseModel):
     nvd_references: tuple[NVDReference, ...] = ()
     nvd_query_versions: tuple[str, ...] = ()
     nvd_candidate_ranges: tuple[VersionRule, ...] = ()
+    conditional_cpes: tuple[ConditionalCPE, ...] = ()
     weaknesses: tuple[str, ...] = ()
     sources: tuple[SourceReference, ...]
     applicability: tuple[VersionRule, ...] = ()
@@ -129,7 +148,8 @@ class VulnerabilityRecord(BaseModel):
         if self.record_id != expected:
             raise ValueError(f"record_id phải là {expected!r}")
         source_ids = {source.source_id for source in self.sources}
-        for rule in (*self.applicability, *self.effective_rules, *self.nvd_candidate_ranges):
+        for rule in (*self.applicability, *self.effective_rules, *self.nvd_candidate_ranges,
+                     *(condition.scope for condition in self.conditional_cpes)):
             if rule.source_id not in source_ids:
                 raise ValueError(f"Rule tham chiếu source không tồn tại: {rule.source_id}")
         return self

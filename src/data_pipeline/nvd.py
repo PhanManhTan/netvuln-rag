@@ -18,7 +18,7 @@ from urllib3.util.retry import Retry
 
 from config.settings import MANIFEST_FILENAME, Settings
 from config.products import ProductProfile, VersionTarget
-from data_pipeline.schemas import CVE_PATTERN, NVDReference, SourceReference, VersionRule, VulnerabilityRecord
+from data_pipeline.schemas import CVE_PATTERN, ConditionalCPE, NVDReference, SourceReference, VersionRule, VulnerabilityRecord
 from data_pipeline.versioning import derive_branch
 
 
@@ -555,7 +555,43 @@ class NVDAdapter:
                     ))
         return tuple(dict.fromkeys(ranges))
 
-    def _configuration_rules(self, record: dict[str, Any]) -> tuple[list[VersionRule], tuple[str, ...]]:
+    def _routeros_condition(
+        self, rule: VersionRule, parts: list[str], conditions: tuple[str, ...],
+    ) -> ConditionalCPE | None:
+        """Retain positive RouterOS branches without flattening unrelated or negated CPEs."""
+        if self.profile.product_id != "routeros" or len(parts) != 13 or parts[:3] != ["cpe", "2.3", "o"]:
+            return None
+        if any(not item.startswith("NVD AND configuration") for item in conditions):
+            return None
+        if any(parts[i] != "*" for i in (7, 8, 10, 11, 12)):
+            return None
+        if any(not re.fullmatch(r"\*|[a-zA-Z0-9._-]+", x) for x in (parts[5], parts[6], parts[9])):
+            return None
+        edition = parts[9].casefold() if parts[9] != "*" else None
+        update = parts[6].casefold() if parts[6] != "*" else None
+        dates = {}
+        for field in ("version_start_including", "version_start_excluding",
+                      "version_end_including", "version_end_excluding"):
+            value = getattr(rule, field)
+            if value and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                dates[field] = value
+        if not (conditions or edition or update or dates):
+            return None
+        # A calendar date cannot be compared numerically with a RouterOS release.
+        # Retain any other numeric bounds, and require a separate date check.
+        if dates:
+            updates = dict.fromkeys(dates)
+            bounded = any(v for k, v in rule.model_dump().items() if k.startswith("version_") and k not in dates)
+            updates["all_versions"] = not bounded and not rule.exact_versions
+            rule = rule.model_copy(update=updates)
+        return ConditionalCPE(
+            scope=rule, software_edition=edition, update=update, requires_environment=bool(conditions),
+            date_bounds=tuple(f"{field}={value}" for field, value in dates.items()),
+        )
+
+    def _configuration_rules(
+        self, record: dict[str, Any], *, pending: list[ConditionalCPE] | None = None,
+    ) -> tuple[list[VersionRule], tuple[str, ...]]:
         rules: list[VersionRule] = []
         limitations: list[str] = []
         seen: set[str] = set()
@@ -577,7 +613,8 @@ class NVDAdapter:
             unsupported = (*conditions, *self._cpe_limitations(criteria))
             if unsupported:
                 limitations.extend(unsupported)
-                continue
+                if self.profile.product_id != "routeros" or len(parts) != 13 or "\\" in criteria:
+                    continue
 
             exact = parts[5]
             if exact in {"", "-"}:
@@ -604,6 +641,14 @@ class NVDAdapter:
                 evidence_text=f"NVD CPE configuration {criteria}",
                 priority=2,
             )
+            condition = self._routeros_condition(rule, parts, conditions)
+            if condition is not None:
+                if pending is not None:
+                    pending.append(condition)
+                if condition.date_bounds:
+                    limitations.append("A RouterOS date boundary requires independent release-date evidence.")
+            if condition is not None or unsupported:
+                continue
             fingerprint = rule.model_dump_json()
             if fingerprint not in seen:
                 rules.append(rule)
@@ -620,7 +665,15 @@ class NVDAdapter:
     ) -> VulnerabilityRecord:
         vulnerability_id = str(record.get("id", "")).upper()
         source_id = f"nvd:{vulnerability_id}"
-        configuration_rules, limitations = self._configuration_rules(record)
+        pending: list[ConditionalCPE] = []
+        configuration_rules, limitations = self._configuration_rules(record, pending=pending)
+        # An exact API query may have wildcard edition/update fields. Its membership
+        # alone cannot satisfy the extra RouterOS configuration requirements.
+        query_rules = tuple(version_rules) if version_rules is not None else ()
+        if self.profile.product_id == "routeros" and (pending or limitations):
+            version_rules = None
+        elif version_rules is not None:
+            version_rules = query_rules
         if version_rules is not None:
             limitations = (*limitations, "Exact-CPE applicability reflects membership in the saved NVD query. Platform, configuration and deployment conditions still require source review.")
         rules = tuple(
@@ -654,9 +707,13 @@ class NVDAdapter:
             nvd_configurations_present=bool(record.get("configurations")),
             nvd_references=nvd_references(record),
             nvd_query_versions=tuple(dict.fromkeys(
-                version for rule in rules if rule.literal_exact and rule.status == "affected"
+                version for rule in query_rules if rule.literal_exact and rule.status == "affected"
                 for version in rule.exact_versions
-            )) if version_rules is not None else (),
+            )),
+            conditional_cpes=tuple(dict.fromkeys(
+                item.model_copy(update={"scope": item.scope.model_copy(update={"source_id": source_id})})
+                for item in pending
+            )),
             nvd_candidate_ranges=self._candidate_ranges(record, source_id) if not record.get("configurations") else (),
             weaknesses=cve_weaknesses(record),
             sources=(source,),
