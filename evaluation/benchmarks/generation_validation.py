@@ -52,21 +52,49 @@ DIRECT = (
 )
 
 
+PROMPTS = Path(__file__).resolve().parents[1] / "prompts" / "generation"
+
+
+def load_prompt(name):
+    """Read one RAG system-prompt variant. Variants never change the evidence or the output keys."""
+    path = PROMPTS / f"{name}.json"
+    prompt = json.loads(path.read_text(encoding="utf8"))
+    if prompt.get("id") != name or not isinstance(prompt.get("system"), str) or not prompt.get("change"):
+        raise ValueError(f"Invalid prompt file {path}")
+    if set(prompt) - {"id", "change", "system", "system_vi"}:
+        raise ValueError(f"Unknown fields in {path}")
+    # Hash the parsed text, so Windows and Linux line endings give the same identifier.
+    return {**prompt, "digest": sha256(json.dumps(prompt, sort_keys=True).encode()).hexdigest()}
+
+
+def system_prompt(case, evidence, prompt=None):
+    if evidence is None:
+        return CONTRACT + DIRECT
+    if prompt is None:
+        return CONTRACT + CITE
+    if "lang" not in case and set(prompt) - {"id", "change", "system", "digest"}:
+        raise ValueError(f"Prompt {prompt['id']} depends on the language, but {case['id']} has none")
+    return prompt.get(f"system_{case.get('lang')}") or prompt["system"]
+
+
 def load_questions():
     with ZipFile(FROZEN) as archive:
         return list(map(json.loads, archive.read("questions.jsonl").splitlines()))
 
 
-def messages(case, evidence):
+def messages(case, evidence, prompt=None):
     """Keep the baseline blind to the retrieval result, including the scope decision."""
     text = case["question"]
     if case["inventory"]:
         text += "\nCollector: " + json.dumps(case["inventory"], separators=(",", ":"))
     if evidence is not None:
         text += f'\nVerified release: {evidence["version"]}\nVerified matches for the requested filters:\n'
-        text += "\n".join("[{source_id}] {vulnerability_id} | {url}".format(**item)
-                          for item in evidence["citations"])
-    return [{"role": "system", "content": CONTRACT + (DIRECT if evidence is None else CITE)},
+        # Older traces have no dates. Keep their prompts, and hashes, unchanged.
+        line = ("[{source_id}] {vulnerability_id} | {severity} | {published} | {url}"
+                if all("published" in item for item in evidence["citations"]) and evidence["citations"]
+                else "[{source_id}] {vulnerability_id} | {url}")
+        text += "\n".join(line.format(**item) for item in evidence["citations"])
+    return [{"role": "system", "content": system_prompt(case, evidence, prompt)},
             {"role": "user", "content": text}]
 
 
@@ -103,7 +131,17 @@ def inspect_example(output: Path, case_id: str):
     return dict(case=case, evidence=evidence, stages=stages)
 
 
-def generate(stage, cases, records, model, tokenizer, output, batch_size):
+def token_limit(supplied, max_new_tokens, per_id=None):
+    """A fixed cap, or one that grows with the longest supplied list in the batch."""
+    if per_id is None:
+        return max_new_tokens
+    return min(max_new_tokens, 512 + per_id * max(supplied))
+
+
+def generate(stage, cases, records, model, tokenizer, output, batch_size, max_new_tokens=1600, prompt=None,
+             per_id=None, reuse=None):
+    """Greedy replies in length-sorted batches. reuse maps a prompt hash to a reply already generated
+    for the identical input with the same weights, so that question is not run again."""
     import torch
 
     pending, answers = [], []
@@ -113,25 +151,34 @@ def generate(stage, cases, records, model, tokenizer, output, batch_size):
         if evidence is not None and evidence["status"] != "answered":
             answers.append(dict(id=key, suite="application", gate=evidence["status"], raw=None, clipped=False))
             continue
-        chat = messages(case, evidence)
+        chat = messages(case, evidence, prompt)
+        digest = prompt_digest(chat)
+        if reuse and digest in reuse:
+            if reuse[digest]["id"] != key:
+                raise ValueError(f"Reused reply belongs to {reuse[digest]['id']}, not {key}")
+            answers.append(dict(reuse[digest]))
+            continue
         tokens = tokenizer.apply_chat_template(chat, add_generation_prompt=True, tokenize=True,
                                                return_dict=False, enable_thinking=False)
-        pending.append((key, tokens, prompt_digest(chat)))
+        pending.append((key, tokens, digest, len(evidence["citations"]) if evidence else 0))
     pending.sort(key=lambda row: len(row[1]))
     pad, eos = tokenizer.pad_token_id, tokenizer.eos_token_id
+    print(stage, "reused", len(answers) - sum(r["gate"] is not None for r in answers), "generating",
+          len(pending), flush=True)
     for offset in range(0, len(pending), batch_size):
         batch = pending[offset:offset + batch_size]
         width = max(len(row[1]) for row in batch)
-        ids = torch.tensor([[pad] * (width - len(t)) + t for _, t, _ in batch], device=model.device)
+        limit = token_limit([row[3] for row in batch], max_new_tokens, per_id)
+        ids = torch.tensor([[pad] * (width - len(t)) + t for _, t, _, _ in batch], device=model.device)
         with torch.inference_mode():
             out = model.generate(input_ids=ids, attention_mask=ids.ne(pad), do_sample=False, use_cache=True,
-                                 max_new_tokens=1600, eos_token_id=eos, pad_token_id=pad)
-        for (key, tokens, digest), tail in zip(batch, out[:, width:].tolist(), strict=True):
+                                 max_new_tokens=limit, eos_token_id=eos, pad_token_id=pad)
+        for (key, tokens, digest, _), tail in zip(batch, out[:, width:].tolist(), strict=True):
             clipped = eos not in tail
             if not clipped:
                 tail = tail[:tail.index(eos)]
             answers.append(dict(id=key, suite="application", gate=None, clipped=clipped, prompt_sha256=digest,
-                                input_tokens=len(tokens), output_tokens=len(tail),
+                                input_tokens=len(tokens), output_tokens=len(tail), token_limit=limit,
                                 raw=tokenizer.decode(tail, skip_special_tokens=True)))
         print(stage, offset + len(batch), "/", len(pending), flush=True)
     (output / f"{stage}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in answers), encoding="utf8")

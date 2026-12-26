@@ -4,7 +4,7 @@ from pathlib import Path
 
 from data.nt539.end_to_end.score import parse, rows
 from evaluation.bilingual import save
-from evaluation.bilingual_generation import ADAPTER_REVISION, ADAPTERS, load_adapter, load_application_trace
+from evaluation.bilingual_generation import ADAPTER_REVISION, ADAPTERS, EVIDENCE, load_adapter, load_application_trace
 from evaluation.generation_validation import messages, prompt_digest
 
 STAGES = ("rag_sft", "rag_sft_grpo")
@@ -110,8 +110,8 @@ def token_probe(model, tokenizer, chat, sft_text):
                    probability=probs[i, completion[i]].item(), first_choice=tokenizer.decode([best]))
 
 
-def run(folder, source):
-    cases, trace = load_application_trace(source)
+def run(folder, source, evidence="dated"):
+    cases, trace = load_application_trace(source, evidence)
     pairs = list(paired_replies(cases, trace, folder))
     example = choose_example(pairs)
     save(folder / "adapter-pairs.jsonl", pairs)
@@ -130,5 +130,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--application-output", type=Path, required=True)
+    parser.add_argument("--evidence", choices=EVIDENCE, default="dated",
+                        help="Use the prompt format of the saved predictions")
     args = parser.parse_args()
-    run(args.output, args.application_output)
+    run(args.output, args.application_output, args.evidence)

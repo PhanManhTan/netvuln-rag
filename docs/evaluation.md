@@ -53,9 +53,20 @@ The [additional cases](../evaluation/benchmarks/full_validation.py) use ten temp
 
 **Topic ranking.** Document ranking uses a single raw NVD object per product and CVE, a description alone, an unsplit overview, or token-limited overview chunks. The first three layouts use one text per record. All four layouts run each of BM25, dense and hybrid search with and without reranking, for 2,880 results. A change in first place is measured on the same question before and after reranking. Dense encoding can truncate long unsplit texts at the model's native limit. Comparing the two overview layouts best isolates the effect of splitting. Comparing raw JSON and descriptions also changes the fields available to search.
 
-[Qwen generation](../evaluation/notebooks/embedding/e5-generation.ipynb) takes the output directory of notebook 06 or 04 as a Kaggle input. It checks every question and its inventory against the E5-base trace. Qwen3.5-2B runs with no evidence, with evidence, with the saved SFT adapter and with the GRPO continuation. The baseline always generates. The three RAG conditions share the same prompts for answerable questions and preserve the application's stops. They receive confirmed links only. The scorer retains the original NVD reference sets, including pending IDs, so a model can faithfully reproduce the supplied evidence and still miss an expected ID.
+[Qwen generation](../evaluation/notebooks/embedding/e5-generation.ipynb) takes the output directory of notebook 06 or 04 as a Kaggle input. It checks every question and its inventory against the E5-base trace. Qwen3.5-2B runs with no evidence, with evidence, with the saved SFT adapter and with the GRPO continuation. The baseline always generates. The three RAG conditions share the same prompts for answerable questions and preserve the application's stops. They receive confirmed links only. Each evidence line carries the label, ID, severity, publication date and URL that the application displayed. A year or severity filter therefore never depends on the year inside a CVE number. Replies may use up to 6,144 new tokens. The longest list has 80 IDs, and the four-key JSON format spends about 54 tokens per ID. The scorer retains the original NVD reference sets, including pending IDs, so a model can faithfully reproduce the supplied evidence and still miss an expected ID.
 
 The generation scorer checks the verdict, the unordered CVE sets and IDs in text. Citation precision checks recognized references to expected IDs. The catalog-absence rate counts distinct generated IDs per question missing from the frozen 450,599-ID catalog, divided by all distinct IDs emitted per question. This metric cannot prove that a CVE never existed. Exact lookup and extra cases measure retrieval and routing only. No answer model runs on those two suites.
+
+The strict columns stay unchanged. A second set of columns explains each miss and isolates the generator. Each inexact answer receives one cause, checked in this order:
+
+| Cause | Meaning |
+| --- | --- |
+| `upstream` | The application status or confirmed set already differed from the reference |
+| `clipped` | The reply reached the token limit |
+| `format` | The reply was not valid four-key JSON |
+| `model` | Valid JSON with the right evidence, but a wrong verdict or set |
+
+A reply that keeps repeating its list until the limit also counts as clipped. The knowledge-only baseline receives no evidence, so `upstream`, `faithful` and `copy_recall` apply to the three RAG conditions only. `faithful` counts generated replies whose declared set equals the supplied set. `copy_recall` divides copied IDs by supplied IDs. Both compare the reply with its input, not with the reference. `citation_coverage` also counts citations in the text of invalid or clipped replies, while `affected_recall` gives those replies zero. `valid_citation_coverage` counts valid replies only. `lenient_exact` accepts stray quotes or spaces after one complete JSON object. It is a diagnostic and never replaces the strict score.
 
 **SFT versus GRPO.** [The paired check](../evaluation/benchmarks/adapter_comparison.py) excludes shared stops and checks the prompt digest against the original question and ordered evidence. Per question it compares raw text, the unordered declared set, recovered IDs and correctly cited IDs. A swap in ID order alone cannot change recall. The example selection prioritizes a change in recovered count, then a changed set, citation count or wording. If neither reply changes, it prefers an example that missed an available ID. It breaks ties by reference length and question ID.
 
@@ -68,7 +79,7 @@ python -m evaluation.full_validation --suite application --batch-size 20 --outpu
 python -m evaluation.full_validation --suite ranking --batch-size 20 --output /kaggle/working/full
 python scripts/fetch_data.py
 python -m evaluation.bilingual_generation --application-output /kaggle/working/full \
-    --stages llm --batch-size 10 --output /kaggle/working/generation
+    --stages llm --batch-size 4 --max-new-tokens 6144 --output /kaggle/working/generation
 # Repeat the preceding command once each for rag, rag_sft and rag_sft_grpo.
 python -m evaluation.bilingual_generation --application-output /kaggle/working/full \
     --score-only --batch-size 10 --output /kaggle/working/generation
@@ -79,7 +90,16 @@ python -m evaluation.adapter_comparison --application-output /kaggle/working/ful
 
 For the paired comparison, add `--before /path/to/previous/full` to each validation command. Reproduce the original run at `8738fa9` with `python -m evaluation.full_validation --output /kaggle/working/full`. The new code checks that input files match byte for byte. Ranking compares the shared layout and method combinations only. The additional nine reranking combinations have no earlier baseline.
 
-To verify saved model outputs after a retrieval change, copy the four prediction files into the generation directory and run the `--score-only` command. Run `adapter_comparison` on a GPU for the weight and token diagnostics. The scorer rebuilds each prompt and verifies its hash, input ID and scope status. A changed prompt requires a new model prediction. The standard scoring pass uses up to ten questions per batch, including controls, and preserves the final short batch.
+To verify saved model outputs after a retrieval change, copy the four prediction files into the generation directory and run the `--score-only` command. Predictions saved before the dated prompt need `--evidence plain`. The same flag applies to `adapter_comparison`. The 22 December predictions also used a 1,600-token limit. Run `adapter_comparison` on a GPU for the weight and token diagnostics. The scorer rebuilds each prompt and verifies its hash, input ID and scope status. A changed prompt requires a new model prediction. The standard scoring pass uses up to ten questions per batch, including controls, and preserves the final short batch.
+
+**Choosing the system prompt.** Each file in [prompts/generation](../evaluation/prompts/generation) holds one RAG system prompt and a sentence on what it changes. `base` is the built-in prompt, so its hashes match the main run. A variant may add `system_vi` for Vietnamese questions only. Variants never change the evidence, the user message or the four output keys. [The sweep](../evaluation/benchmarks/prompt_comparison.py) loads Qwen once and runs every variant on the 96 Dev questions, first with the base model and then with the SFT adapter. A question whose full chat equals the base chat reuses the base reply, so the English questions of a Vietnamese-only variant cannot differ by chance.
+
+The rule is fixed in the code before any run. Only the base model with evidence decides. A question counts when the strict score holds. A variant replaces `base` only if it wins at least three more paired questions than it loses. English and Vietnamese copies share evidence, so the pairs are not independent. Ties prefer more strict answers, then more faithful copies, then fewer clipped replies. The SFT rows only show whether a prompt rescues the adapter's format. Each batch may use 512 plus 100 tokens per supplied ID, up to 6,144. This stops a repeating reply early without clipping a faithful one. Confirm a selected variant once on Test with `bilingual_generation --prompt <id>`. The run prints a fingerprint of all base prompts, so two runs can be checked for identical evidence.
+
+```bash
+python -m evaluation.prompt_comparison --application-output /kaggle/working/full \
+    --output /kaggle/working/prompts --split dev --batch-size 4
+```
 
 ## English retrieval benchmarks
 

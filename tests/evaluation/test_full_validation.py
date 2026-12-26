@@ -33,9 +33,13 @@ def example_trace(folder):
         save(folder / f"application-{row['split']}.jsonl",
              [{**row, "lang": "en", "expected": ["CVE-2000-0001"], "release": "ignored"}])
         predictions.append({**row, "lang": "en", "encoder": "E5-base", "budget": 256, "status": "answered",
-                            "citations": [{"source_id": "S1", "vulnerability_id": "CVE-2000-0002"}],
-                            "answer": "CVE-2000-0002 [S1]"})
+                            "citations": [{"source_id": "S1", "vulnerability_id": "CVE-2000-0002",
+                                           "url": URL + "CVE-2000-0002"}],
+                            "answer": f"Heading\n[S1] CVE-2000-0002 | HIGH | 2024-02-13 | {URL}CVE-2000-0002"})
     return predictions
+
+
+URL = "https://nvd.nist.gov/vuln/detail/"
 
 
 def test_generation_derives_each_release_from_question_or_inventory(tmp_path):
@@ -115,3 +119,79 @@ def test_compare_saves_only_current_stage_in_short_tail(tmp_path, monkeypatch):
     tail, = rows(tmp_path / "batches/rag_sft-0002.jsonl")
     assert (tail["id"], tail["stage"], tail["exact"]) == ("2", "rag_sft", True)
     assert len(rows(tmp_path / "graded.jsonl")) == 6
+
+
+def test_probe_reports_the_production_shortlist_after_extra_depths(monkeypatch):
+    from evaluation.full_validation import RetrievalProbe
+    from rag.retrieval.retriever import Retriever
+
+    # Stand in for hybrid ranking. Every depth returns its first k identifiers.
+    monkeypatch.setattr(Retriever, "_inventory_priorities",
+                        lambda self, query, limit: {f"CVE-2000-{i:04d}": i for i in range(limit)})
+    probe = RetrievalProbe.__new__(RetrievalProbe)
+    top = probe._inventory_priorities(None, 20)
+    assert {k: len(v) for k, v in probe.pools.items()} == {20: 20, 1: 1, 5: 5, 10: 10, 50: 50}
+    assert probe.shortlist == top and len(probe.shortlist) == 20
+
+
+def test_dated_prompt_copies_displayed_dates_and_plain_keeps_the_old_prompt(tmp_path):
+    from evaluation.generation_validation import messages
+
+    save(tmp_path / "answers.jsonl", example_trace(tmp_path))
+    cases, dated = load_application_trace(tmp_path)
+    _, plain = load_application_trace(tmp_path, "plain")
+    new = messages(cases[0], dated["a"])[1]["content"]
+    old = messages(cases[0], plain["a"])[1]["content"]
+    assert new.endswith(f"[S1] CVE-2000-0002 | HIGH | 2024-02-13 | {URL}CVE-2000-0002")
+    assert old.endswith(f"[S1] CVE-2000-0002 | {URL}CVE-2000-0002")
+    assert "CVE-2000-0001" not in new
+
+
+def test_dated_prompt_rejects_a_citation_without_its_displayed_line(tmp_path):
+    predictions = example_trace(tmp_path)
+    predictions[0]["answer"] = "CVE-2000-0002 [S1]"
+    save(tmp_path / "answers.jsonl", predictions)
+    with pytest.raises(ValueError, match="displayed evidence"):
+        load_application_trace(tmp_path)
+    assert load_application_trace(tmp_path, "plain")
+
+
+def test_diagnosis_separates_evidence_clipping_format_and_model(tmp_path, monkeypatch):
+    import json
+    from evaluation import bilingual_generation as generation
+    from evaluation.generation_validation import messages, prompt_digest
+    from data.nt539.end_to_end.score import rows
+
+    monkeypatch.setattr(generation, "catalog", lambda: set())
+    a, b = "CVE-2000-0001", "CVE-2000-0002"
+
+    def reply(*ids):
+        return json.dumps(dict(verdict="affected", answer=", ".join(f"{c} [S{i}]" for i, c in enumerate(ids, 1)),
+                               asserted_cves=list(ids), affected_cves=list(ids)))
+
+    plans = {  # expected IDs, supplied IDs, model output, clipped
+        "format": ([a], [a], reply(a) + '"', False),
+        "upstream": ([a, b], [a], reply(a), False),
+        "clipped": ([a], [a], reply(a)[:30], True),
+        "model": ([a, b], [a, b], reply(a), False),
+        "exact": ([a], [a], reply(a), False),
+    }
+    cases, trace, preds = [], {}, []
+    for key, (expected, supplied, raw, clipped) in plans.items():
+        q = dict(id=key, product="bind", lang="en", kind="list", status="answered", expected=expected,
+                 question="Which CVEs affect BIND 9.18.19?", inventory=None)
+        ev = dict(version="9.18.19", status="answered", citations=[
+            dict(source_id=f"S{i}", vulnerability_id=c, url=URL + c) for i, c in enumerate(supplied, 1)])
+        cases.append(q)
+        trace[key] = ev
+        preds.append(dict(id=key, gate=None, clipped=clipped, raw=raw, prompt_sha256=prompt_digest(messages(q, ev))))
+    save(tmp_path / "rag.jsonl", preds)
+    generation.compare(cases, trace, tmp_path, ["rag"], batch_size=10)
+    graded = {r["id"]: r for r in rows(tmp_path / "graded.jsonl")}
+    assert {k: r["cause"] for k, r in graded.items()} == {k: k for k in plans}
+    assert graded["format"]["lenient_exact"] and not graded["format"]["exact"]
+    assert graded["upstream"]["faithful"] and not graded["model"]["faithful"]
+    summary, = json.loads((tmp_path / "score-all.json").read_text())
+    # Invalid JSON copies nothing, so only the upstream and exact replies are faithful.
+    assert (summary["generated"], summary["faithful"], summary["copy_recall"]) == (5, 2, 0.5)
+    assert (summary["cause_format"], summary["lenient_exact"]) == (1, 2)

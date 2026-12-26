@@ -103,6 +103,8 @@ class RetrievalProbe(ObservedRetriever):
         # Run each K separately because RRF candidate depth also changes with K.
         for k in (1, 5, 10, 50):
             self.pools[k] = list(super()._inventory_priorities(query, k))
+        # Each extra call replaces the recorded shortlist. Restore the production depth.
+        self.shortlist = top
         return top
 
     def _confirmed_inventory(self, query, decisions):
