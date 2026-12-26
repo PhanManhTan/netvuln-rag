@@ -1,7 +1,6 @@
 """Replay the three Dev-selected profiles through the release-list application."""
 import argparse
 from contextlib import closing
-from dataclasses import replace
 import gc
 import json
 from pathlib import Path

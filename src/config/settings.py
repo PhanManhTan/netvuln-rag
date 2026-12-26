@@ -88,7 +88,9 @@ class ChunkOptions:
         if self.max_chars is not None and self.max_chars < 0:
             raise ValueError("CHUNK_MAX_CHARS must be nonnegative")
         overlap = self.overlap_chars
-        if overlap is not None and (overlap < 0 or overlap > 0 and (not self.max_chars or overlap >= self.max_chars)):
+        if overlap is not None and (
+            overlap < 0 or overlap > 0 and (not self.max_chars or overlap >= self.max_chars)
+        ):
             raise ValueError("CHUNK_OVERLAP_CHARS must be nonnegative and less than CHUNK_MAX_CHARS when splitting")
 
     @classmethod
@@ -105,7 +107,8 @@ class ChunkOptions:
         elif max_chars is None and os.getenv("CHUNK_MAX_TOKENS"):
             max_tokens = int(os.environ["CHUNK_MAX_TOKENS"])
         return cls(
-            sections=tuple(part.strip().lower() for part in selected.split(",")) if selected is not None else None,
+            sections=(tuple(part.strip().lower() for part in selected.split(","))
+                      if selected is not None else None),
             max_chars=int(limit) if limit is not None else None,
             overlap_chars=int(overlap) if overlap is not None else None,
             max_tokens=max_tokens,
@@ -113,7 +116,8 @@ class ChunkOptions:
 
     def to_manifest(self) -> dict[str, object]:
         return {
-            "sections": [section for section in CHUNK_SECTIONS if self.sections is None or section in self.sections],
+            "sections": [section for section in CHUNK_SECTIONS
+                         if self.sections is None or section in self.sections],
             "max_chars": self.max_chars or None,
             "overlap_chars": self.overlap_chars or None,
             **({"max_tokens": self.max_tokens} if self.max_tokens else {}),
@@ -254,8 +258,12 @@ class Settings:
     )
 
     top_k: int = field(default_factory=lambda: int(os.getenv("TOP_K", "20")))
-    rag_retrieval_mode: str = field(default_factory=lambda: os.getenv("RAG_RETRIEVAL_MODE", "hybrid_structured"))
-    rag_reranker: str = field(default_factory=lambda: os.getenv("RAG_RERANKER", "cross_encoder").strip().lower())
+    rag_retrieval_mode: str = field(
+        default_factory=lambda: os.getenv("RAG_RETRIEVAL_MODE", "hybrid_structured")
+    )
+    rag_reranker: str = field(
+        default_factory=lambda: os.getenv("RAG_RERANKER", "cross_encoder").strip().lower()
+    )
     rag_scope_model: str = field(default_factory=lambda: os.getenv("RAG_SCOPE_MODEL", "").strip())
     min_score: float = field(default_factory=lambda: float(os.getenv("MIN_SCORE", "0")))
     llm_max_output_tokens: int = field(
@@ -265,18 +273,25 @@ class Settings:
         default_factory=lambda: int(os.getenv("CONTEXT_MAX_CHARS", "6000"))
     )
     rag_prompts_file: Path | None = field(
-        default_factory=lambda: resolve_app_file(Path(os.environ["RAG_PROMPTS_FILE"])) if os.getenv("RAG_PROMPTS_FILE") else None,
+        default_factory=lambda: (resolve_app_file(Path(os.environ["RAG_PROMPTS_FILE"]))
+                                 if os.getenv("RAG_PROMPTS_FILE") else None),
     )
     collector_url: str = field(default_factory=lambda: os.getenv("COLLECTOR_URL", "").strip())
-    collector_read_token: str = field(repr=False, default_factory=lambda: os.getenv("COLLECTOR_READ_TOKEN", "").strip())
+    collector_read_token: str = field(
+        repr=False, default_factory=lambda: os.getenv("COLLECTOR_READ_TOKEN", "").strip()
+    )
     collector_ca_file: Path | None = field(
-        default_factory=lambda: _path_from_env("COLLECTOR_CA_FILE", Path(".")) if os.getenv("COLLECTOR_CA_FILE") else None,
+        default_factory=lambda: (_path_from_env("COLLECTOR_CA_FILE", Path("."))
+                                 if os.getenv("COLLECTOR_CA_FILE") else None),
     )
     collector_snapshot_file: Path | None = field(
-        default_factory=lambda: _path_from_env("COLLECTOR_SNAPSHOT_FILE", Path(".")) if os.getenv("COLLECTOR_SNAPSHOT_FILE") else None,
+        default_factory=lambda: (_path_from_env("COLLECTOR_SNAPSHOT_FILE", Path("."))
+                                 if os.getenv("COLLECTOR_SNAPSHOT_FILE") else None),
     )
     collector_timeout: float = field(default_factory=lambda: float(os.getenv("COLLECTOR_TIMEOUT", "5")))
-    collector_max_age_seconds: float = field(default_factory=lambda: float(os.getenv("COLLECTOR_MAX_AGE_SECONDS", "300")))
+    collector_max_age_seconds: float = field(
+        default_factory=lambda: float(os.getenv("COLLECTOR_MAX_AGE_SECONDS", "300"))
+    )
     chunking: ChunkOptions | None = None
 
     def __post_init__(self) -> None:
@@ -343,7 +358,8 @@ class Settings:
             raise ValueError("Set EMBEDDING_MODEL or pass --embedding-model")
 
     def cloud_embedding_dimensions(self) -> int:
-        value = self.embedding_dimensions if self.embedding_dimensions is not None else os.getenv("EMBEDDING_DIMENSIONS")
+        value = (self.embedding_dimensions if self.embedding_dimensions is not None
+                 else os.getenv("EMBEDDING_DIMENSIONS"))
         try:
             dimensions = int(value) if value is not None else 0
         except ValueError:

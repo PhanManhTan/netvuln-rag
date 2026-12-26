@@ -10,10 +10,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import tarfile
-import tempfile
 import time
 
-from infra.aws.build import BUILD_PACKAGES, build_target, check_platform, probe_binary, run
+from infra.aws.build import build_target, check_platform, probe_binary, run
 from infra.aws.catalog import MANIFEST, ROOT, load_lock, load_manifest, target_by_id
 from infra.aws.network_policy import apply_router
 
@@ -210,7 +209,7 @@ http {{ access_log off; server {{ listen 80; root {web}; }} }}
         unit("netvuln-web-backend.service", ["/usr/bin/python3", "-m", "http.server", "8080",
                                              "--bind", "127.0.0.1", "--directory", str(web)], user="www-data")
         extra_unit = "Requires=netvuln-web-backend.service\nAfter=netvuln-web-backend.service"
-        text = f"""global
+        text = """global
     maxconn 128
 defaults
     mode http

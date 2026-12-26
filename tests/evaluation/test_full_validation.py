@@ -83,7 +83,7 @@ def test_ranking_batches_require_every_method_for_each_id(tmp_path):
 
     with pytest.raises(ValueError, match="Missing"):
         list(batches([{"id": "a"}], 1, lambda part: [dict(id="a", method="BM25")],
-                     tmp_path, "ranking", ("BM25", "Dense"))
+                     tmp_path, "ranking", ("BM25", "Dense")))
 
 
 def test_filtering_only_removes_ids_and_full_matching_can_recover_more():
@@ -114,4 +114,4 @@ def test_compare_saves_only_current_stage_in_short_tail(tmp_path, monkeypatch):
     generation.compare(cases, trace, tmp_path, ["rag", "rag_sft"], batch_size=2)
     tail, = rows(tmp_path / "batches/rag_sft-0002.jsonl")
     assert (tail["id"], tail["stage"], tail["exact"]) == ("2", "rag_sft", True)
-    assert len(rows(tmp_path / "graded.jsonl")) == 6)
+    assert len(rows(tmp_path / "graded.jsonl")) == 6

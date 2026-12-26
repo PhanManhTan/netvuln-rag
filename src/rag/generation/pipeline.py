@@ -30,8 +30,10 @@ from rag.generation.structured_version_answer import (
 )
 from rag.identifiers import find_cve_ids
 from rag.inventory import (
+    DeviceObservation,
     InventoryUnavailable,
     ObservedService,
+    observe_devices,
     is_device_question,
     read_inventory,
     select_service,
@@ -167,9 +169,11 @@ class RAG:
                 else "Ask about published vulnerabilities using a software name and version, a device, or one CVE ID."
             )
             return self._scope_response("out_of_scope", scope.reason, message)
+        if scope.action in {"device", "fleet"} and inventory is None:
+            return self._inventory_problem(inventory_problem, language=query.language)
+        if scope.action == "fleet":
+            return self._ask_fleet(question, top_k, inventory=inventory, scope=scope)
         if scope.action == "device":
-            if inventory is None:
-                return self._inventory_problem(inventory_problem, language=query.language)
             return self._ask_device(
                 question,
                 provider,
@@ -177,6 +181,7 @@ class RAG:
                 max_context_chars=max_context_chars,
                 device_id=scope.device_id,
                 inventory=inventory,
+                products=scope.products,
             )
 
         bundle = self.retriever.search(question, top_k)
@@ -229,6 +234,7 @@ class RAG:
         max_context_chars: int | None,
         device_id: str | None,
         inventory: CollectorInventory,
+        products: frozenset[str] | None = None,
     ) -> dict[str, Any]:
         query = self.retriever.parse(question, use_default_product=False)
         selection = select_service(
@@ -238,16 +244,21 @@ class RAG:
             device_id.upper() if device_id else None,
             self.settings.collector_max_age_seconds,
             reference_time=self.inventory_reference_time,
+            products=products,
         )
         service = selection.service
         if service is None:
             return self._inventory_problem(selection.status, selection.device_ids, query.language)
         if service.product_id not in {p.product_id for p in self.retriever.catalog.products}:
-            return self._scope_response(
-                "out_of_scope", "unsupported_product",
-                "Phần mềm này nằm ngoài danh mục hỗ trợ." if query.language == "vi"
-                else "This software is outside the product catalog."
-            )
+            return {
+                **self._scope_response(
+                    "out_of_scope", "unsupported_product",
+                    "Phần mềm này nằm ngoài danh mục hỗ trợ." if query.language == "vi"
+                    else "This software is outside the product catalog."
+                ),
+                "inventory_status": "ready",
+                "device": asdict(service),
+            }
         scoped = replace(
             query,
             product_id=service.product_id,
@@ -259,6 +270,112 @@ class RAG:
         )
         bundle = self.retriever.search_parsed(scoped, top_k, scope_to_product=True)
         return self.answer_search(bundle, provider, max_context_chars=max_context_chars, service=service)
+
+    def _ask_fleet(
+        self, question: str, top_k: int | None, *, inventory: CollectorInventory, scope: Any,
+    ) -> dict[str, Any]:
+        """Check every requested device. The list is built from version rules without a model summary."""
+        query = self.retriever.parse(question, use_default_product=False)
+        vietnamese = query.language == "vi"
+        if query.unresolved_filters:
+            questions = FILTER_QUESTIONS[query.language]
+            return {
+                **self._scope_response(
+                    "clarification_needed", "unsupported_filter",
+                    " ".join(questions[name] for name in query.unresolved_filters),
+                ),
+                "clarification_fields": list(query.unresolved_filters),
+            }
+        observations = observe_devices(
+            inventory, self.settings.collector_max_age_seconds, products=scope.products,
+            device_ids=scope.device_ids, reference_time=self.inventory_reference_time,
+        )
+        if not observations:
+            return self._inventory_problem("unknown_device", scope.device_ids or (), query.language)
+        catalog = {p.product_id for p in self.retriever.catalog.products}
+        devices, citations, unverified, sections = [], {}, {}, []
+        for observation in observations:
+            entry, text = self._fleet_entry(observation, query, top_k, catalog, citations, unverified)
+            devices.append(entry)
+            sections.append(text)
+        answered = [entry for entry in devices if entry["status"] == "answered"]
+        heading = (
+            f"Đã kiểm tra {len(devices)} dịch vụ trên các thiết bị trong inventory. "
+            "Kết quả dựa trên phiên bản đang chạy và quy tắc phiên bản của NVD; cần kiểm tra thêm cấu hình và bản vá."
+            if vietnamese else
+            f"Checked {len(devices)} services on the devices in the inventory. Matches use the running version "
+            "and NVD version rules; device configuration and package patches still require verification."
+        )
+        identifiers = list(citations)
+        return {
+            "status": "answered" if answered else "insufficient_evidence",
+            "routing_reason": scope.reason,
+            "answer": heading + "\n\n" + "\n\n".join(sections),
+            "verdict": "affected" if identifiers else "insufficient_evidence",
+            "asserted_cves": identifiers,
+            "affected_cves": identifiers,
+            "citations": list(citations.values()),
+            "unverified_cve_candidates": list(unverified.values()),
+            "devices": devices,
+            "answer_format": "structured_fleet",
+            "inventory_status": "ready",
+            "parsed_query": asdict(query),
+        }
+
+    def _fleet_entry(
+        self, observation: DeviceObservation, query: ParsedQuery, top_k: int | None, catalog: set[str],
+        citations: dict[str, dict[str, str]], unverified: dict[str, dict[str, Any]],
+    ) -> tuple[dict[str, Any], str]:
+        vietnamese = query.language == "vi"
+        service = observation.service
+        entry: dict[str, Any] = {"device_id": observation.device_id, "product_id": observation.product_id,
+                                 "affected_cves": [], "source_ids": []}
+        label = f"{observation.device_id} · {observation.product_id or '?'}"
+        if service is None:
+            entry["status"] = "incomplete" if observation.status == "incomplete" else "no_service"
+            return entry, f"{label}: " + (
+                "chưa xác nhận được phiên bản đang chạy (dữ liệu thiếu, đã cũ hoặc dịch vụ đã dừng)."
+                if vietnamese else "the running version could not be confirmed (missing, stale or stopped)."
+            )
+        entry.update(component=service.component, version=service.version, collected_at=service.collected_at)
+        label = f"{observation.device_id} · {service.product_id} {service.version}"
+        if service.product_id not in catalog:
+            entry["status"] = "unsupported_product"
+            return entry, f"{label}: " + (
+                "phần mềm này chưa có trong cơ sở tri thức, nên chưa kiểm tra được."
+                if vietnamese else "this software is outside the knowledge base, so it was not checked."
+            )
+        scoped = replace(
+            query, product_id=service.product_id, version=service.version, software_edition=None,
+            multiple_targets=False, unresolved_filters=(), intent=QueryIntent.VERSION_INVENTORY,
+        )
+        bundle = self.retriever.search_parsed(scoped, top_k, scope_to_product=True)
+        _, response = build_structured_version_answer(bundle, self.settings.context_max_chars)
+        lines = []
+        for item in response["citations"]:
+            cve = item["vulnerability_id"]
+            if cve in entry["affected_cves"]:
+                continue
+            if cve not in citations:
+                citations[cve] = {**item, "source_id": f"S{len(citations) + 1}"}
+            source_id = citations[cve]["source_id"]
+            entry["affected_cves"].append(cve)
+            entry["source_ids"].append(source_id)
+            lines.append(f"[{source_id}] {cve} | {item['url']}")
+        for item in response.get("unverified_cve_candidates", []):
+            unverified.setdefault(item["vulnerability_id"], item)
+        entry["unverified_cve_candidates"] = [item["vulnerability_id"] for item in
+                                              response.get("unverified_cve_candidates", [])]
+        entry["status"] = response["status"]
+        if not lines:
+            # No confirmed match is not evidence that the device is safe.
+            return entry, f"{label}: " + (
+                "chưa đủ bằng chứng CPE để xác định CVE ảnh hưởng; điều này không có nghĩa thiết bị an toàn."
+                if vietnamese else
+                "the indexed CPE evidence is insufficient to identify applicable CVEs; this does not mean it is safe."
+            )
+        count = f"{len(lines)} CVE" if vietnamese else f"{len(lines)} CVEs"
+        return entry, f"{label}: {count}\n" + "\n".join(lines)
 
     @staticmethod
     def _inventory_problem(status: str, device_ids: tuple[str, ...] = (), language: str = "en") -> dict[str, Any]:

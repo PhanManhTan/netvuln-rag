@@ -11,7 +11,8 @@ dynamic = ["dependencies"]
 
 [project.optional-dependencies]
 aws = ["boto3>=1.40,<2", "cfn-lint>=1.41,<2"]
-test = ["httpx>=0.27,<1", "PyYAML>=6,<7"]
+eval = ["pandas>=2.2,<4"]
+test = ["httpx>=0.27,<1", "PyYAML>=6,<7", "pandas>=2.2,<4"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
@@ -38,7 +39,7 @@ evaluation = "evaluation"
 infra = "infra"
 
 [tool.setuptools.package-data]
-config = ["products.json"]
+config = ["products.json", "roles.json"]
 evaluation = [
   "datasets/*.py", "datasets/*.json", "datasets/*.jsonl",
   "benchmarks/*.py", "scoring/*.py", "scoring/*.json", "experiment_tools/*.py",

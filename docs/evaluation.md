@@ -4,7 +4,7 @@ Use separate measurements for scope decisions, evidence retrieval, claim generat
 
 ## Bilingual embedding and RouterOS study
 
-The four notebooks run independently. Start a clean Kaggle session with Internet access and use Run All. The checkout cell follows the default branch and prints the revision. To reproduce a saved run exactly, remove `--depth 1` and add `!git checkout <revision>` after the clone and directory change, before installation. The pinned [public dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539/tree/26682f167fc2e364790b5f97557b277f846fc375) supplies the archived records, raw pages and bilingual labels. Model revisions and prefixes live in [ENCODERS](../evaluation/benchmarks/retrieval_ranking_comparison.py). No private service keys or live devices are required.
+Notebooks 01 through 04 run independently. Start a clean Kaggle session with Internet access. Read the output of each stage before moving to the next. Notebooks 05 through 08 extend the comparison in [separate batches](#full-validation-in-batches). The checkout cell follows the default branch and prints the revision. To reproduce a saved run exactly, remove `--depth 1` and add `!git checkout <revision>` after the clone and directory change, before installation. The pinned [public dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539/tree/26682f167fc2e364790b5f97557b277f846fc375) supplies the archived records, raw pages and bilingual labels. Model revisions and prefixes live in [ENCODERS](../evaluation/benchmarks/retrieval_ranking_comparison.py). No private service keys or live devices are required.
 
 | Saved Kaggle v1 run | Git revision | Input and output | Device |
 | --- | --- | --- | --- |
@@ -35,6 +35,51 @@ python -m evaluation.embedding_application --output /kaggle/working/application 
 ```
 
 The final command optionally accepts `--export E5-base` to save the public processed snapshot and portable Qdrant points. Notebook 04 freezes the three profiles selected in notebook 02. If labels or budgets change, update `FINALISTS` from the new Dev selection before repeating the application comparison. Keep exported vectors, per-question logs and generated files outside Git.
+
+### Full validation in batches
+
+Use notebooks 05 to 07 in order. Each suite reads the same six-product snapshot and checks batches of up to 20 questions. The search corpus stays intact. Batches save to `full/batches/` after checking for missing and duplicate predictions. Stop after a failed cell and check the final count before starting another section. The overall numbers include Dev and Test and describe this corpus. Use the split tables for held-out comparisons. The same question can occur across experiments, so keep the following denominators separate.
+
+| Suite | Size | Score |
+| --- | ---: | --- |
+| [Release retrieval](../evaluation/notebooks/embedding/e5-retrieval.ipynb) | 282 | Exact status and confirmed CVE set, plus separate citation counts |
+| [Topic ranking](../evaluation/notebooks/embedding/e5-ranking.ipynb) | 120 | Hit@1, Hit@5, Recall@5 and MRR@5 by representation, method and language |
+| [Exact lookup](../evaluation/notebooks/embedding/full-validation.ipynb) | 698 | First returned CVE, product and NVD URL for every record in both languages |
+| Additional cases | 680 | Correct routing status and, for positive cases, correct resolved product and release |
+
+The [additional cases](../evaluation/benchmarks/full_validation.py) use ten templates per release and language. They check slash and underscore notation, alternate version wording, multiple products or versions, relative dates, an unrelated request, stale or stopped services and an old user note that conflicts with inventory. They are synthetic and correlated. They do not add 680 independent observations or change the original benchmark.
+
+**Release retrieval.** Each of 212 positive requests goes through hybrid search separately at K = 1, 5, 10, 20 and 50. A deeper pool changes the RRF input. Filtering intersects the shortlist with verified IDs. The full matcher checks all eligible records once at the production setting. Compare its set with the final cited IDs after reranking. Precision and recall pool counts across requests. The 70 controls enter the separate 282-row status and set comparison.
+
+**Topic ranking.** Document ranking uses a single raw NVD object per product and CVE, a description alone, an unsplit overview, or token-limited overview chunks. The first three layouts use one text per record. All four layouts run each of BM25, dense and hybrid search with and without reranking, for 2,880 results. A change in first place is measured on the same question before and after reranking. Dense encoding can truncate long unsplit texts at the model's native limit. Comparing the two overview layouts best isolates the effect of splitting. Comparing raw JSON and descriptions also changes the fields available to search.
+
+[Qwen generation](../evaluation/notebooks/embedding/e5-generation.ipynb) takes the output directory of notebook 06 or 04 as a Kaggle input. It checks every question and its inventory against the E5-base trace. Qwen3.5-2B runs with no evidence, with evidence, with the saved SFT adapter and with the GRPO continuation. The baseline always generates. The three RAG conditions share the same prompts for answerable questions and preserve the application's stops. They receive confirmed links only. The scorer retains the original NVD reference sets, including pending IDs, so a model can faithfully reproduce the supplied evidence and still miss an expected ID.
+
+The generation scorer checks the verdict, the unordered CVE sets and IDs in text. Citation precision checks recognized references to expected IDs. The catalog-absence rate counts distinct generated IDs per question missing from the frozen 450,599-ID catalog, divided by all distinct IDs emitted per question. This metric cannot prove that a CVE never existed. Exact lookup and extra cases measure retrieval and routing only. No answer model runs on those two suites.
+
+**SFT versus GRPO.** [The paired check](../evaluation/benchmarks/adapter_comparison.py) excludes shared stops and checks the prompt digest against the original question and ordered evidence. Per question it compares raw text, the unordered declared set, recovered IDs and correctly cited IDs. A swap in ID order alone cannot change recall. The example selection prioritizes a change in recovered count, then a changed set, citation count or wording. If neither reply changes, it prefers an example that missed an available ID. It breaks ties by reference length and question ID.
+
+Weights are compared element by element across matching LoRA tensors. The diagnostic uses teacher forcing with the recorded SFT prefix for both adapters. It selects the largest absolute change in probability for an observed SFT token among the first 128 response positions. This selected position illustrates a local change and cannot establish an overall improvement. Greedy outputs can stay identical if both adapters still select the same top token.
+
+```bash
+python -m evaluation.full_validation --suite extra --batch-size 20 --output /kaggle/working/full
+python -m evaluation.full_validation --suite lookup --batch-size 20 --output /kaggle/working/full
+python -m evaluation.full_validation --suite application --batch-size 20 --output /kaggle/working/full
+python -m evaluation.full_validation --suite ranking --batch-size 20 --output /kaggle/working/full
+python scripts/fetch_data.py
+python -m evaluation.bilingual_generation --application-output /kaggle/working/full \
+    --stages llm --batch-size 10 --output /kaggle/working/generation
+# Repeat the preceding command once each for rag, rag_sft and rag_sft_grpo.
+python -m evaluation.bilingual_generation --application-output /kaggle/working/full \
+    --score-only --batch-size 10 --output /kaggle/working/generation
+python -m evaluation.adapter_comparison --application-output /kaggle/working/full \
+    --output /kaggle/working/generation
+```
+
+
+For the paired comparison, add `--before /path/to/previous/full` to each validation command. Reproduce the original run at `8738fa9` with `python -m evaluation.full_validation --output /kaggle/working/full`. The new code checks that input files match byte for byte. Ranking compares the shared layout and method combinations only. The additional nine reranking combinations have no earlier baseline.
+
+To verify saved model outputs after a retrieval change, copy the four prediction files into the generation directory and run the `--score-only` command. Run `adapter_comparison` on a GPU for the weight and token diagnostics. The scorer rebuilds each prompt and verifies its hash, input ID and scope status. A changed prompt requires a new model prediction. The standard scoring pass uses up to ten questions per batch, including controls, and preserves the final short batch.
 
 ## English retrieval benchmarks
 

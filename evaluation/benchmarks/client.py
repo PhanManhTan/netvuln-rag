@@ -11,7 +11,6 @@ from typing import Any
 import requests
 
 from config.settings import Settings
-from evaluation.performance import TOKEN_FIELDS, summarize_usage
 from rag.generation.client import LLMClient
 
 

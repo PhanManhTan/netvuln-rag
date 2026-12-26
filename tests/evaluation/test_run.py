@@ -9,7 +9,7 @@ import requests
 
 from config.settings import Settings
 from data_pipeline.schemas import TextChunk
-from evaluation import client, run
+from evaluation import client, performance, run
 from evaluation.metrics import summarize
 from rag.generation.client import LLMClient
 from rag.retrieval.models import ParsedQuery, QueryIntent, SearchBundle, SearchResult
@@ -359,7 +359,7 @@ def test_generation_records_provider_token_usage(monkeypatch, provider, payload,
 
     assert llm.generate("", "Question", provider) == "answer"
     attempt, = llm.attempts
-    assert {key: attempt[key] for key in attempt if key in client.TOKEN_FIELDS} == tokens
+    assert {key: attempt[key] for key in attempt if key in performance.TOKEN_FIELDS} == tokens
 
 
 def test_cli_persists_baseline_before_rag_runs_and_keeps_it_after_interrupt(monkeypatch, run_cli):
@@ -449,7 +449,7 @@ def test_benchmark_client_honors_retry_after_and_next_request_interval(monkeypat
     assert llm.generate("", "B0") == llm.generate("", "B2") == "answer"
     assert request_times == [0, 11, 17]
     assert llm.wait_seconds == 17
-    usage = client.summarize_usage(llm.attempts)
+    usage = performance.summarize_usage(llm.attempts)
     assert usage["attempts"] == 3
     assert usage["failed_attempts"] == 1
     assert usage["input_tokens"] is None

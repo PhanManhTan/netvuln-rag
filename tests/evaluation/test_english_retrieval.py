@@ -15,7 +15,6 @@ RESULTS = ROOT / "evaluation/results/retrieval-en"
 
 
 def test_english_inputs_and_router_examples():
-    assert INTENT_PROMPT.isascii()
     assert all(f'"action":"{name}"' in INTENT_PROMPT for name in
                ("version", "device", "public_cve", "out_of_scope", "clarify", "multiple"))
     questions = read_rows(DATA / "semantic_cases.jsonl")

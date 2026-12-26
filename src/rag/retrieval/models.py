@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any
 
-from data_pipeline.versioning import MatchStatus, VersionDecision
+from data_pipeline.versioning import VersionDecision
 
 
 class QueryIntent(str, Enum):

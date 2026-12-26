@@ -6,7 +6,6 @@ from pathlib import Path
 from time import perf_counter
 
 from huggingface_hub import snapshot_download
-import numpy as np
 import pandas as pd
 
 from config.settings import ChunkOptions

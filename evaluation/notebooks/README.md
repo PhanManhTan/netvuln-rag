@@ -1,6 +1,6 @@
 # Evaluation notebooks
 
-Open a notebook in GitHub to read the recorded input, output and charts. The notebooks run independently. Start with the four notebooks below for the current bilingual index. Each clones the repository and reads pinned public data. Keep Internet enabled. See [evaluation](../../docs/evaluation.md#bilingual-embedding-and-routeros-study) for the source revisions and metrics.
+Open a notebook in GitHub to read the recorded input, output and charts. Follow the eight numbered notebooks below for the bilingual index. Each clones the source and reads pinned public data. Keep Internet enabled and inspect the output of each step before continuing. See [evaluation](../../docs/evaluation.md#bilingual-embedding-and-routeros-study) for the source revisions and metrics.
 
 | Study | What to inspect | Kaggle runtime |
 | --- | --- | --- |
@@ -8,6 +8,12 @@ Open a notebook in GitHub to read the recorded input, output and charts. The not
 | [02 · Ranking](embedding/embedding-search.ipynb) | Dev budget selection, Test scores, language breakdown and a ranked example | GPU |
 | [03 · RouterOS](embedding/routeros-review.ipynb) | Six versions before and after parsing conditional rules | CPU |
 | [04 · Application](embedding/embedding-application.ipynb) | Three full indexes, shortlist recall, confirmed citations and an answer with pending conditions | GPU |
+| [05 · Scope and lookup](embedding/full-validation.ipynb) | Version spelling and device state, expected and actual decisions, then 698 exact ID and URL checks | GPU |
+| [06 · Retrieval](embedding/e5-retrieval.ipynb) | One OpenSSH release, the ID-by-ID difference between filtering and full matching, five K values, then 282 requests | GPU |
+| [07 · Ranking](embedding/e5-ranking.ipynb) | One BIND question, top five documents before and after reranking, then 120 questions × 4 layouts × 6 methods | GPU |
+| [08 · Generation](embedding/e5-generation.ipynb) | Qwen inputs, replies and scope stops under four conditions, scored against the same 282 questions | GPU |
+
+**Inputs for reruns.** Notebooks 01 through 07 can each start from a clean checkout. For the before/after tables, attach the original full-validation output at `8738fa9` to notebooks 05 through 07. For notebook 08 attach the saved output of 06 or 04. Run each Qwen condition in order in the same session and finish with the combined scoring cell. See the [batch commands and scoring rules](../../docs/evaluation.md#full-validation-in-batches).
 
 ## Earlier experiments
 

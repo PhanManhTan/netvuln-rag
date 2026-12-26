@@ -18,7 +18,9 @@ from urllib3.util.retry import Retry
 
 from config.settings import MANIFEST_FILENAME, Settings
 from config.products import ProductProfile, VersionTarget
-from data_pipeline.schemas import CVE_PATTERN, ConditionalCPE, NVDReference, SourceReference, VersionRule, VulnerabilityRecord
+from data_pipeline.schemas import (
+    CVE_PATTERN, ConditionalCPE, NVDReference, SourceReference, VersionRule, VulnerabilityRecord,
+)
 from data_pipeline.versioning import derive_branch
 
 
@@ -224,7 +226,9 @@ class NVDAdapter:
         session = self._create_session()
         try:
             version_queries = [(target, target.cpe) for target in self.profile.version_targets]
-            for target, cpe in version_queries or [(None, name) for name in self.profile.cpe_families.values()]:
+            for target, cpe in version_queries or [
+                (None, name) for name in self.profile.cpe_families.values()
+            ]:
                 filters = {"cpeName": cpe, "isVulnerable": ""} if target else {"virtualMatchString": cpe}
                 query: dict[str, Any] = {
                     "version": target.version if target else None,
@@ -262,9 +266,12 @@ class NVDAdapter:
                     query["pages"].append(page_name)
                     query["total_results"] = total_results
                     query["downloaded"] += page_count
-                    query["stopped_early"] = query["downloaded"] == selected.limit and query["downloaded"] < total_results
+                    query["stopped_early"] = (
+                        query["downloaded"] == selected.limit and query["downloaded"] < total_results
+                    )
                     save_manifest("running")
-                    print(f"{target.version if target else self.profile.product_id}: {query['downloaded']}/{total_results} records")
+                    print(f"{target.version if target else self.profile.product_id}: "
+                          f"{query['downloaded']}/{total_results} records")
                     if query["downloaded"] == total_results or query["stopped_early"]:
                         break
         except Exception as exc:
@@ -379,7 +386,8 @@ class NVDAdapter:
         if is_partial_crawl(manifest):
             raise ValueError("Incomplete NVD crawl. Repeat the crawl without --limit.")
         queries = manifest.get("version_queries")
-        if manifest.get("status") != "completed" or manifest.get("product_id") != self.profile.product_id or not queries:
+        if (manifest.get("status") != "completed" or manifest.get("product_id") != self.profile.product_id
+                or not queries):
             raise ValueError(f"{run_dir} cần là completed run crawl theo CPE từng phiên bản")
         targets = [VersionTarget(version=query["version"], cpe=query["cpe"]) for query in queries]
         expected_targets = self.profile.version_targets
@@ -397,7 +405,8 @@ class NVDAdapter:
                 used_pages.add(name)
                 path = run_dir / name
                 page = json.loads(path.read_text(encoding="utf-8"))
-                if page["totalResults"] != query["total_results"] or page.get("startIndex", len(records)) != len(records):
+                if (page["totalResults"] != query["total_results"]
+                        or page.get("startIndex", len(records)) != len(records)):
                     raise ValueError(f"Offset hoặc tổng số CVE trong raw page khác manifest: {path}")
                 for item in page["vulnerabilities"]:
                     record = item["cve"]
@@ -471,10 +480,6 @@ class NVDAdapter:
         return response
 
     @classmethod
-    def _cvss(cls, record: dict[str, Any]) -> dict[str, Any] | None:
-        return next(iter(cls._cvss_versions(record).values()), None)
-
-    @classmethod
     def _walk_cpe_matches(
         cls, value: Any, conditions: tuple[str, ...] = (),
     ) -> Iterable[tuple[dict[str, Any], tuple[str, ...]]]:
@@ -504,7 +509,9 @@ class NVDAdapter:
         if len(parts) != 13 or parts[:2] != ["cpe", "2.3"] or "\\" in criteria or len(profile_parts) != 13:
             return ("Malformed or escaped CPE requires source review; no unconditional version rule was created.",)
         notes: list[str] = []
-        for index, name in ((2, "part"), (6, "update"), (7, "edition"), (8, "language"), (9, "software edition"), (10, "target software"), (11, "target hardware"), (12, "other")):
+        for index, name in ((2, "part"), (6, "update"), (7, "edition"), (8, "language"),
+                            (9, "software edition"), (10, "target software"), (11, "target hardware"),
+                            (12, "other")):
             constraint = parts[index].casefold()
             if index == 6 and self.profile.version_scheme == "openssh_portable" and (
                 constraint == "-" or re.fullmatch(r"p[0-9]+", constraint)
@@ -537,7 +544,8 @@ class NVDAdapter:
                     status = entry.get("status")
                     if status == "unaffected":
                         continue
-                    if status != "affected" or entry.get("changes") or entry.get("versionType") not in {None, "custom", "semver"}:
+                    if (status != "affected" or entry.get("changes")
+                            or entry.get("versionType") not in {None, "custom", "semver"}):
                         return ()
                     start = NUMERIC_CNA_VERSION.fullmatch(str(entry.get("version")))
                     before, through = entry.get("lessThan"), entry.get("lessThanOrEqual")
@@ -581,7 +589,8 @@ class NVDAdapter:
         # Retain any other numeric bounds, and require a separate date check.
         if dates:
             updates = dict.fromkeys(dates)
-            bounded = any(v for k, v in rule.model_dump().items() if k.startswith("version_") and k not in dates)
+            bounded = any(v for k, v in rule.model_dump().items()
+                          if k.startswith("version_") and k not in dates)
             updates["all_versions"] = not bounded and not rule.exact_versions
             rule = rule.model_copy(update=updates)
         return ConditionalCPE(
@@ -623,7 +632,8 @@ class NVDAdapter:
             exact_versions = () if exact == "*" else (exact,)
             has_version_range = any(
                 match.get(field)
-                for field in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding")
+                for field in ("versionStartIncluding", "versionStartExcluding",
+                              "versionEndIncluding", "versionEndExcluding")
             )
             rule = VersionRule(
                 source_id="nvd:pending",
@@ -714,7 +724,8 @@ class NVDAdapter:
                 item.model_copy(update={"scope": item.scope.model_copy(update={"source_id": source_id})})
                 for item in pending
             )),
-            nvd_candidate_ranges=self._candidate_ranges(record, source_id) if not record.get("configurations") else (),
+            nvd_candidate_ranges=(self._candidate_ranges(record, source_id)
+                                  if not record.get("configurations") else ()),
             weaknesses=cve_weaknesses(record),
             sources=(source,),
             applicability=rules,

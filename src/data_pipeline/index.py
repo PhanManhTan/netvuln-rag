@@ -127,7 +127,8 @@ def _encode_local(chunk_texts: list[str], settings: Settings) -> tuple[list[list
     from sentence_transformers import SentenceTransformer
 
     cache_folder = str(settings.embedding_cache_dir) if settings.embedding_cache_dir is not None else None
-    model = SentenceTransformer(settings.embedding_model, device=settings.embedding_device, cache_folder=cache_folder)
+    model = SentenceTransformer(settings.embedding_model, device=settings.embedding_device,
+                                cache_folder=cache_folder)
     vectors = model.encode(
         chunk_texts,
         batch_size=settings.embedding_batch_size,
@@ -147,7 +148,8 @@ def prepare_index_input(
     # Default to the published snapshot and also accept a standalone chunk export.
     if input_path.resolve() == settings.chunks_data_dir.resolve():
         files = processed_snapshot_paths(settings)["chunks"]
-        chunks = iter_snapshot_chunks(path for path in files if product_ids is None or path.parent.name in product_ids)
+        selected = (path for path in files if product_ids is None or path.parent.name in product_ids)
+        chunks = iter_snapshot_chunks(selected)
     elif not input_path.exists():
         raise FileNotFoundError(f"Processed dataset không tồn tại: {input_path}")
     else:
@@ -191,9 +193,11 @@ def push_index_input(
     client: QdrantClient | None = None,
 ) -> int:
     settings.require_embedding()
-    for name in ("embedding_provider", "embedding_model", "embedding_document_prefix", "embedding_query_prefix"):
+    fields = ("embedding_provider", "embedding_model", "embedding_document_prefix", "embedding_query_prefix")
+    for name in fields:
         if getattr(prepared, name) != getattr(settings, name):
-            raise ValueError(f"Prepared index input does not match {name.upper()}. Prepare it again with the current settings.")
+            raise ValueError(f"Prepared index input does not match {name.upper()}. "
+                             "Prepare it again with the current settings.")
     cloud = prepared.embedding_provider == "qdrant_cloud"
     if cloud and prepared.vector_size != settings.cloud_embedding_dimensions():
         raise ValueError("Prepared index input does not match EMBEDDING_DIMENSIONS")
@@ -244,12 +248,16 @@ def main() -> int:
     parser.add_argument("--productlist", type=Path, metavar="FILE", help="JSON catalog used for processing")
     parser.add_argument("--stage", choices=("all", "prepare", "push"), default="all")
     parser.add_argument("--input", type=Path, help="Chunk file or directory for all or prepare")
-    parser.add_argument("--bundle", type=Path, help="Input/output file for prepare or push (default: ARTIFACTS_DIR/index/points.json)")
+    parser.add_argument("--bundle", type=Path,
+                        help="Input/output file for prepare or push (default: ARTIFACTS_DIR/index/points.json)")
     parser.add_argument("--recreate", action="store_true")
-    parser.add_argument("--embedding-provider", type=str.lower, choices=EMBEDDING_PROVIDERS, help="Override EMBEDDING_PROVIDER")
+    parser.add_argument("--embedding-provider", type=str.lower, choices=EMBEDDING_PROVIDERS,
+                        help="Override EMBEDDING_PROVIDER")
     parser.add_argument("--embedding-model", type=str.strip, help="Override EMBEDDING_MODEL")
-    parser.add_argument("--embedding-device", type=str.lower, help="Override EMBEDDING_DEVICE for local embedding")
-    parser.add_argument("--embedding-dimensions", type=int, help="Override EMBEDDING_DIMENSIONS for Qdrant Cloud indexing")
+    parser.add_argument("--embedding-device", type=str.lower,
+                        help="Override EMBEDDING_DEVICE for local embedding")
+    parser.add_argument("--embedding-dimensions", type=int,
+                        help="Override EMBEDDING_DIMENSIONS for Qdrant Cloud indexing")
     args = parser.parse_args()
     settings = settings.with_storage(data_dir=args.data_dir, artifacts_dir=args.artifacts_dir)
     settings = settings.with_qdrant(url=args.qdrant_url, collection=args.qdrant_collection)
@@ -262,13 +270,16 @@ def main() -> int:
     bundle = args.bundle or settings.artifacts_dir / "index" / "points.json"
     input_path = args.input or settings.chunks_data_dir
     try:
+        overrides = {
+            "embedding_provider": args.embedding_provider,
+            "embedding_model": args.embedding_model,
+            "embedding_device": args.embedding_device,
+            "embedding_dimensions": args.embedding_dimensions,
+        }
         settings = replace(
             settings,
             product_config_file=args.productlist.resolve() if args.productlist else settings.product_config_file,
-            embedding_provider=args.embedding_provider if args.embedding_provider is not None else settings.embedding_provider,
-            embedding_model=args.embedding_model if args.embedding_model is not None else settings.embedding_model,
-            embedding_device=args.embedding_device if args.embedding_device is not None else settings.embedding_device,
-            embedding_dimensions=args.embedding_dimensions if args.embedding_dimensions is not None else settings.embedding_dimensions,
+            **{name: value for name, value in overrides.items() if value is not None},
         )
         if args.stage == "push":
             prepared = IndexInput.model_validate_json(bundle.read_text(encoding="utf-8"))

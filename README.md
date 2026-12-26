@@ -59,6 +59,37 @@ The [bilingual study](docs/evaluation.md#bilingual-embedding-and-routeros-study)
 
 **Document search.** The 84 questions cover 42 topics in English and Vietnamese. All three profiles ranked the right document first on 40/42 English questions. E5-base led on Vietnamese with 33/42, one more than BGE-M3. With the same E5-base chunks, BM25 and hybrid each scored 62/84 before reranking. [Compare token budgets](evaluation/notebooks/embedding/embedding-chunks.ipynb) and [inspect the rankings](evaluation/notebooks/embedding/embedding-search.ipynb).
 
+**How the comparison was run.**
+1. **Freeze labels first.** The [question builder](evaluation/datasets/bilingual.py) fixes every question and expected CVE ID before any retrieval. Each product contributes ten topics, and each topic has one English and one Vietnamese question.
+2. **Split by group.** Topics are split into Dev and Test by a fixed hash (seed 539). Both languages of a topic stay on the same side.
+3. **Lock settings on Dev.** Dev picks each encoder's chunk size: 128, 256, 384 or 512 tokens. E5-base scored 29, **31**, 30 and 30 first-correct documents on 36 Dev questions, so 256 was locked. No model weights are trained.
+4. **Score the locked profiles on Test.** Each profile then runs once on the same 84 Test questions, using hybrid search at K=20 and cross-encoder reranking. The search knows the product and ranks overview chunks.
+   - First correct document (Hit@1) asks whether an expected ID is ranked first.
+   - Recall@5 averages the share of each question's expected IDs found in the top five.
+   - The application columns replay 186 Test questions through the full version matcher.
+
+Method details: [evaluation guide](docs/evaluation.md#how-labels-and-scores-are-built).
+
+**Why E5-base.** All three encoders are multilingual, so bilingual support alone does not decide the choice. The measurements do:
+- E5-base ranked the right document first most often (73/84). Its lead comes from Vietnamese questions (33/42 vs 32/42 for BGE-M3). All three scored 40/42 in English.
+- It placed the most expected CVEs in the top 20 before matching: 810/1,636, against 746 for BGE-M3 and 764 for MiniLM. Reranking and citation work from this pool.
+- It is smaller than BGE-M3, which matters because the chunks are at most 256 tokens. Sizes come from the pinned model files:
+
+| Encoder | Parameters | Vector size | Max input tokens |
+| --- | ---: | ---: | ---: |
+| MiniLM | 118M | 384 | 128 |
+| E5-base | 278M | 768 | 512 |
+| BGE-M3 | ≈568M | 1,024 | 8,192 |
+
+The BGE-M3 count is estimated from its FP32 weight file. BGE-M3's long input is not used at this chunk size. Speed was not measured.
+
+The limits are just as clear:
+- E5-base leads BGE-M3 by a single question.
+- BGE-M3 has the higher Recall@5.
+- After version matching, all three reach **166/186** exact answers, because version lists check every eligible record instead of the top K.
+
+The encoder therefore changes which documents are retrieved and cited, not which CVEs are confirmed.
+
 **Version lists.** All three profiles returned the same exact-answer score after checking every eligible record. Each produced 1,550 correct links out of 1,550 confirmed citations. Another 86 of the 1,636 expected CVE occurrences required more evidence. The [application experiment](evaluation/notebooks/embedding/embedding-application.ipynb) used 138 list questions and 48 controls with a deterministic renderer.
 
 **RouterOS.** Across six releases, 74 of 126 CVE and release pairs matched the version rules. The other 52 now appear with source links and unresolved conditions. For RouterOS 7.12, the user sees six version matches and three entries for review. [Inspect the conditions](evaluation/notebooks/embedding/routeros-review.ipynb) or read the [decision notes](docs/decisions.md).

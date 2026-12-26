@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "devices": [
+    {
+      "device_id": "CLIENT",
+      "product_id": "openvpn",
+      "status": "ready",
+      "snapshot_id": "30a054b8079f2afa2f2246f3a64ed569f673e987ee9cef10c7df4cc7bb4208c5"
+    },
+    {
+      "device_id": "DNS",
+      "product_id": "bind",
+      "status": "ready",
+      "snapshot_id": "51649ee2d5e82f0e1fee28d7f6809d0f13bbf7871a12d77bf884fc4109c46d26"
+    },
+    {
+      "device_id": "ROUTER",
+      "product_id": "frr",
+      "status": "ready",
+      "snapshot_id": "1e3ff334487b5486c2367ad4363cbb2ab8f23cf9475a78d1d6a31ca26282aa74"
+    },
+    {
+      "device_id": "VPN",
+      "product_id": "openvpn",
+      "status": "ready",
+      "snapshot_id": "797ce2a542a23fc53d98997b7ff40d4c28b77a61d02e4d780565f167afcb416d"
+    },
+    {
+      "device_id": "WEB",
+      "product_id": "nginx",
+      "status": "ready",
+      "snapshot_id": "2806d85a4ff1180ed7980026c52be01856f72c6ef1523188f22d9d1dee6503a3"
+    }
+  ],
+  "snapshots": [
+    {
+      "schema_version": 1,
+      "device_id": "CLIENT",
+      "collected_at": "2026-12-18T07:15:52.034910Z",
+      "boot_id": "bd4d854a-b696-42ab-a75b-f48c3f862ebe",
+      "management_ip": "10.88.40.10",
+      "collection_status": "collected",
+      "os": {
+        "name": "ubuntu",
+        "version": "24.04"
+      },
+      "software": [
+        {
+          "product_id": "openvpn",
+          "component": "openvpn-client",
+          "version": "2.6.19",
+          "binary": "/usr/sbin/openvpn",
+          "binary_sha256": "db7640c3fa4b694a029b3507fd45b9a362a7b6a63e8e4d3431327544dbbe29a6",
+          "package_version": "2.6.19-0ubuntu0.24.04.5",
+          "running": true,
+          "configuration": {},
+          "evidence": {
+            "collector": "ansible",
+            "scope": "experiment_target",
+            "systemd_unit": "openvpn-client@lab.service"
+          },
+          "error": null
+        }
+      ],
+      "packages": [],
+      "network": {},
+      "errors": [],
+      "limitations": [],
+      "snapshot_id": "30a054b8079f2afa2f2246f3a64ed569f673e987ee9cef10c7df4cc7bb4208c5"
+    },
+    {
+      "schema_version": 1,
+      "device_id": "DNS",
+      "collected_at": "2026-12-18T07:15:52.044150Z",
+      "boot_id": "dba43386-d7b2-486f-86cc-78ea8f4102f1",
+      "management_ip": "10.88.20.10",
+      "collection_status": "collected",
+      "os": {
+        "name": "ubuntu",
+        "version": "24.04"
+      },
+      "software": [
+        {
+          "product_id": "bind",
+          "component": "named",
+          "version": "9.18.39",
+          "binary": "/usr/sbin/named",
+          "binary_sha256": "8885c5325cd00f8593b58dc624502fb395b38aa5ee5549706e3af37e3d1b6721",
+          "package_version": "1:9.18.39-0ubuntu0.24.04.9",
+          "running": true,
+          "configuration": {},
+          "evidence": {
+            "collector": "ansible",
+            "scope": "experiment_target",
+            "systemd_unit": "named.service"
+          },
+          "error": null
+        }
+      ],
+      "packages": [],
+      "network": {},
+      "errors": [],
+      "limitations": [],
+      "snapshot_id": "51649ee2d5e82f0e1fee28d7f6809d0f13bbf7871a12d77bf884fc4109c46d26"
+    },
+    {
+      "schema_version": 1,
+      "device_id": "ROUTER",
+      "collected_at": "2026-12-18T07:15:52.091086Z",
+      "boot_id": "96928435-bb06-4cc6-8d36-68edd9edbdc6",
+      "management_ip": "10.88.1.10",
+      "collection_status": "collected",
+      "os": {
+        "name": "ubuntu",
+        "version": "24.04"
+      },
+      "software": [
+        {
+          "product_id": "frr",
+          "component": "zebra",
+          "version": "8.4.4",
+          "binary": "/usr/lib/frr/zebra",
+          "binary_sha256": "2f56d341140a3333b493b58653e9ecfd2c23e21be5dabc8ae25a7c50443a9499",
+          "package_version": "8.4.4-1.1ubuntu6.8",
+          "running": true,
+          "configuration": {},
+          "evidence": {
+            "collector": "ansible",
+            "scope": "experiment_target",
+            "systemd_unit": "frr.service"
+          },
+          "error": null
+        }
+      ],
+      "packages": [],
+      "network": {},
+      "errors": [],
+      "limitations": [],
+      "snapshot_id": "1e3ff334487b5486c2367ad4363cbb2ab8f23cf9475a78d1d6a31ca26282aa74"
+    },
+    {
+      "schema_version": 1,
+      "device_id": "VPN",
+      "collected_at": "2026-12-18T07:15:52.073397Z",
+      "boot_id": "8f87bc64-7fc0-4b98-97f1-88a23e8748a4",
+      "management_ip": "10.88.30.10",
+      "collection_status": "collected",
+      "os": {
+        "name": "ubuntu",
+        "version": "24.04"
+      },
+      "software": [
+        {
+          "product_id": "openvpn",
+          "component": "openvpn-server",
+          "version": "2.6.19",
+          "binary": "/usr/sbin/openvpn",
+          "binary_sha256": "db7640c3fa4b694a029b3507fd45b9a362a7b6a63e8e4d3431327544dbbe29a6",
+          "package_version": "2.6.19-0ubuntu0.24.04.5",
+          "running": true,
+          "configuration": {},
+          "evidence": {
+            "collector": "ansible",
+            "scope": "experiment_target",
+            "systemd_unit": "openvpn-server@lab.service"
+          },
+          "error": null
+        }
+      ],
+      "packages": [],
+      "network": {},
+      "errors": [],
+      "limitations": [],
+      "snapshot_id": "797ce2a542a23fc53d98997b7ff40d4c28b77a61d02e4d780565f167afcb416d"
+    },
+    {
+      "schema_version": 1,
+      "device_id": "WEB",
+      "collected_at": "2026-12-18T07:15:51.923729Z",
+      "boot_id": "051ea430-984e-4f4e-87a7-1419479a3f4c",
+      "management_ip": "10.88.10.10",
+      "collection_status": "collected",
+      "os": {
+        "name": "ubuntu",
+        "version": "24.04"
+      },
+      "software": [
+        {
+          "product_id": "nginx",
+          "component": "nginx",
+          "version": "1.24.0",
+          "binary": "/usr/sbin/nginx",
+          "binary_sha256": "9272e18d294fa4ed4d6124765d59a1b08f1f4171d46c86be9cff6f2daafa6073",
+          "package_version": "1.24.0-2ubuntu7.23",
+          "running": true,
+          "configuration": {},
+          "evidence": {
+            "collector": "ansible",
+            "scope": "experiment_target",
+            "systemd_unit": "nginx.service"
+          },
+          "error": null
+        }
+      ],
+      "packages": [],
+      "network": {},
+      "errors": [],
+      "limitations": [],
+      "snapshot_id": "2806d85a4ff1180ed7980026c52be01856f72c6ef1523188f22d9d1dee6503a3"
+    }
+  ]
+}

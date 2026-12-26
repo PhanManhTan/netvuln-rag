@@ -1,10 +1,8 @@
-import random
 
 from data_pipeline.schemas import SourceReference, VersionRule, VulnerabilityRecord
 from rag.generation.answers import parse_answer
 from training.build_version_sft import branch, build, candidate_versions, holdout_branches
 from training.rewards import score_version_answer
-import csv, json
 
 
 def record(cve, start, end, published="2024-05-01"):

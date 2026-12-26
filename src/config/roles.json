@@ -1,0 +1,23 @@
+{
+  "product_roles": {
+    "bind": ["dns"],
+    "dnsmasq": ["dns"],
+    "nginx": ["web"],
+    "apache": ["web"],
+    "haproxy": ["web", "load balancer"],
+    "openvpn": ["vpn"],
+    "openssh": ["ssh"],
+    "frr": ["router"],
+    "routeros": ["router"],
+    "fortios": ["firewall"]
+  },
+  "role_terms": {
+    "dns": ["dns", "name server", "nameserver", "máy chủ tên miền", "máy chủ phân giải"],
+    "web": ["web", "http", "máy chủ web"],
+    "vpn": ["vpn"],
+    "ssh": ["ssh", "sshd"],
+    "router": ["router", "bộ định tuyến"],
+    "firewall": ["firewall", "tường lửa"],
+    "load balancer": ["load balancer", "cân bằng tải"]
+  }
+}

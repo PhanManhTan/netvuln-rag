@@ -56,8 +56,10 @@ def configuration(product: str, prefix: Path, config_path: Path = Path("/etc/net
             raise RuntimeError(f"Effective configuration probe failed for {product}")
         result["effective"] = effective[:65536]
         if product == "openssh":
-            selected = {"logingracetime", "port", "listenaddress", "usepam", "passwordauthentication", "permitrootlogin"}
-            result.update({key: value for line in effective.splitlines() for key, _, value in [line.partition(" ")] if key in selected})
+            selected = {"logingracetime", "port", "listenaddress", "usepam", "passwordauthentication",
+                        "permitrootlogin"}
+            result.update({key: value for line in effective.splitlines()
+                           for key, _, value in [line.partition(" ")] if key in selected})
     elif config_path.exists():
         # Generated files contain key/cert paths, never inline private keys or passwords.
         result["effective"] = config_path.read_text()[:65536]
@@ -68,7 +70,8 @@ def collect(config: dict) -> dict:
     target = config["target"]
     product, prefix = target["product_id"], Path(config["prefix"])
     binary, args, pattern = binary_spec(product, prefix)
-    software = {"product_id": product, "component": binary.name, "evidence": {"scope": "experiment_target"}, "configuration": {}}
+    software = {"product_id": product, "component": binary.name,
+                "evidence": {"scope": "experiment_target"}, "configuration": {}}
     if target.get("role"):
         software["evidence"]["deployment_role"] = target["role"]
     errors = []
@@ -89,7 +92,8 @@ def collect(config: dict) -> dict:
             active, _ = capture(["systemctl", "is-active", "--quiet", "netvuln-target.service"])
             pid = 0
             if active == 0:
-                code, main_pid = capture(["systemctl", "show", "--property=MainPID", "--value", "netvuln-target.service"])
+                code, main_pid = capture(["systemctl", "show", "--property=MainPID", "--value",
+                                          "netvuln-target.service"])
                 if code:
                     raise RuntimeError("Could not read the running service PID")
                 pid = int(main_pid)
@@ -98,9 +102,11 @@ def collect(config: dict) -> dict:
             executable = Path(f"/proc/{pid}/exe").resolve(strict=True)
             software["running"] = executable == binary.resolve()
             process_status = Path(f"/proc/{pid}/status").read_text()
-            uid = next(int(line.split()[1]) for line in process_status.splitlines() if line.startswith("Uid:"))
+            uid = next(int(line.split()[1]) for line in process_status.splitlines()
+                       if line.startswith("Uid:"))
             software["evidence"].update(pid=pid, process_uid=uid)
-        software["configuration"] = configuration(product, prefix, Path(config.get("configuration_file", "/etc/netvuln/service.conf")))
+        config_file = Path(config.get("configuration_file", "/etc/netvuln/service.conf"))
+        software["configuration"] = configuration(product, prefix, config_file)
     except (OSError, ValueError, subprocess.SubprocessError, RuntimeError) as exc:
         software["error"] = str(exc)
         errors.append(str(exc))
@@ -126,8 +132,10 @@ def collect(config: dict) -> dict:
     network["architecture"] = platform.machine()
     addresses = [entry["local"] for interface in network.get("addresses", [])
                  for entry in interface.get("addr_info", [])
-                 if entry.get("family") == "inet" and (config.get("network_scope") == "loopback_pilot" or not entry["local"].startswith("127."))]
-    actual_ip = next((address for address in addresses if address == config["management_ip"]), addresses[0] if addresses else "unknown")
+                 if entry.get("family") == "inet"
+                 and (config.get("network_scope") == "loopback_pilot" or not entry["local"].startswith("127."))]
+    fallback_ip = addresses[0] if addresses else "unknown"
+    actual_ip = next((address for address in addresses if address == config["management_ip"]), fallback_ip)
     if actual_ip != config["management_ip"]:
         errors.append("Registered management IP was not observed on a local interface")
     if config.get("network_scope") == "loopback_pilot":

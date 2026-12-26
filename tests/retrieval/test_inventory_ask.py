@@ -86,15 +86,24 @@ def test_ask_uses_observed_version_and_cites_upgrade_advisory(device_api):
     assert client.post("/chat", json={"question": QUESTION}).status_code == 404
 
 
-@pytest.mark.parametrize(("devices", "age", "status"), [
-    (("SSH-A", "SSH-B"), 0, "ambiguous"), (("SSH-A",), 90, "incomplete"),
-])
-def test_ask_requests_clarification_or_current_inventory_without_llm(device_api, devices, age, status):
+def test_ask_requests_current_inventory_without_llm(device_api):
     client, llm, observe, _ = device_api
-    observe(devices, seconds_old=age)
+    observe(("SSH-A",), seconds_old=90)
     result = client.post("/ask", json={"question": QUESTION}).json()
-    assert result["inventory_status"] == status and result["verdict"] == "insufficient_evidence"
-    assert result["candidate_device_ids"] == list(devices)
+    assert result["inventory_status"] == "incomplete" and result["verdict"] == "insufficient_evidence"
+    assert result["candidate_device_ids"] == ["SSH-A"]
+    llm.generate.assert_not_called()
+
+
+def test_product_on_several_devices_lists_each_device_without_llm(device_api):
+    client, llm, observe, _ = device_api
+    observe(("SSH-A", "SSH-B"))
+    result = client.post("/ask", json={"question": QUESTION}).json()
+    assert result["answer_format"] == "structured_fleet" and result["routing_reason"] == "inventory_product"
+    assert [(d["device_id"], d["version"], d["status"]) for d in result["devices"]] == [
+        ("SSH-A", "9.7p1", "answered"), ("SSH-B", "9.7p1", "answered")]
+    assert result["affected_cves"] == [CVE] and result["citations"][0]["source_id"] == "S1"
+    assert all(d["source_ids"] == ["S1"] for d in result["devices"]), result["devices"]
     llm.generate.assert_not_called()
 
 

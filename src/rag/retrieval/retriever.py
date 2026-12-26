@@ -235,10 +235,12 @@ class Retriever:
             pending = self._conditional_candidates(query, decisions)
             return SearchBundle(query, self._deduplicate(results), decisions, pending)
         if query.intent == QueryIntent.VULNERABILITY_DETAIL:
-            results = self._local_exact(query.vulnerability_id, query.product_id)
+            results = self._deduplicate(self._local_exact(query.vulnerability_id, query.product_id))[:limit]
         else:
-            results = self._hybrid_search(query.original, limit, query.product_id)
-        return SearchBundle(query, self._deduplicate(results)[:limit], decisions)
+            # Deduplication orders by fused score, so rerank the top-K afterwards.
+            results = self._deduplicate(self._hybrid_search(query.original, limit, query.product_id))[:limit]
+            results = _rerank_verified(query.original, results, self.settings)
+        return SearchBundle(query, results, decisions)
 
     def _version_inventory(self, query: ParsedQuery, limit: int, *, structured: bool) -> SearchBundle:
         """Keep confirmed matches separate from missing or conditional CPE evidence."""

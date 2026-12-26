@@ -16,8 +16,7 @@ from data_pipeline.crawl import crawl_product
 from data_pipeline.nvd import CrawlOptions, NVDAdapter
 from data_pipeline.chunker import create_chunks
 from data_pipeline.schemas import VersionRule
-from data_pipeline.versioning import VersionMatcher
-from rag.retrieval.models import MatchStatus
+from data_pipeline.versioning import MatchStatus, VersionMatcher
 from rag.retrieval.retriever import Retriever
 from evaluation import build as build_questions
 from evaluation.dataset import load_questions

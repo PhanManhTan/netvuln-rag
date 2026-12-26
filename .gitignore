@@ -76,3 +76,5 @@ main.tex
 /evaluation/datasets/*.json
 /evaluation/datasets/*.jsonl
 /evaluation/results/**/*.json*
+kernel-metadata.json
+docs/BAO-CAO*

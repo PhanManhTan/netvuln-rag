@@ -1,5 +1,5 @@
 from data_pipeline.schemas import SourceReference, VersionRule, VulnerabilityRecord
-from rag.retrieval.models import MatchStatus
+from data_pipeline.versioning import MatchStatus
 from rag.retrieval.version_matcher import VersionMatcher, detect_conflicts
 
 
