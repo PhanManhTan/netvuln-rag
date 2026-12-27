@@ -4,6 +4,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 import pytest
 
+from config.settings import Settings
 from evaluation.embedding_application import FINALISTS
 from evaluation.embedding_chunks import token_counter
 from evaluation.embedding_search import DEPTH, TARGET, lock
@@ -35,12 +36,19 @@ def test_count_includes_prefix_and_special_tokens_without_truncation():
     assert token_counter(Tokenizer(), "passage: ")("sample text") == 5
 
 
-def test_starter_config_matches_the_selected_application_profile():
+def test_starter_config_matches_the_selected_application_profile(monkeypatch):
     settings = dotenv_values(Path(__file__).resolve().parents[2] / ".env.example")
     model, _, passage, query = ENCODERS["E5-base"]
     assert settings["EMBEDDING_MODEL"] == model
-    assert settings["EMBEDDING_DOCUMENT_PREFIX"] == passage
-    assert settings["EMBEDDING_QUERY_PREFIX"] == query
+    monkeypatch.delenv("EMBEDDING_DOCUMENT_PREFIX", raising=False)
+    monkeypatch.delenv("EMBEDDING_QUERY_PREFIX", raising=False)
+    app = Settings(embedding_model=settings["EMBEDDING_MODEL"])
+    assert (app.embedding_document_prefix, app.embedding_query_prefix) == (passage, query)
+    for other in ("MiniLM", "BGE-M3"):
+        app = Settings(embedding_model=ENCODERS[other][0])
+        assert (app.embedding_document_prefix, app.embedding_query_prefix) == ("", "")
+    monkeypatch.setenv("EMBEDDING_QUERY_PREFIX", "")
+    assert Settings(embedding_model=model).embedding_query_prefix == ""
     assert int(settings["CHUNK_MAX_TOKENS"]) == FINALISTS["E5-base"]
     assert int(settings["TOP_K"]) == DEPTH
     assert settings["RAG_RETRIEVAL_MODE"] == "hybrid_structured"
