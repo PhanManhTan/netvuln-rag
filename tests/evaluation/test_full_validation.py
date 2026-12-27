@@ -138,8 +138,8 @@ def test_dated_prompt_copies_displayed_dates_and_plain_keeps_the_old_prompt(tmp_
     from evaluation.generation_validation import messages
 
     save(tmp_path / "answers.jsonl", example_trace(tmp_path))
-    cases, dated = load_application_trace(tmp_path)
-    _, plain = load_application_trace(tmp_path, "plain")
+    cases, dated = load_application_trace(tmp_path, "dated")
+    _, plain = load_application_trace(tmp_path)
     new = messages(cases[0], dated["a"])[1]["content"]
     old = messages(cases[0], plain["a"])[1]["content"]
     assert new.endswith(f"[S1] CVE-2000-0002 | HIGH | 2024-02-13 | {URL}CVE-2000-0002")
@@ -152,8 +152,8 @@ def test_dated_prompt_rejects_a_citation_without_its_displayed_line(tmp_path):
     predictions[0]["answer"] = "CVE-2000-0002 [S1]"
     save(tmp_path / "answers.jsonl", predictions)
     with pytest.raises(ValueError, match="displayed evidence"):
-        load_application_trace(tmp_path)
-    assert load_application_trace(tmp_path, "plain")
+        load_application_trace(tmp_path, "dated")
+    assert load_application_trace(tmp_path)
 
 
 def test_diagnosis_separates_evidence_clipping_format_and_model(tmp_path, monkeypatch):

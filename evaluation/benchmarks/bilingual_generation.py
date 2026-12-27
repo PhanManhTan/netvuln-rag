@@ -16,9 +16,10 @@ from evaluation.bilingual import DETAIL, REPO, save
 from evaluation.generation_validation import (ADAPTER_REVISION, FROZEN, generate, load_prompt, messages,
                                               prompt_digest)
 
-# "dated" adds the severity and publication date the application displayed. "plain" rebuilds the
-# ID and URL prompts of runs saved before this field existed.
-EVIDENCE = ("dated", "plain")
+# "plain" gives label, ID and URL. "dated" adds the severity and publication date the application
+# displayed. On Dev, dated lines lowered the base model from 88 to 82 of 96: Qwen skipped IDs in
+# lists of 30 to 52, so plain is the default.
+EVIDENCE = ("plain", "dated")
 CAUSES = ("exact", "upstream", "clipped", "format", "model")
 SPLITS = ("dev", "test", "all")
 
@@ -48,7 +49,7 @@ def with_evidence(row, evidence):
     return displayed_citations(row)
 
 
-def load_trace(revision, evidence="dated"):
+def load_trace(revision, evidence="plain"):
     def read(name):
         return rows(Path(hf_hub_download(repo_id=REPO, repo_type="dataset", revision=revision,
                                        filename=f"bilingual-v1/{name}.jsonl", token=False)))
@@ -60,7 +61,7 @@ def load_trace(revision, evidence="dated"):
     return cases, {r["id"]: {**r, "citations": with_evidence(r, evidence)} for r in trace}
 
 
-def load_application_trace(folder, evidence="dated"):
+def load_application_trace(folder, evidence="plain"):
     """Replay both splits using only the E5-base answers saved by embedding_application."""
     from config.products import get_product_catalog
     from rag.retrieval.parser import parse_query
@@ -289,7 +290,7 @@ def summarize_examples(cases, trace, folder, model, tokenizer):
 
 
 def run(folder, stages, revision, *, summaries=False, application_output=None, batch_size=8,
-        evidence="dated", max_new_tokens=6144, prompt=None, split="all"):
+        evidence="plain", max_new_tokens=6144, prompt=None, split="all"):
     import torch
     from transformers import set_seed
     set_seed(539)
@@ -334,8 +335,8 @@ if __name__ == "__main__":
     source.add_argument("--trace-revision", help="Pinned Hub commit for application evidence")
     source.add_argument("--application-output", type=Path, help="Full E5-base output from embedding_application")
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--evidence", choices=EVIDENCE, default="dated",
-                        help="plain rebuilds the ID and URL prompts of runs saved before dates were added")
+    parser.add_argument("--evidence", choices=EVIDENCE, default="plain",
+                        help="dated adds severity and publication date to each evidence line")
     parser.add_argument("--max-new-tokens", type=int, default=6144,
                         help="An 80-ID list needs about 4,300 tokens in the four-key JSON format")
     parser.add_argument("--prompt", help="RAG system prompt from evaluation/prompts/generation, e.g. base")

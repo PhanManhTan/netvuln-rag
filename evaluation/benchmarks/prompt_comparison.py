@@ -79,7 +79,7 @@ def generator_settings(prompt, evidence, split, batch_size, max_new_tokens, per_
 
 
 def run(application_output, output, names=DEFAULT_PROMPTS, stages=STAGES, *, split="dev", batch_size=4,
-        max_new_tokens=6144, per_id=100, evidence="dated", hours=None):
+        max_new_tokens=6144, per_id=100, evidence="plain", hours=None):
     if not names or names[0] != "base":
         raise ValueError("List base first. Every variant is paired with it.")
     if len(set(names)) != len(names) or SELECTION_STAGE not in stages:
@@ -194,7 +194,7 @@ if __name__ == "__main__":
     parser.add_argument("--prompts", nargs="+", default=list(DEFAULT_PROMPTS))
     parser.add_argument("--stages", nargs="+", choices=STAGES, default=list(STAGES))
     parser.add_argument("--split", choices=("dev", "test", "all"), default="dev")
-    parser.add_argument("--evidence", choices=EVIDENCE, default="dated")
+    parser.add_argument("--evidence", choices=EVIDENCE, default="plain")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--max-new-tokens", type=int, default=6144)
     parser.add_argument("--tokens-per-id", type=int, default=100,

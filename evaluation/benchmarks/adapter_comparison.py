@@ -110,7 +110,7 @@ def token_probe(model, tokenizer, chat, sft_text):
                    probability=probs[i, completion[i]].item(), first_choice=tokenizer.decode([best]))
 
 
-def run(folder, source, evidence="dated"):
+def run(folder, source, evidence="plain"):
     cases, trace = load_application_trace(source, evidence)
     pairs = list(paired_replies(cases, trace, folder))
     example = choose_example(pairs)
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--application-output", type=Path, required=True)
-    parser.add_argument("--evidence", choices=EVIDENCE, default="dated",
+    parser.add_argument("--evidence", choices=EVIDENCE, default="plain",
                         help="Use the prompt format of the saved predictions")
     args = parser.parse_args()
     run(args.output, args.application_output, args.evidence)
