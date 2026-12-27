@@ -123,7 +123,7 @@ Run `python src/config/check.py --stage index --data-dir "artifacts/openssh demo
 | `crawl.py` selects a product and saves the raw run | `nvd.py` handles NVD queries and normalization of NVD records. `fortiguard.py` handles the optional vendor source |
 | `process.py` builds and publishes the processed snapshot | `schemas.py` defines the saved records, `versioning.py` evaluates version rules, and `chunker.py` constructs the evidence chunks |
 | `index.py` prepares and pushes the Qdrant points | `prepare.py` calls the crawl, process, and index stages in order |
-| `product_kb.py` rebuilds the KB from a frozen product-wide NVD crawl | Used by the offline audit below and by the Version Gold and QA100 benchmark scripts |
+| `product_kb.py` rebuilds the KB from a frozen product-wide NVD crawl | Used by the offline audit below and by the retrieval benchmark |
 
 ## Choose a product or a release
 
@@ -289,8 +289,6 @@ python evaluation/datasets/build.py --from-processed
 | Build a draft benchmark | `$ARTIFACTS_DIR/evaluation/questions.jsonl` | A version check asks whether `9.5p1` is affected. Its draft label is `affected` and its expected CVE set contains `CVE-2023-51384`. |
 
 The pilot produced 34 normalized CVEs, 191 indexed chunks, and 222 draft questions. Counts depend on the NVD snapshot.
-
-See the [scored examples](../../evaluation/README.md#openssh-pilot-results) for the difference between retrieving a CVE, naming it in an answer, and getting the affected version right.
 
 ## Audit the frozen product snapshot
 

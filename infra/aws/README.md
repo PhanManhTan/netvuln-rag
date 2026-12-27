@@ -1,11 +1,11 @@
 # AWS experiment: CloudFormation + Ansible
 
-[netvuln.yaml](netvuln.yaml) triển khai một lab trong VPC `10.10.0.0/16` gồm
+[netvuln.yaml](netvuln.yaml) triển khai một hệ thống mạng trong VPC `10.10.0.0/16` gồm
 **6 EC2**. Collector chạy trên MGMT. Collector gọi Ansible qua SSH private
 để cài hoặc đổi bản phần mềm, chạy probe và đọc facts, rồi tổng hợp snapshot
 ngay trên MGMT. Mỗi EC2 giữ IP và vai trò khi đổi bản cài.
 
-## Các máy trong lab
+## Các máy trong hệ thống mạng
 
 | Máy | Subnet | Phần mềm mặc định | Có thể chọn trên cùng EC2 |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ ngay trên MGMT. Mỗi EC2 giữ IP và vai trò khi đổi bản cài.
 [experiment.json](experiment.json) định nghĩa bản cài mặc định. Bundle có các
 phiên bản trong [sources.lock.json](sources.lock.json) để dùng cho nhiều lượt thử.
 [Audit cũ](audit/IMPLEMENTATION.md) lưu bằng chứng build và pilot OpenSSH của
-thiết kế trước. Lab 6 EC2 vẫn cần xác minh trên AWS.
+thiết kế trước. Hệ thống mạng 6 EC2 vẫn cần xác minh trên AWS.
 
 Sizing mặc định là `t2.medium` cho MGMT và `t2.small` cho các target. Dùng
 `--management-instance-type` hoặc `--target-instance-type` để chọn cỡ khác.
@@ -103,7 +103,7 @@ EC2 dùng IAM role của stack để truy cập S3 và SSM.
 python infra/aws/deploy.py --stack-name netvuln-exp-001 --execute
 ~~~
 
---execute triển khai một stack lab gồm **6 EC2, 1 NAT Gateway, EBS và tài nguyên liên quan**, chưa gồm
+--execute triển khai một stack hệ thống mạng gồm **6 EC2, 1 NAT Gateway, EBS và tài nguyên liên quan**, chưa gồm
 Greenbone. Bỏ qua bucket thì launcher tạo stack artifact. Bỏ qua AMI thì nó tra SSM
 Canonical một lần, kiểm tra và lưu ID cụ thể cho target 22.04/control 24.04. Có thể
 truyền --ami-id và --control-ami-id đã khóa.
@@ -137,7 +137,7 @@ aws cloudformation deploy --region "$REGION" --stack-name "$STACK" \
     BundleSha256="$BUNDLE_SHA" FleetId="$STACK" AmiId="$TARGET_AMI" ControlAmiId="$MGMT_AMI"
 ~~~
 
-## Cấu hình và kiểm tra lab sau khi tạo stack
+## Cấu hình và kiểm tra hệ thống mạng sau khi tạo stack
 
 Sau khi stack đạt `CREATE_COMPLETE`, mở phiên SSM vào instance trong output
 `ManagementInstanceId`. Trên MGMT, chạy Collector để gọi playbook hiện tại với
@@ -148,7 +148,7 @@ cd /opt/netvuln/repo
 sudo /opt/netvuln/venv/bin/python -m collector --config /etc/netvuln/bootstrap.json
 ~~~
 
-Collector lưu manifest, kết quả probe, log và snapshot vào S3. Lab sẵn sàng khi
+Collector lưu manifest, kết quả probe, log và snapshot vào S3. Hệ thống mạng sẵn sàng khi
 `summary.json` có `complete: true`, tức đủ 5 target đúng phiên bản và các probe đạt.
 
 ## Đổi phần mềm hoặc phiên bản trên EC2 đang chạy

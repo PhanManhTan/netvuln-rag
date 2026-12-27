@@ -1,12 +1,7 @@
 import json
-from pathlib import Path
-import subprocess
-import sys
 
-from training.grpo_train import load_prompts
-from training.p0_reward import p0_reward, score
+from training.p0_reward import score
 
-PILOT = Path(__file__).resolve().parents[2] / "data/nt539/p0"
 A, B, C, D = [f"CVE-2023-{i:04d}" for i in range(1, 5)]
 SOURCES = {"S1": A, "S2": B, "S3": C}
 
@@ -45,17 +40,3 @@ def test_year_is_a_fact_in_prose_not_the_identifier():
     for text in ("is in the evidence.", "was published in 2022.", "was not published in 2023.",
                  "was published in 2023. The publication year is 2024."):
         assert not grade(text)["exact"]
-
-
-def test_p0_callback_does_not_put_labels_in_messages():
-    rows = load_prompts(PILOT / "cases/varied.jsonl", 12, p0=True)
-    assert all([m["role"] for m in r["prompt"]] == ["system", "user"] for r in rows)
-    examples = [json.loads(line) for line in (PILOT / "cases/varied.jsonl").read_bytes().splitlines()[:12]]
-    results = p0_reward(prompts=[r["prompt"] for r in rows], completions=[[r["messages"][-1]] for r in examples],
-                        **{k: [r[k] for r in rows] for k in rows[0] if k != "prompt"})
-    assert results == [1.0] * len(rows)
-
-
-def test_offline_pilot():
-    subprocess.run([sys.executable, "-B", "-E", "-S", str(PILOT / "verify_pilot.py")],
-                   cwd=PILOT, check=True, capture_output=True)

@@ -5,7 +5,6 @@
 | Inspect the entire path for one CVE | [Retrieval walkthrough](retrieval_walkthrough.py) |
 | Browse a saved run | [Manual check](manual_check.py) |
 | Review gold labels or rescore answers | [Review CLI](review.py) |
-| Prepare a runnable Kaggle smoke test | [Kaggle smoke test](kaggle_rag_smoke.py) |
 
 ## Trace one CVE
 

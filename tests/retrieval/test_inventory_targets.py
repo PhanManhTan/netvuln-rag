@@ -68,7 +68,7 @@ def test_failed_observations_are_kept_per_device():
 
 
 def lab_inventory():
-    """The AWS lab as the Collector reports it: the manifest role sits in software evidence."""
+    """The network system as the Collector reports it: the manifest role sits in software evidence."""
     import json
     from pathlib import Path
 

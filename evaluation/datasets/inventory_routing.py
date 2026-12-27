@@ -7,7 +7,7 @@ Every question in a batch is asked against that snapshot only. Answers are check
 six-product knowledge base.
 
 The aws-real batch is the snapshot the Collector returned on the AWS network on 18/12/2026, saved in
-inventory/aws-lab-20261218.json. Ubuntu packages gave other releases than the template (OpenVPN
+inventory/network-system-20261218.json. Ubuntu packages gave other releases than the template (OpenVPN
 2.6.19, BIND 9.18.39, FRR 8.4.4), and that run predates deployment_role, so roles come from the
 product defaults. In the AWS network the device IDs are also role words, so "VPN server" names the
 device VPN. Only wording without the device ID, such as "name server", reaches the role logic.
@@ -34,7 +34,7 @@ from zipfile import ZipFile
 from collector.models import CollectorInventory
 
 CLOCK = datetime(2026, 12, 11, 10, 0, tzinfo=timezone.utc)
-AWS_SNAPSHOT = Path(__file__).resolve().parent / "inventory" / "aws-lab-20261218.json"
+AWS_SNAPSHOT = Path(__file__).resolve().parent / "inventory" / "network-system-20261218.json"
 # About a minute after the Collector gathered the snapshot, inside the 300 second freshness limit.
 CLOCKS = {"aws-real": datetime(2026, 12, 18, 7, 17, tzinfo=timezone.utc)}
 LEGACY = Path("data/nt539/end_to_end/frozen-input.zip")

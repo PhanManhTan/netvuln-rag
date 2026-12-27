@@ -290,7 +290,8 @@ def summarize_examples(cases, trace, folder, model, tokenizer):
 
 
 def run(folder, stages, revision, *, summaries=False, application_output=None, batch_size=8,
-        evidence="plain", max_new_tokens=6144, prompt=None, split="all"):
+        evidence="plain", max_new_tokens=6144, prompt=None, split="all", adapter=None):
+    """Use the published adapter, or the rag_sft weights in a local folder when adapter is given."""
     import torch
     from transformers import set_seed
     set_seed(539)
@@ -301,7 +302,10 @@ def run(folder, stages, revision, *, summaries=False, application_output=None, b
     print("Questions", len(cases), "Split", split, "Conditions", stages, "Evidence", evidence,
           "Max new tokens", max_new_tokens, "Prompt", prompt["id"] if prompt else "built-in", flush=True)
     inputs = generation_inputs(cases)
-    tokenizer, model = load_adapter("sft", revision=ADAPTER_REVISION, device="cuda:0")
+    if adapter and "rag_sft_grpo" in stages:
+        raise ValueError("Run a local GRPO adapter as rag_sft in its own folder")
+    tokenizer, model = (load_adapter("sft", repo=str(adapter), device="cuda:0") if adapter
+                        else load_adapter("sft", revision=ADAPTER_REVISION, device="cuda:0"))
     if "rag_sft_grpo" in stages:
         model.load_adapter(ADAPTERS, adapter_name="grpo", subfolder="grpo", revision=ADAPTER_REVISION)
     model.eval()
@@ -321,7 +325,7 @@ def run(folder, stages, revision, *, summaries=False, application_output=None, b
         (folder / f"{stage}-settings.json").write_text(json.dumps(dict(
             evidence=evidence, max_new_tokens=max_new_tokens, batch_size=batch_size, split=split,
             prompt=prompt and {k: prompt[k] for k in ("id", "digest")},
-            adapter_revision=ADAPTER_REVISION, gpu=torch.cuda.get_device_name()), indent=2))
+            adapter_revision=str(adapter) if adapter else ADAPTER_REVISION, gpu=torch.cuda.get_device_name()), indent=2))
         print("Completed", stage, len(cases), "questions on", torch.cuda.get_device_name(),
               round(perf_counter()-start, 1), "s", flush=True)
     compare(cases, trace, folder, stages, batch_size, prompt)
@@ -341,6 +345,7 @@ if __name__ == "__main__":
                         help="An 80-ID list needs about 4,300 tokens in the four-key JSON format")
     parser.add_argument("--prompt", help="RAG system prompt from evaluation/prompts/generation, e.g. base")
     parser.add_argument("--split", choices=SPLITS, default="all")
+    parser.add_argument("--adapter", type=Path, help="Local LoRA folder for rag_sft instead of the published one")
     parser.add_argument("--summaries", action="store_true", help="Also probe the optional summary on 12 lists")
     parser.add_argument("--score-only", action="store_true")
     args = parser.parse_args()
@@ -352,4 +357,5 @@ if __name__ == "__main__":
     else:
         run(args.output, args.stages, args.trace_revision, summaries=args.summaries,
             application_output=args.application_output, batch_size=args.batch_size,
-            evidence=args.evidence, max_new_tokens=args.max_new_tokens, prompt=prompt, split=args.split)
+            evidence=args.evidence, max_new_tokens=args.max_new_tokens, prompt=prompt, split=args.split,
+            adapter=args.adapter)

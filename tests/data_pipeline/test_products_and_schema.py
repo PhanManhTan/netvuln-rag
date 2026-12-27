@@ -148,7 +148,7 @@ def test_chunks_are_traceable_to_one_rule_source() -> None:
         product_id="fortios", vendor="fortinet", product="fortios", display_name="Fortinet FortiOS",
         description="test", sources=(source,), applicability=(rule,), effective_rules=(rule,),
     )
-    chunks = create_chunks(record)
+    chunks = create_chunks(record, options=ChunkOptions())  # Ignore CHUNK_MAX_TOKENS from a local .env.
     assert {chunk.source_id for chunk in chunks} == {source.source_id}
     assert {chunk.product_id for chunk in chunks} == {"fortios"}
     assert all(len(chunk.content_hash) == 64 for chunk in chunks)

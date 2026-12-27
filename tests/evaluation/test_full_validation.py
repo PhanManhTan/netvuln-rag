@@ -1,4 +1,6 @@
 """Protect case coverage and ensure the full replay never builds prompts from labels."""
+from types import SimpleNamespace
+
 import pytest
 
 from evaluation.bilingual import save
@@ -132,6 +134,31 @@ def test_probe_reports_the_production_shortlist_after_extra_depths(monkeypatch):
     top = probe._inventory_priorities(None, 20)
     assert {k: len(v) for k, v in probe.pools.items()} == {20: 20, 1: 1, 5: 5, 10: 10, 50: 50}
     assert probe.shortlist == top and len(probe.shortlist) == 20
+
+
+@pytest.mark.parametrize("status, review, pools, valid", [
+    ("answered", [], {20: ["CVE-2000-0001"]}, True),
+    ("insufficient_evidence", [{"vulnerability_id": "CVE-2000-0002"}], {20: ["CVE-2000-0002"]}, True),
+    ("out_of_scope", [], {}, True),
+    ("answered", [], {}, False),
+    ("out_of_scope", [], {20: ["CVE-2000-0001"]}, False),
+])
+def test_trace_accepts_a_search_that_only_found_conditional_records(monkeypatch, status, review, pools, valid):
+    import evaluation.full_validation as module
+
+    engine = SimpleNamespace()
+
+    def replay(engine, queries, name):
+        engine.pools = pools
+        yield dict(id="q", status=status, citations=[], review=review)
+
+    monkeypatch.setattr(module, "replay", replay)
+    if valid:
+        row, = module.trace_retrieval(engine, [dict(id="q")])
+        assert row["shortlists"] == pools
+    else:
+        with pytest.raises(ValueError, match="retrieval trace"):
+            list(module.trace_retrieval(engine, [dict(id="q")]))
 
 
 def test_dated_prompt_copies_displayed_dates_and_plain_keeps_the_old_prompt(tmp_path):

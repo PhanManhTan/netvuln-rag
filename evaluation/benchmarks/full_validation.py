@@ -120,7 +120,10 @@ def trace_retrieval(engine, queries):
         cited = [c["vulnerability_id"] for c in result["citations"]]
         if sorted(engine.verified) != sorted(cited):
             raise ValueError(f"Reranking or rendering changed the verified set for {q['id']}")
-        if (result["status"] == "answered") != bool(engine.pools):
+        # A release can be searched and still match only conditional records. Those need review, so the
+        # application reports insufficient evidence after a real search.
+        searched = result["status"] == "answered" or bool(result["review"])
+        if searched != bool(engine.pools):
             raise ValueError(f"Missing or unexpected retrieval trace for {q['id']}")
         yield dict(**result, shortlists=engine.pools, verified=engine.verified)
 

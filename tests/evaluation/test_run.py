@@ -18,17 +18,6 @@ from rag.retrieval.models import ParsedQuery, QueryIntent, SearchBundle, SearchR
 CVE = "CVE-2023-51384"
 
 
-def test_version_gold_export_separates_membership_labels_from_prompts():
-    from config.settings import PROJECT_ROOT
-    from evaluation.version_gold_pairs import paired_questions
-
-    rows = paired_questions(PROJECT_ROOT / "data/reference/nvd/version-gold/2026-12-11")
-    assert len({q.id for q in rows}) == 18
-    assert sum(len(q.expected_cves) for q in rows) == 356
-    assert {q.product_id for q in rows} == {"openssh", "bind", "nginx"}
-    assert all(len(q.expected_cves) == len(q.expected_source_urls) and "https://" not in q.question for q in rows)
-
-
 def test_llm_only_scores_actual_urls_without_supplying_evidence():
     url = f"https://nvd.nist.gov/vuln/detail/{CVE}"
     item = {"question": "Which CVEs affect OpenSSH 9.5p1?", "question_type": "version_inventory",

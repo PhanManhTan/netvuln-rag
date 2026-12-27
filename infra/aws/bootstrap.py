@@ -200,7 +200,7 @@ DocumentRoot "{web}"
     elif product == "nginx":
         text = f"""daemon off;
 pid /run/netvuln-nginx.pid;
-error_log /dev/stderr;
+error_log stderr;
 events {{ worker_connections 128; }}
 http {{ access_log off; server {{ listen 80; root {web}; }} }}
 """

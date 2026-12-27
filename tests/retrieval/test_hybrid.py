@@ -96,5 +96,6 @@ def test_local_embedding_uses_configured_device_and_cache(monkeypatch, tmp_path)
     retriever._client.query_points.return_value.points = []
 
     assert retriever._dense_search("OpenSSH weakness", 5, "openssh") == []
+    assert Retriever(settings).embedding_model is retriever.embedding_model  # Each product search reuses it.
     constructor.assert_called_once_with(settings.embedding_model, device="cpu", cache_folder=str(tmp_path))
     constructor.return_value.encode.assert_called_once_with("query: OpenSSH weakness", normalize_embeddings=True)

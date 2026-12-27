@@ -102,7 +102,7 @@ intent      version_inventory       language  en
 - **Default** — the [parser](../src/rag/retrieval/parser.py) extracts the target and filters. [Rules](../src/rag/generation/scope.py) reject product-only requests and ask for clarification when several releases are named.
 - **Optional** — `RAG_SCOPE_MODEL=shared` sends the question and reduced inventory to the generation provider. Instructions and examples ask the LLM for one action. Code still verifies the target.
 
-The first [routing check](../evaluation/notebooks/embedding/full-validation.ipynb) passed 510/680 cases. All 170 misses involved `OpenSSH/9.8p1`, `OpenSSH_9.8p1` or Vietnamese `OpenSSH bản 9.8p1` and their equivalents across six products.
+The first [routing check](../evaluation/notebooks/embedding/full-validation.ipynb) passed 510/680 cases. All 170 misses involved `OpenSSH/9.8p1`, `OpenSSH_9.8p1` or Vietnamese `OpenSSH bản 9.8p1` and their equivalents across six products. After the parser fix, all **680/680** cases pass.
 
 ## 8. Retrieve by question type
 
@@ -140,9 +140,9 @@ The indexed version rules match 32 CVEs for openssh 9.8p1. Device configuration 
 [S1] CVE-2025-26465 | MEDIUM | 2025-02-18 | https://nvd.nist.gov/vuln/detail/CVE-2025-26465
 ```
 
-[Qwen3.5-2B](../evaluation/notebooks/embedding/e5-generation.ipynb) writes the entire answer in a separate experiment. The [SFT adapter](../data/nt539/end_to_end/qwen35/build_qwen35.py) learned from 144 examples. [GRPO](../data/nt539/end_to_end/qwen35/adapt.py) continued updating LoRA weights by comparing four replies per training prompt. The [reward](../training/p0_reward.py) favors correct verdicts, complete unordered sets and valid citations. Missing and unsupported IDs reduce it.
+[Qwen3.5-2B](../evaluation/notebooks/embedding/e5-generation.ipynb) writes the entire answer in a separate experiment. The SFT adapter learned from 1,130 examples that exclude the test questions. See the [training guide](../training/README.md).
 
-The four conditions use the same 282 inputs. A RAG stop counts as a scope decision. Inspect positive questions separately to see how much of the verified list the model preserved.
+All conditions use the same 282 inputs. A RAG stop counts as a scope decision. Inspect positive questions separately to see how much of the verified list the model preserved.
 
 ## 12. Return the answer
 

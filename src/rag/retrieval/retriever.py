@@ -40,6 +40,14 @@ def ranking_metadata(settings: Settings) -> dict[str, Any]:
 
 
 @lru_cache(maxsize=2)
+def _sentence_transformer(model: str, device: str | None, cache: str | None) -> SentenceTransformer:
+    """Load once per process, because each product search creates its own Retriever."""
+    from sentence_transformers import SentenceTransformer
+
+    return SentenceTransformer(model, device=device, cache_folder=cache)
+
+
+@lru_cache(maxsize=2)
 def _cross_encoder(device: str | None, cache: Path | None):
     from sentence_transformers import CrossEncoder
 
@@ -141,13 +149,11 @@ class Retriever:
     def embedding_model(self) -> SentenceTransformer:
         if self._embedding_model is None:
             self.settings.require_embedding()
-            from sentence_transformers import SentenceTransformer
-
             cache_folder = self.settings.embedding_cache_dir
-            self._embedding_model = SentenceTransformer(
+            self._embedding_model = _sentence_transformer(
                 self.settings.embedding_model,
-                device=self.settings.embedding_device,
-                cache_folder=str(cache_folder) if cache_folder else None,
+                self.settings.embedding_device,
+                str(cache_folder) if cache_folder else None,
             )
         return self._embedding_model
 

@@ -20,7 +20,7 @@ python -m rag.generation.pipeline --text "Which published CVEs affect BIND 9.18.
 | `PRODUCT_CONFIG_FILE` | `--productlist src/config/products.json` | Crawl, process, prepare, index |
 | `CHUNK_MAX_TOKENS` | `--chunk-max-tokens 256` | Process and prepare. An explicit character limit switches to the character splitter |
 | `EMBEDDING_MODEL` | `--embedding-model NAME` | Index and query. Use the model that built the vectors |
-| `RAG_RETRIEVAL_MODE` | `--retrieval-mode hybrid_structured` | Query CLI and `evaluation.run`. QA100 uses `--mode` and the version benchmark uses `--modes` |
+| `RAG_RETRIEVAL_MODE` | `--retrieval-mode hybrid_structured` | Query CLI and `evaluation.run`. |
 | `TOP_K` | `--top-k 20` | Query CLI and answer benchmarks |
 | `RAG_RERANKER` | `--reranker none` or `--reranker cross_encoder` | Structured release lists in the query CLI and answer benchmarks |
 
@@ -30,7 +30,7 @@ Set a profile's `version_scheme` to `openssh_portable` when its release suffix i
 
 ## Set up the environment
 
-Create and activate the Python environment using [Quick setup](../../README.md#quick-setup). Copy `.env.example` to `.env` and set your LLM provider and Qdrant URL. For a local Qdrant server, run this once with Docker.
+Create and activate the Python environment using the [install steps](../../README.md#install). Copy `.env.example` to `.env` and set your LLM provider and Qdrant URL. For a local Qdrant server, run this once with Docker.
 
 ```bash
 docker run -d --name netvuln-qdrant -p 127.0.0.1:6333:6333 -v netvuln-qdrant:/qdrant/storage qdrant/qdrant
@@ -115,8 +115,7 @@ CLI storage arguments take precedence over `.env` for the current command. Set t
 | Tune retrieval or generation | Use `TOP_K`, `MIN_SCORE`, `RAG_RETRIEVAL_MODE`, `RAG_RERANKER`, `CONTEXT_MAX_CHARS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT`, or `RAG_PROMPTS_FILE` for the setting you want to override |
 | Answer questions about devices | [Collector and mock inventory setup](../api/README.md#configure-inventory) |
 | Set evaluation limits and pacing | [Evaluation settings](../../evaluation/README.md#build-and-review-a-dataset) |
-| Run the Kaggle smoke test | [Kaggle settings and commands](../../evaluation/README.md#run-the-openssh-pilot-on-kaggle) |
-| Deploy the AWS lab | [AWS setup](../../infra/aws/README.md) |
+| Deploy the network system | [AWS setup](../../infra/aws/README.md) |
 
 ## Check the resolved settings
 
@@ -173,4 +172,4 @@ os.environ.update(
 )
 ```
 
-This example uses a dedicated collection for the [fresh OpenSSH run](../data_pipeline/README.md#openssh-example). For a checkpoint benchmark on Kaggle, run the model on the notebook GPU. [QA100 v3 notebook and results](../../docs/evaluation.md#chạy-lại-và-xem-log)
+This example uses a dedicated collection for the [fresh OpenSSH run](../data_pipeline/README.md#openssh-example).
