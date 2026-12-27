@@ -4,7 +4,7 @@ The application and demo share [products.json](products.json). A `versions` arra
 
 Use [`.env.example`](../../.env.example) to start with [multilingual E5-base](https://huggingface.co/intfloat/multilingual-e5-base), `CHUNK_MAX_TOKENS=256` including the document prefix and special tokens, a local Qdrant server and Groq. A new embedding model or chunking policy requires rebuilding the affected index.
 
-Keep the trailing spaces in `EMBEDDING_DOCUMENT_PREFIX="passage: "` and `EMBEDDING_QUERY_PREFIX="query: "` for both languages. The [selection experiment](../../docs/decisions.md) used 768-dimensional vectors. When migrating from MiniLM, use a fresh collection and reprocess the raw files to include conditional RouterOS records. Keep the previous collection paired with its original processed directory for rollback. To reproduce the old MiniLM profile, use 128 tokens and clear both prefixes.
+Multilingual E5 models get the `passage: ` and `query: ` prefixes automatically, for both languages. Other models get none. Set `EMBEDDING_DOCUMENT_PREFIX` or `EMBEDDING_QUERY_PREFIX` only to override this. The [selection experiment](../../docs/decisions.md) used 768-dimensional vectors. When migrating from MiniLM, use a fresh collection and reprocess the raw files to include conditional RouterOS records. Keep the previous collection paired with its original processed directory for rollback. To reproduce the old MiniLM profile, use 128 tokens and leave both prefix variables unset.
 
 ## Try a setting for one run
 

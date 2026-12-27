@@ -221,11 +221,12 @@ class Settings:
         default_factory=lambda: int(os.getenv("EMBEDDING_BATCH_SIZE", "32"))
     )
     embedding_dimensions: int | None = None
-    embedding_document_prefix: str = field(
-        default_factory=lambda: os.getenv("EMBEDDING_DOCUMENT_PREFIX", "")
+    # None selects the prefix the embedding model was trained with. See __post_init__.
+    embedding_document_prefix: str | None = field(
+        default_factory=lambda: os.getenv("EMBEDDING_DOCUMENT_PREFIX")
     )
-    embedding_query_prefix: str = field(
-        default_factory=lambda: os.getenv("EMBEDDING_QUERY_PREFIX", "")
+    embedding_query_prefix: str | None = field(
+        default_factory=lambda: os.getenv("EMBEDDING_QUERY_PREFIX")
     )
 
     llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "").strip().lower())
@@ -301,6 +302,10 @@ class Settings:
             raise ValueError(f"Unknown RAG_RERANKER: {self.rag_reranker}")
         if self.embedding_device == "auto":
             object.__setattr__(self, "embedding_device", None)
+        is_e5 = "multilingual-e5" in self.embedding_model.lower()
+        for name, prefix in (("embedding_document_prefix", "passage: "), ("embedding_query_prefix", "query: ")):
+            if getattr(self, name) is None:
+                object.__setattr__(self, name, prefix if is_e5 else "")
         for name, value in (
             ("SOURCE_PAGE_SIZE", self.source_page_size),
             ("EMBEDDING_BATCH_SIZE", self.embedding_batch_size),
