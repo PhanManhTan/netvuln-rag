@@ -48,6 +48,7 @@ main.tex
 /docs/*.pptx
 /docs/UIT_Logo.png
 /docs/NT539-Architecture.*
+!/docs/NT539-Architecture.gif
 /docs/*.aux
 /docs/*.toc
 /docs/*.out

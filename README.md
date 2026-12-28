@@ -25,37 +25,9 @@ Adding GRPO after SFT gave the same 254 answers. Read [every question and reply]
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph build["Build once"]
-        NVD[NVD records] --> REC[CVE records with version rules]
-        REC --> CH[Text chunks]
-        CH --> EMB[E5-base embedding]
-        EMB --> QD[(Qdrant)]
-    end
+![A question and the device inventory go to the LLM. In-scope questions use the embedding model, vector store and reranker, and the best chunks return to the LLM for the answer. The Collector reads the devices in the AWS network system.](docs/NT539-Architecture.gif)
 
-    subgraph ask["Every question"]
-        Q[Question] --> SC{Scope check}
-        INV[Device inventory, optional] --> SC
-        SC -->|unclear or out of scope| STOP[Ask again or decline]
-        SC -->|software version or device| VM[Version matcher]
-        SC -->|one CVE ID| ID[Exact CVE lookup]
-        SC -->|software version or device| HY[Hybrid search: BM25 + vectors]
-        VM -->|confirmed CVEs| RR[Cross-encoder reranker]
-        HY -->|ranking| RR
-        RR --> LIST[Code writes the full CVE list]
-        LIST -.->|optional one-line summary| LLM[LLM]
-        ID --> LLM
-        LLM --> CK[Check CVE IDs and source labels]
-        LIST --> ANS[Answer with NVD links]
-        CK --> ANS
-    end
-
-    REC --> VM
-    CH --> ID
-    CH --> HY
-    QD --> HY
-```
+Red arrows show how the CVE data is indexed. Black arrows show how a question is answered. The diagram leaves out one step, the version matcher:
 
 - **The version matcher decides which CVEs apply.** It checks every indexed record of the product, so the list is not limited to the search results.
 - **Search and the reranker decide the order.** They cannot add a CVE to the list.
