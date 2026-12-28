@@ -13,7 +13,7 @@ from collector.models import CollectorInventory
 from rag.generation.client import LLMClient
 from rag.identifiers import find_cve_ids
 from rag.inventory import device_roles, group_devices, hosts_running, is_device_question, named_devices, role_hosts
-from rag.query_routing import SCOPE_PROMPT, QueryTarget, scope_payload
+from rag.query_routing import scope_payload
 from rag.retrieval.models import ParsedQuery
 
 
@@ -248,7 +248,6 @@ class ScopeRouter:
     def __init__(self, client: LLMClient, model: str) -> None:
         self.client = client
         self.model = model
-        self.schema = QueryTarget.model_json_schema()
 
     def decide(
         self,
@@ -292,13 +291,3 @@ class ScopeRouter:
         if selected == "ollama":
             return self.client.generate_ollama_json(system, user, self.client.model_name(selected), schema)
         return self.client.generate(system, user, selected)
-
-    def classify(
-        self,
-        question: str,
-        inventory: CollectorInventory | None = None,
-        device_id: str | None = None,
-    ) -> QueryTarget:
-        payload = scope_payload(question, inventory, device_id)
-        raw = self._route(SCOPE_PROMPT, json.dumps(payload, ensure_ascii=False), self.schema, None)
-        return QueryTarget.model_validate_json(raw)

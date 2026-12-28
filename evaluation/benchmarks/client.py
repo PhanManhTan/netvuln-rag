@@ -113,18 +113,18 @@ class BenchmarkClient(LLMClient):
     def _record_chunk(self, text: str) -> None:
         attempt = self.attempts[-1]
         if "ttft_seconds" not in attempt:
-            attempt["ttft_seconds"] = time.monotonic() - self._request_started
+            attempt["ttft_seconds"] = time.perf_counter() - self._request_started
         super()._record_chunk(text)
 
     def generate(self, system_prompt: str, user_prompt: str, provider: str | None = None) -> str:
         retries = 0
         while True:
-            started_wait = time.monotonic()
+            started_wait = time.perf_counter()
             remaining = self._next_request - started_wait
             if remaining > 0:
                 time.sleep(remaining)
-                self.wait_seconds += time.monotonic() - started_wait
-            request_started = time.monotonic()
+                self.wait_seconds += time.perf_counter() - started_wait
+            request_started = time.perf_counter()
             self._request_started = request_started
             self._next_request = request_started + self.request_interval
             attempt: dict[str, Any] = {"succeeded": False}
@@ -150,9 +150,9 @@ class BenchmarkClient(LLMClient):
                     raise
 
                 retries += 1
-                now = time.monotonic()
+                now = time.perf_counter()
                 self._next_request = max(self._next_request, now + delay)
                 wait = self._next_request - now
                 print(f"LLM HTTP {status}, retry {retries}/{self.max_retries} scheduled after {wait:g}s", flush=True)
             finally:
-                attempt["latency_seconds"] = time.monotonic() - request_started
+                attempt["latency_seconds"] = time.perf_counter() - request_started

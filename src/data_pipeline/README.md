@@ -22,7 +22,7 @@ These samples come from the [local retrieval walkthrough](../../evaluation/exper
 
 ### 1. Raw NVD record
 
-Each entry contains a CVE ID, descriptions, and applicability data. This excerpt shows the affected OpenSSH range for **CVE-2023-51384**. [Raw NVD page](../../data/reference/nvd/product-kb/2026-12-11/openssh/cves/page_0001.json)
+Each entry contains a CVE ID, descriptions, and applicability data. This excerpt shows the affected OpenSSH range for **CVE-2023-51384**. Raw NVD page (`data/reference/nvd/product-kb/2026-12-11/openssh/cves/page_0001.json`)
 
 ```json
 {

@@ -2,11 +2,14 @@
 
 import argparse
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
+from collector.mock_inventory import build_mock_inventory, parse_mock_device
 from config.settings import EMBEDDING_PROVIDERS, add_qdrant_arguments, add_ranking_arguments, add_storage_arguments, get_settings
 from rag.generation.client import LLMClient
 from rag.generation.pipeline import RAG
+from rag.inventory import InventoryUnavailable, read_inventory
 
 
 def _print_response(response: dict[str, Any]) -> None:
@@ -37,6 +40,15 @@ def main() -> int:
     parser.add_argument(
         "--stream", action="store_true", help="Show live LLM output before the final checked answer"
     )
+    inventory_source = parser.add_mutually_exclusive_group()
+    inventory_source.add_argument(
+        "--device", action="append", metavar="NAME=PRODUCT:VERSION",
+        help="Describe a device by hand, for example WEB=nginx:1.24.0. Repeat for more devices",
+    )
+    inventory_source.add_argument(
+        "--inventory", type=Path, metavar="FILE",
+        help="Read devices from a mock list or a saved Collector snapshot, whatever its age",
+    )
     args = parser.parse_args()
     if args.top_k is not None and args.top_k < 1:
         parser.error("--top-k must be positive")
@@ -65,7 +77,19 @@ def main() -> int:
         )
     except ValueError as exc:
         parser.error(str(exc))
-    rag = RAG(settings)
+    inventory = None
+    try:
+        if args.device:
+            inventory = build_mock_inventory([parse_mock_device(item) for item in args.device])
+        elif args.inventory:
+            inventory = read_inventory(replace(settings, collector_url="", collector_snapshot_file=args.inventory))
+    except InventoryUnavailable as exc:
+        parser.error(f"Cannot read {args.inventory}: {exc.__cause__}")
+    except ValueError as exc:
+        parser.error(str(exc))
+    # The user chose these observations, so judge them at the time they were made.
+    observed_at = max((item.collected_at for item in inventory.snapshots), default=None) if inventory else None
+    rag = RAG(settings, frozen_inventory=inventory, inventory_reference_time=observed_at)
     if args.stream:
         rag.llm.on_chunk = lambda text: print(text, end="", flush=True)
     top_k = settings.top_k if args.top_k is None else args.top_k

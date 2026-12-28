@@ -109,7 +109,7 @@ def test_text_is_emitted_before_next_event_and_ttft_ignores_metadata_and_reasoni
 
     response.iter_lines.side_effect = lines
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(return_value=response))
-    monkeypatch.setattr(client, "time", SimpleNamespace(monotonic=lambda: elapsed[0]))
+    monkeypatch.setattr(client, "time", SimpleNamespace(perf_counter=lambda: elapsed[0]))
     llm = client.BenchmarkClient(generation_settings, 0, 0)
     llm.on_chunk = chunks.append
     assert llm.generate("", "Question", "groq") == "Xin chào."
@@ -159,7 +159,7 @@ def test_stream_http_failure_still_retries_and_closes_both_connections(monkeypat
     monkeypatch.setattr("rag.generation.client.requests.post", Mock(side_effect=[limited, succeeded]))
     elapsed = [0.0]
     monkeypatch.setattr(client, "time", SimpleNamespace(
-        monotonic=lambda: elapsed[0], sleep=lambda delay: elapsed.__setitem__(0, elapsed[0] + delay),
+        perf_counter=lambda: elapsed[0], sleep=lambda delay: elapsed.__setitem__(0, elapsed[0] + delay),
     ))
     llm = client.BenchmarkClient(generation_settings, 0, 1)
     llm.on_chunk = lambda text: None

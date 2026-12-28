@@ -8,24 +8,6 @@ PAIR = re.compile(r"\b(CVE-\d{4}-\d{4,})\s*\[(S\d+)\]", re.IGNORECASE)
 TAG = re.compile(r"\[(S\d+)\]", re.IGNORECASE)
 
 
-def facts(row):
-    """Resolve required correction facts from the cited evidence, outside the model prompt."""
-    meta = row["metadata"]
-    target = json.loads(row["messages"][-1]["content"])
-    scenario = meta["scenario"]
-    fact = {"scenario": scenario, "version": meta.get("version")}
-    if scenario in {"false_year", "wrong_product"}:
-        (cid,) = target["asserted_cves"]
-        for line in row["messages"][1]["content"].splitlines():
-            match = re.match(r"\[S\d+\] (CVE-\d{4}-\d+) \| (.+?) \| published (\d{4})-", line)
-            if match and match[1] == cid:
-                fact.update(product=match[2], year=match[3])
-                break
-        else:
-            raise ValueError(f"Missing published source for {cid}")
-    return fact
-
-
 def correction_ok(answer, fact):
     """Conservative checks for the supported English correction patterns."""
     prose = ID.sub("", answer).lower()
@@ -159,16 +141,3 @@ def score(text, gold, required, evidence, fact):
         "outside_evidence": len(outside),
         "bad_references": bad_references,
     }
-
-
-def p0_reward(prompts, completions, gold_affected, gold_asserted, evidence_map, correction_facts, **kwargs):
-    """TRL callback. Reference fields never enter the model's messages."""
-    rewards = []
-    for reply, gold, claims, mapping, fact in zip(
-        completions, gold_affected, gold_asserted, evidence_map, correction_facts, strict=True
-    ):
-        if isinstance(reply, list):
-            reply = reply[-1].get("content", "") if reply else ""
-        result = score(reply, gold, claims, json.loads(mapping), json.loads(fact))
-        rewards.append(result["reward"])
-    return rewards

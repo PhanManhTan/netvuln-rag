@@ -19,7 +19,7 @@ flowchart LR
 
 The [crawler](../src/data_pipeline/crawl.py) reads the configured products and CPEs. Each run stores JSON pages and a manifest under `data/raw/<product>/nvd/<run-id>/`. A release-specific crawl uses `cpeName` and `isVulnerable`. A product crawl uses `virtualMatchString` with the primary CPE and aliases such as `f5:nginx` and `f5:nginx_open_source`.
 
-For evaluation, build the index from the independent [product snapshot](../data/reference/nvd/product-kb/2026-12-11/manifest.json). Keep version-specific queries and their `nvd_query_versions` separate for scoring. A version match only establishes that a published rule covers the release. Package backports, components and deployment settings may change a device verdict.
+For evaluation, build the index from the independent product snapshot (`data/reference/nvd/product-kb/2026-12-11/manifest.json`). Keep version-specific queries and their `nvd_query_versions` separate for scoring. A version match only establishes that a published rule covers the release. Package backports, components and deployment settings may change a device verdict.
 
 ## 2. Normalize, split and verify
 
@@ -37,7 +37,7 @@ The response puts unresolved matches in `unverified_cve_candidates` with `status
 | `applicability` | One rule with its source text. Repeat the scope and version bounds if evidence spans multiple parts. | 1,992 |
 | `remediation` | Created only when a rule supplies explicit `fixed_versions` and source evidence. | 0 |
 
-**What the raw data says about fixes.** Of 322 raw product records, 119 contained at least one reference tagged `Patch` (498 reference entries before URL deduplication). One had an `evaluatorSolution` field. The [OpenSSH CVE-2023-25136 description](../data/reference/nvd/product-kb/2026-12-11/openssh/cves/page_0001.json) explicitly names OpenSSH 9.2 as a fix. The description remains searchable in an overview. The NVD adapter does not populate structured fixed versions from prose. A patch link points to a document whose contents still need verification. An exclusive upper bound alone cannot establish a patched release. The snapshot preserves 3,786 deduplicated reference URLs across 321 records.
+**What the raw data says about fixes.** Of 322 raw product records, 119 contained at least one reference tagged `Patch` (498 reference entries before URL deduplication). One had an `evaluatorSolution` field. The OpenSSH CVE-2023-25136 description (`data/reference/nvd/product-kb/2026-12-11/openssh/cves/page_0001.json`) explicitly names OpenSSH 9.2 as a fix. The description remains searchable in an overview. The NVD adapter does not populate structured fixed versions from prose. A patch link points to a document whose contents still need verification. An exclusive upper bound alone cannot establish a patched release. The snapshot preserves 3,786 deduplicated reference URLs across 321 records.
 
 **Earlier MiniLM budget.** For `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, set `CHUNK_MAX_TOKENS=128` and unset character limits and overlap. Count the embedding document prefix, repeated header, body and tokenizer special tokens together, with truncation disabled. The [chunker](../src/data_pipeline/chunker.py) prefers sentence boundaries, then whitespace, then a smaller character span. It preserves body order with no overlap in this mode. The previous layout had 150 overlength descriptions out of 322. The new 2,518 chunks have a maximum of 128 tokens, zero overflows and 322/322 exact reconstructions after removing repeated headers. This checks preservation. [Ranking quality is measured separately](evaluation.md).
 
@@ -63,7 +63,7 @@ With an explicit Ollama tag in `RAG_SCOPE_MODEL`, [ScopeRouter.decide](../src/ra
 | Which CVEs affect the server? | `clarify` | Ask for a unique target. |
 | Which CVEs affect all my devices? | `multiple` | Ask for one device in the current serving path. |
 
-The JSON response contains one key, for example `{"action":"device"}`. Invalid output leads to clarification. The separate full-schema [QueryTarget](../src/rag/query_routing.py) remains available for older experiments. Without the optional scope model the parser and deterministic checks still run. [Inventory details](system-and-inventory.md)
+The JSON response contains one key, for example `{"action":"device"}`. Invalid output leads to clarification. Without the optional scope model the parser and deterministic checks still run. [Inventory details](system-and-inventory.md)
 
 ## 5. Retrieve and match
 

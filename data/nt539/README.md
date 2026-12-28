@@ -9,4 +9,4 @@ This folder holds the parts of the first experiments that the current evaluation
 | [end_to_end/qwen35/load_adapter.py](end_to_end/qwen35/load_adapter.py) | Loads Qwen3.5-2B with an SFT adapter |
 | `end_to_end/frozen-input.zip` | List of 450,599 known CVE IDs, used to count IDs that do not exist |
 
-To run the evaluation, follow the [README](../../README.md#4-run-the-evaluation).
+To run the evaluation, follow [Run the evaluation](../../docs/run-evaluation.md).

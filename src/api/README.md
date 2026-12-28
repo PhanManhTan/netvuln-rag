@@ -23,7 +23,7 @@ The server defaults to `127.0.0.1:8000`. Choose a different port with `python sr
 
 Product-only lists such as “Which CVEs affect OpenSSH?” return `out_of_scope` even without a model. An explicit version or a unique device with a current running version is required for applicability. A single CVE description is also supported. Multiple targets require clarification. Missing evidence returns `insufficient_evidence`.
 
-With `RAG_SCOPE_MODEL` enabled, Ollama receives the question, optional device ID, registered IDs, products, aliases and groups. It returns one `IntentDecision.action`. The backend resolves the device and checks version facts. Use a local trusted endpoint for inventory. The historical eight-field `QueryTarget` checkpoint requires a separate evaluation.
+With `RAG_SCOPE_MODEL` enabled, Ollama receives the question, optional device ID, registered IDs, products, aliases and groups. It returns one `IntentDecision.action`. The backend resolves the device and checks version facts. Use a local trusted endpoint for inventory.
 
 Set `RAG_SCOPE_MODEL=qwen3.5:2b` to classify requests with Ollama before retrieval. Use `OLLAMA_URL` for the Ollama server. The router uses a JSON schema and passes supported requests to the existing CVE retriever. A request outside the scope returns `out_of_scope`. An ambiguous or invalid route returns `clarification_needed`. The router accepts a fine-tuned Ollama tag through the same setting. Its model selection is separate from `LLM_PROVIDER`, which configures answer generation.
 

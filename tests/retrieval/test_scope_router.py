@@ -8,6 +8,7 @@ from api.main import app, get_rag
 from config.settings import Settings
 from rag.generation.client import LLMClient
 from rag.generation.pipeline import RAG
+from rag.generation.scope import ScopeRouter
 
 
 @pytest.mark.parametrize("model", ["", "test-model"])
@@ -27,19 +28,12 @@ def test_no_retrieval_without_a_supported_release_even_if_model_says_version(mon
     llm.generate.assert_not_called()
 
 
-def test_intent_prompt_modes_are_measured_against_runtime_labels():
-    from evaluation.benchmarks.scope_model_comparison import evaluate_intent
-    from rag.generation.scope import ScopeRouter
-
+def test_router_prompt_can_leave_out_the_examples():
     client = Mock()
     client.generate_ollama_json.return_value = '{"action":"out_of_scope"}'
     router = ScopeRouter(client, "test-model")
-    rows = [{"sample_id": "1", "input_question": "Which CVEs affect nginx?",
-             "input_collector_snapshot": '{"schema_version":1,"devices":[],"snapshots":[]}',
-             "output_json": '{"intent":"unknown","reason":"missing_version"}'}]
     for few_shot in (False, True):
-        result = evaluate_intent(router, rows, few_shot=few_shot)
-        assert result["action_accuracy"] == 1
+        assert router.decide("Which CVEs affect nginx?", None, None, few_shot=few_shot) == "out_of_scope"
         assert ("Examples:" in client.generate_ollama_json.call_args.args[0]) == few_shot
 
 

@@ -2,7 +2,7 @@
 
 Run `python scripts/fetch_data.py` from the project root once to restore the [pinned dataset](https://huggingface.co/datasets/phanmanhtan/netvuln-nt539). Paths to data files below refer to the restored checkout.
 
-To repeat the scores in the project README, follow [Run the evaluation](../README.md#4-run-the-evaluation). This page covers the general question builder, the benchmark runner and the review tools.
+To repeat the scores in the project README, follow [Run the evaluation](../docs/run-evaluation.md). This page covers the general question builder, the benchmark runner and the review tools.
 
 The benchmark uses the same model and questions across the selected modes. With `--from-processed`, the builder uses pinned raw runs. Exact queries supply draft release labels. Product-wide queries supply description and weakness questions. NVD queries for multiple CPE families of the same release contribute to one deduplicated reference set.
 
@@ -49,7 +49,7 @@ OLLAMA_MODEL=qwen2.5:3b
 
 Use a run's complete observed collector snapshot from the Ansible `summary.json`.
 The answer builder pins the snapshot hashes and checks the software and version
-from the running binary. The [advisory rule file](datasets/lab_advisories.jsonl) has initial
+from the running binary. The advisory rule file (`evaluation/datasets/lab_advisories.jsonl`) has initial
 version checks for nginx, Apache, BIND and FRRouting. Extend it with the exact versions and
 evidence from the corresponding vendor advisories.
 
@@ -104,7 +104,7 @@ Set `EVAL_CHECKS_PER_VERSION`, `EVAL_DETAILS_PER_PRODUCT`, and `EVAL_SEMANTIC_PE
 
 Use `--from-processed` to build questions from the product scope and raw run IDs of the published processed snapshot. The `data_pipeline.prepare --evaluate` command uses this option before running the benchmark.
 
-Check the expected CVEs, affected conditions, and citations against the original records. For natural-language descriptions, rewrite candidate CWE questions and verify the full set of matching CVEs. Select and freeze the reviewed dataset before benchmarking. See [questions.sample.jsonl](datasets/questions.sample.jsonl) for the JSONL format.
+Check the expected CVEs, affected conditions, and citations against the original records. For natural-language descriptions, rewrite candidate CWE questions and verify the full set of matching CVEs. Select and freeze the reviewed dataset before benchmarking. See `evaluation/datasets/questions.sample.jsonl` for the JSONL format.
 
 Generated rows have `review_status: draft`. Query membership means the CVE was returned for that exact NVD CPE query; it does not establish that every installation is affected regardless of platform or configuration. Absence from a query is not a `not_affected` label. For a negative label, record an explicit source-supported version or configuration conclusion.
 

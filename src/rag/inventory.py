@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 import requests
 
+from collector.mock_inventory import build_mock_inventory
 from collector.models import CollectorInventory, DeviceCoverage, ObservedSnapshot, SoftwareFacts
 from config.settings import Settings
 
@@ -56,6 +57,8 @@ def read_inventory(settings: Settings) -> CollectorInventory:
     try:
         if settings.collector_snapshot_file is not None:
             payload = json.loads(settings.collector_snapshot_file.read_text(encoding="utf-8"))
+            if isinstance(payload, list):  # A hand-written device list, such as mock_inventory.example.json.
+                return build_mock_inventory(payload)
         else:
             url = urlsplit(settings.collector_url)
             if (url.scheme != "https" or not url.hostname or url.username is not None

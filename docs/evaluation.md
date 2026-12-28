@@ -38,7 +38,7 @@ The final command optionally accepts `--export E5-base` to save the public proce
 
 ### Run each test set
 
-The commands are in the [README](../README.md#4-run-the-evaluation). Every command reads the same frozen NVD records and builds a temporary index in memory, so it does not touch your Qdrant collection. This table shows what each test set writes in the output folder and which number to read.
+The commands are in [Run the evaluation](run-evaluation.md). Every command reads the same frozen NVD records and builds a temporary index in memory, so it does not touch your Qdrant collection. This table shows what each test set writes in the output folder and which number to read.
 
 | Test set | Files to open | Number to read | Our result |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ The commands are in the [README](../README.md#4-run-the-evaluation). Every comma
 
 **Run order.** Generation needs `application-results.jsonl`, so run `application` first. The other test sets are independent.
 
-**Greenbone comparison.** This one cannot be rerun from the public repository. It needs a live network system, a Greenbone scan and the exported report, which stay on our machine. The [README](../README.md#comparison-with-greenbone) reports the result.
+**Greenbone comparison.** This one cannot be rerun from the public repository. It needs a live network system, a Greenbone scan and the exported report, which stay on our machine. The [results](results.md#comparison-with-greenbone) reports the result.
 
 ### Full validation in batches
 
@@ -92,7 +92,7 @@ A reply that keeps repeating its list until the limit also counts as clipped. Th
 
 Weights are compared element by element across matching LoRA tensors. The diagnostic uses teacher forcing with the recorded SFT prefix for both adapters. It selects the largest absolute change in probability for an observed SFT token among the first 128 response positions. This selected position illustrates a local change and cannot establish an overall improvement. Greedy outputs can stay identical if both adapters still select the same top token.
 
-The commands are in the [README](../README.md#4-run-the-evaluation). `adapter_comparison` takes the same `--application-output` and `--output` folders.
+The commands are in [Run the evaluation](run-evaluation.md). `adapter_comparison` takes the same `--application-output` and `--output` folders.
 
 To compare two runs question by question, add `--before <earlier output folder>` to a validation command. Both runs must use the same questions.
 

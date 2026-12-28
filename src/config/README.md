@@ -30,7 +30,7 @@ Set a profile's `version_scheme` to `openssh_portable` when its release suffix i
 
 ## Set up the environment
 
-Create and activate the Python environment using the [install steps](../../README.md#install). Copy `.env.example` to `.env` and set your LLM provider and Qdrant URL. For a local Qdrant server, run this once with Docker.
+Create and activate the Python environment using the [install steps](../../README.md#1-install). Copy `.env.example` to `.env` and set your LLM provider and Qdrant URL. For a local Qdrant server, run this once with Docker.
 
 ```bash
 docker run -d --name netvuln-qdrant -p 127.0.0.1:6333:6333 -v netvuln-qdrant:/qdrant/storage qdrant/qdrant

@@ -431,7 +431,7 @@ def test_benchmark_client_honors_retry_after_and_next_request_interval(monkeypat
             raise requests.HTTPError(response=response)
         return "answer"
 
-    monkeypatch.setattr(client, "time", SimpleNamespace(monotonic=lambda: elapsed, sleep=sleep))
+    monkeypatch.setattr(client, "time", SimpleNamespace(perf_counter=lambda: elapsed, sleep=sleep))
     monkeypatch.setattr(LLMClient, "generate", generate)
     llm = client.BenchmarkClient(Settings(), request_interval=6, max_retries=2)
 

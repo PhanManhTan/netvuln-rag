@@ -7,6 +7,8 @@ Ask about published CVEs for a specific software release or a service observed o
 | [Pipeline](pipeline.md) | NVD fields, splitting, E5-base, router instructions, retrieval and citations |
 | [System and inventory](system-and-inventory.md) | Device selection, mock Collector, AWS and the limits of version evidence |
 | [Current decisions](decisions.md) | Token budget, bilingual document ranking and RouterOS review conditions |
+| [Results](results.md) | LLM, RAG and SFT scores, the Greenbone comparison and the retrieval experiments |
+| [Run the evaluation](run-evaluation.md) | Commands for the test sets, SFT and GRPO |
 | [Evaluation guide](evaluation.md) | Frozen labels, metrics, reproduction commands and the no-RAG baseline |
 
 ## Run the tests

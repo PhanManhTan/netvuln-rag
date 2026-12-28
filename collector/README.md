@@ -34,6 +34,15 @@ The optional [scope router](../src/rag/generation/scope.py) (`RAG_SCOPE_MODEL`) 
 
 Packages and configuration are saved but not used to decide whether a CVE applies. On the 2026-12-27 snapshot, 92 questions gave identical answers and prompts with the full snapshot and with a copy holding only device, product, component, version and running status.
 
+### Try it without a collector
+
+Describe devices on the command line, or pass a file. Both skip the age limit below.
+
+```sh
+python -m rag.generation.pipeline --device WEB=nginx:1.24.0 --text "Which published CVEs affect WEB?"
+python -m rag.generation.pipeline --inventory collector/mock_inventory.example.json --text "Which published CVEs affect SSH-A?"
+```
+
 ### Saved snapshots
 
 | File | Devices |
